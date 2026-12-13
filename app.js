@@ -1063,9 +1063,67 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.
 const statusName19={set:'已定',talk:'讨论中',check:'待核',todo:'待读'};
 function shortName19(d,fallback){
  if(!d)return fallback||'文献';
- if(['总谱','手稿','缩谱','台本','日记','书信'].includes(d.kind)||/[一-鿿]/.test(d.author||''))return d.title.replace(/^【[^】]*】/,'').replace(/[《》]/g,'').slice(0,12)+(d.year?' '+d.year:'');
+ if(['总谱','手稿','缩谱','台本','日记','书信'].includes(d.kind)||/[一-鿿]/.test(d.author||'')){const t=d.title.replace(/^【[^】]*】/,'').replace(/[《》]/g,'').slice(0,12);return t+(d.year&&!t.includes(d.year)?' '+d.year:'')}
  const last=String(d.author||'').split(/[\s,]+/).filter(Boolean).pop()||d.title.slice(0,12);
  return last+' '+(d.year||'')
+}
+function mapView19(s,sec,data){
+ const part=data?.parts?.[s.id];
+ const wrap=h('div',{class:'mm-wrap'});
+ if(!data){wrap.append(h('p',{class:'ol-wait'},'正在载入思维脉络…'));return wrap}
+ if(!part){wrap.append(h('p',{class:'ol-wait'},'这一章还没有谈过。'));return wrap}
+ const keys=s.sections?.length?(sec?[String(sec)]:s.sections.map((_,i)=>String(i+1))):['0'];
+ const all=keys.flatMap(k=>part.sections?.[k]?.nodes||[]);
+ const count=k=>all.filter(n=>n.s===k).length;
+ wrap.append(h('div',{class:'mm-top'},
+  h('div',{class:'ol-legend'},Object.entries(statusName19).map(([k,v])=>h('span',{class:'ol-st ol-'+k},v+' '+count(k))),h('span',{class:'mm-key'},'★ 你标的重点　◆ 你的判断　◇ 我提的线索')),
+  part.next?h('p',{class:'ol-next'},h('b',{},'下一步'),part.next):null));
+ const edges=[],map=h('div',{class:'mm'}),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','mm-lines');
+ const branch=(box,kids,depth)=>{const b=h('div',{class:'mm-branch d'+depth},box);if(kids.length){const col=h('div',{class:'mm-kids'},kids.map(k=>k.el));b.append(col);for(const k of kids)edges.push([box,k.box,k.s,depth])}return {el:b,box}};
+ let order=0;
+ const claim=(n)=>{
+  const mark=n.star?'★ ':n.who==='mine'?'◆ ':n.who==='lead'?'◇ ':'';
+  const box=h('div',{class:'mm-box mm-claim ol-'+n.s+(n.now?' is-now':''),style:'--o:'+(order++),title:statusName19[n.s]||''},h('span',{class:'mm-dot'}),h('span',{},mark+n.t));
+  const kids=(n.src||[]).map(([id,v,p,label])=>{
+   const d=byId(id),last=d?resumeLink(d):{},mine=d?read(code(id,v),[]).filter(x=>+x.page===+p).length:0;
+   const sb=h('a',{class:'mm-box mm-src'+(d?'':' missing'),href:slug(id,{v:v+1,p}),title:d?d.title:'书库里没有这份文献',style:'--o:'+(order++)},h('b',{},shortName19(d,id)),label?h('span',{},label):null,
+    last.p&&last.v===v+1?h('em',{class:'ol-live'},'读到 '+last.p):null,mine?h('em',{class:'ol-live'},'笔记 '+mine):null);
+   return {el:h('div',{class:'mm-branch d3'},sb),box:sb,s:n.s}
+  });
+  const r=branch(box,kids,2);r.s=n.s;return r
+ };
+ const section=(k)=>{
+  const nodes=part.sections?.[k]?.nodes||[];
+  const title=s.sections?.length?s.sections[+k-1]:s.title;
+  const done=nodes.filter(n=>n.s==='set').length;
+  const box=h('a',{class:'mm-box mm-sec'+(nodes.length?'':' empty'),href:'#/chapters?id='+encodeURIComponent(s.id)+(s.sections?.length?'&s='+k:''),style:'--o:'+(order++)},h('b',{},title.replace(/^第[一二三四五六七八九十]+节\s*/,'')),h('small',{},(title.match(/^第[一二三四五六七八九十]+节/)||[''])[0]+(nodes.length?'　'+done+' / '+nodes.length+' 已定':'　还没谈')),h('i',{class:'mm-meter'},h('i',{style:'--w:'+(nodes.length?Math.round(done/nodes.length*100):0)+'%'})));
+  const r=branch(box,nodes.map(claim),1);r.s=done===nodes.length&&nodes.length?'set':'talk';return r
+ };
+ let tree;
+ if(keys.length>1){
+  const root=h('div',{class:'mm-box mm-root',style:'--o:0'},h('b',{},s.title.replace(/^(第.章|绪论|结语)\s*/,'')),h('small',{},(s.title.match(/^(第.章|绪论|结语)/)||[''])[0]));
+  order=1;tree=branch(root,keys.map(section),0)
+ }else tree=section(keys[0]);
+ map.append(svg,tree.el);wrap.append(map);
+ const draw=()=>{
+  if(!map.isConnected)return;
+  const pos=el=>{let x=0,y=0,e=el;while(e&&e!==map){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {x,y,w:el.offsetWidth,h:el.offsetHeight}};
+  svg.setAttribute('width',map.scrollWidth);svg.setAttribute('height',map.scrollHeight);svg.replaceChildren();
+  edges.forEach(([a,b,st,depth],i)=>{
+   const A=pos(a),B=pos(b);
+   const x1=A.x+A.w,y1=A.y+A.h/2,x2=B.x,y2=B.y+B.h/2,dx=Math.max(24,(x2-x1)/2);
+   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+   path.setAttribute('d',`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`);path.setAttribute('pathLength','1');
+   path.setAttribute('class','mm-edge ol-'+(st||'set')+' d'+depth);path.style.setProperty('--o',String(i));
+   a.__edges=(a.__edges||[]);a.__edges.push(path);b.__in=path;svg.append(path)
+  })
+ };
+ let raf=0,drawn=0;const schedule=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{draw();if(drawn++)svg.classList.add('drawn')})};
+ const ro=new ResizeObserver(schedule);ro.observe(map);document.fonts?.ready.then(schedule);setTimeout(schedule,1600);
+ map.addEventListener('pointerover',e=>{const b=e.target.closest('.mm-box');map.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));if(!b)return;b.classList.add('hot');for(const p of b.__edges||[])p.classList.add('hot');if(b.__in)b.__in.classList.add('hot')});
+ map.addEventListener('pointerleave',()=>map.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot')));
+ if(data.updated)wrap.append(h('p',{class:'ol-stamp'},'更新于 '+data.updated+'　·　我们读到新东西我就改；刷新或切回页面就会变'));
+ return wrap
 }
 function outlineView19(s,sec,data){
  const part=data?.parts?.[s.id];
@@ -1113,9 +1171,9 @@ function cleanChapter(s,data,sec,url){
  const seg=h('div',{class:'ol-seg',role:'tablist'},[['table','文献表'],['outline','思维脉络']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode2',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
  const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,link('整理文献',here+'&edit=1','ch-edit')));
  if(mode==='outline'){
-  const holder=h('div',{class:'ol-holder'},outlineView19(s,sec,outlineData19));
+  const holder=h('div',{class:'ol-holder'},mapView19(s,sec,outlineData19));
   const was=outlineRaw19;
-  loadOutline19().then(d=>{if(outlineRaw19!==was||!holder.dataset.done){holder.dataset.done='1';if(outlineRaw19!==was||!was)holder.replaceChildren(outlineView19(s,sec,d))}});
+  loadOutline19().then(d=>{if(outlineRaw19!==was||!holder.dataset.done){holder.dataset.done='1';if(outlineRaw19!==was||!was)holder.replaceChildren(mapView19(s,sec,d))}});
   return h('main',{class:'ch-main ch-clean-main'},head,tabs,holder)
  }
  const groups=sec?[[sec,null]]:[[0,s.sections?.length?'全章通用':null],...(s.sections||[]).map((t,i)=>[i+1,t])];
