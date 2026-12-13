@@ -629,3 +629,36 @@ input:focus,textarea:focus,select:focus{border-color:var(--db-clay)!important;bo
 .ch-clean>.ch-sec:only-child{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));column-gap:44px;align-items:start}
 .ch-clean>.ch-sec:only-child>h2,.ch-clean>.ch-sec:only-child>.ch-none{grid-column:1/-1}
 .ch-clean>.ch-sec:only-child>.ch-doc{border-bottom:1px solid var(--db-line)}
+
+/* 论文章节：Zotero 式表格 */
+.ch-clean,.ch-clean:has(>.ch-sec:only-child){display:block;margin-top:18px}
+.ch-clean .ch-sec,.ch-clean>.ch-sec:only-child{display:block;margin:0 0 22px;padding:0;background:var(--db-raise);border:1px solid var(--db-line);border-radius:12px;overflow:hidden}
+.ch-clean .ch-sec:hover{transform:none}
+.ch-clean .ch-sec>h2{margin:0;padding:14px 20px;border-bottom:1px solid var(--db-line);font-size:19px}
+.ch-clean .ch-sec>h2 small{margin-left:auto;font-size:14px;font-weight:400;color:var(--db-ink-3)}
+.ch-clean .ch-none{padding:4px 20px 10px}
+.ch-table{--cols:minmax(260px,2.6fr) minmax(110px,1fr) 56px minmax(150px,1.4fr) 82px minmax(230px,2.2fr) 66px 52px;font-size:15px}
+.ch-row{display:grid;grid-template-columns:var(--cols);gap:0 18px;align-items:start;padding:11px 20px;border-bottom:1px solid var(--db-line);cursor:pointer;transition:background .35s}
+.ch-row:last-child{border-bottom:0}
+.ch-row:nth-child(even):not(.ch-thead){background:color-mix(in srgb,var(--db-bg-2) 35%,transparent)}
+.ch-row:not(.ch-thead):hover{background:var(--db-clay-soft)}
+.ch-thead{cursor:default;padding-block:8px;font-size:13px;font-weight:600;color:var(--db-ink-3);background:var(--db-bg)!important;letter-spacing:.02em}
+.ch-row>span{min-width:0;line-height:1.6;padding-top:1px}
+.ch-c-title a{font-weight:650;font-size:16px;color:var(--db-ink);text-decoration:none;overflow-wrap:anywhere;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .45s var(--db-ease),color .3s}
+.ch-row:hover .ch-c-title a{color:var(--db-clay-ink);background-size:100% 1px}
+.ch-c-title small{display:block;font-size:13px;color:var(--db-ink-3)}
+.ch-c-muted{color:var(--db-ink-2);overflow:hidden;text-overflow:ellipsis}
+.ch-c-where{white-space:nowrap}
+.ch-c-year,.ch-c-notes{font-variant-numeric:tabular-nums}
+.ch-c-notes{color:var(--db-ink-3);text-align:right}
+.ch-kind{font-style:normal;font-size:13px;padding:1px 8px;border-radius:10px;border:1px solid var(--db-line-2);color:var(--db-ink-2);white-space:nowrap}
+.ch-kind.first{border-color:var(--db-clay);color:var(--db-clay-ink)}
+.ch-uses2{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ch-uses2 a{display:flex;gap:8px;align-items:baseline;color:var(--db-ink-2);text-decoration:none;padding:1px 6px;margin:0 -6px;border-radius:4px;transition:background .3s,color .3s}
+.ch-uses2 a span{min-width:0;flex:1}
+.ch-uses2 a b{color:var(--db-clay-ink);font-weight:500;transition:transform .45s var(--db-ease)}
+.ch-uses2 a:hover{background:var(--db-raise);color:var(--db-clay-ink)}
+.ch-uses2 a:hover b{transform:translateX(3px)}
+@media(max-width:1300px){.ch-table{--cols:minmax(220px,2.4fr) minmax(100px,1fr) 52px 76px minmax(200px,2fr) 60px 44px}.ch-c-where,.ch-thead>span:nth-child(4){display:none}}
+@media(max-width:900px){.ch-table{--cols:minmax(0,1fr) minmax(0,1fr)}.ch-row>span:not(.ch-c-title),.ch-thead{display:none}.ch-row>.ch-uses2{display:flex}}
+.ch-row:not(.ch-thead):hover .ch-mark{background:var(--db-raise)}

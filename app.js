@@ -1006,25 +1006,41 @@ function cleanChapter(s,data,sec,url){
  for(const [n,title] of groups){
   const cards=data.cards.filter(c=>(+c.section||0)===n);
   if(!cards.length&&n===0&&!sec)continue;
-  const box=h('section',{class:'ch-sec'},title?h('h2',{},title):null);
-  if(!cards.length)box.append(h('p',{class:'ch-none'},'这一节还没有放文献。'));
+  const box=h('section',{class:'ch-sec'},title?h('h2',{},title,h('small',{},new Set(cards.map(c=>c.doc)).size+' 份')):null);
+  if(!cards.length){box.append(h('p',{class:'ch-none'},'这一节还没有放文献。'));body.append(box);continue}
+  const cols=['标题','作者','年份','出处','类型','本节用到','状态','笔记'];
+  const table=h('div',{class:'ch-table',role:'table'},h('div',{class:'ch-row ch-thead',role:'row'},cols.map(t=>h('span',{role:'columnheader'},t))));
   const byDoc=new Map();for(const c of cards){if(!byDoc.has(c.doc))byDoc.set(c.doc,[]);byDoc.get(c.doc).push(c)}
+  const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
   for(const [docId,list] of byDoc){
    const d=byId(docId),to=c=>slug(c.doc,{v:(c.v||0)+1,p:c.p});
    const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length,0):0;
-   const uses=h('ul',{class:'ch-uses'},list.map(c=>{
+   let best='';
+   const uses=h('div',{class:'ch-uses2'},list.map(c=>{
     const parts=String(c.label||'').split(' · '),mark=readMarks.includes(parts[0])?parts.shift():'';
-    const what=parts.join(' · ')||(d?.versions[c.v]?.title&&d.versions.length>1?d.versions[c.v].title:'打开原文');
-    return h('li',{},h('a',{href:to(c)},mark?h('i',{class:'ch-mark'+(mark==='待读'?' todo':'')},mark):null,h('span',{},what),h('b',{},'看原文 ›')))
+    if(mark&&(!best||rank(mark)<rank(best)))best=mark;
+    const what=parts.join(' · ')||(d?.versions[c.v]?.title&&d.versions.length>1?d.versions[c.v].title:'第 '+c.p+' 页');
+    return h('a',{href:to(c),title:'打开这一页'},h('span',{},what),h('b',{'aria-hidden':'true'},'›'))
    }));
-   box.append(h('article',{class:'ch-doc'},h('div',{class:'ch-doc-top'},h('a',{class:'ch-doc-title',href:to(list[0])},d?.title||list[0].title||'文献'),notes?h('small',{class:'ch-notes'},'笔记 '+notes):null),
-    d?h('small',{class:'ch-by'},vals([d.author,d.year,d.journal]).join(' · ')):null,uses))
+   const issue=d?.volume?d.volume+(d.issue?'('+d.issue+')':''):'';
+   const where=d?vals([d.journal||d.publisher,issue,d.pages]).join(' · '):'';
+   const row=h('div',{class:'ch-row',role:'row',onclick:e=>{if(!e.target.closest('a'))location.hash=to(list[0])}},
+    h('span',{class:'ch-c-title'},h('a',{href:to(list[0])},d?.title||list[0].title||'文献'),d?.subtitle?h('small',{},d.subtitle):null),
+    h('span',{class:'ch-c-muted'},d?.author||''),
+    h('span',{class:'ch-c-muted ch-c-year'},d?.year||''),
+    h('span',{class:'ch-c-muted ch-c-where',title:where},where),
+    h('span',{class:'ch-c-kind'},d?h('i',{class:'ch-kind'+(d.level==='一手'?' first':'')},d.kind):null),
+    uses,
+    h('span',{},best?h('i',{class:'ch-mark'+(best==='待读'||best==='未读'?' todo':'')},best):null),
+    h('span',{class:'ch-c-notes'},notes||''));
+   table.append(row)
   }
+  box.append(stagger(table));
   body.append(box)
  }
  const mine=sec?data.sections?.[sec]:data.text;
  if(mine)body.append(h('section',{class:'ch-sec'},h('h2',{},sec?'本节笔记':'本章笔记'),h('p',{class:'ch-mine'},mine)));
- return h('main',{class:'ch-main ch-clean-main'},head,tabs,stagger(body))
+ return h('main',{class:'ch-main ch-clean-main'},head,tabs,body)
 }
 
 function copyDesk(){
