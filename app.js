@@ -55,7 +55,15 @@ function movePill(key, instant) {
   if (instant) { void pill.offsetWidth; pill.style.transition = ''; }
 }
 let first = true;
-function route() {
+let prevView='';
+function route(){
+  if(door18?.open)return;
+  const r=parse(),key=r.name==='doc'?'doc:'+r.id+':'+(r.P.get('v')||''):location.hash.replace(/[?&]edit=1/,'');
+  const go=prevView&&key!==prevView&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  prevView=key;
+  if(go){document.documentElement.dataset.vt=r.name;document.startViewTransition(routeNow).finished.finally(()=>delete document.documentElement.dataset.vt)}else routeNow()
+}
+function routeNow() {
   if(door18?.open)return;
   clearReader(); const r = parse();if(['nav','search','chapters'].includes(r.name))lastShelf=location.hash;
   movePill(r.key, first);
@@ -991,7 +999,7 @@ function viewChapters(r){
 const readMarks=['已读','待读','阅读中','已用','未读'];
 function cleanChapter(s,data,sec,url){
  const base=url(s.id),here=base+(sec?'&s='+sec:'');
- const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name)));
+ const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
  const head=h('div',{class:'ch-heading'},h('h1',{},s.title),link('整理文献',here+'&edit=1','ch-edit'));
  const groups=sec?[[sec,null]]:[[0,s.sections?.length?'全章通用':null],...(s.sections||[]).map((t,i)=>[i+1,t])];
  const body=h('div',{class:'ch-clean'});
@@ -1016,7 +1024,7 @@ function cleanChapter(s,data,sec,url){
  }
  const mine=sec?data.sections?.[sec]:data.text;
  if(mine)body.append(h('section',{class:'ch-sec'},h('h2',{},sec?'本节笔记':'本章笔记'),h('p',{class:'ch-mine'},mine)));
- return h('main',{class:'ch-main ch-clean-main'},head,tabs,body)
+ return h('main',{class:'ch-main ch-clean-main'},head,tabs,stagger(body))
 }
 
 function copyDesk(){
@@ -1160,7 +1168,7 @@ function viewNav(r){
  }
  const caption=filter||[level?(level==='工作区'?'附件与旧稿':level==='线索'?'书目线索':level+'文献'):'全部文献',region,kind].filter(Boolean).join(' / ');
  q.oninput=sort.onchange=refresh;refresh();
- return h('div',{class:'library'},tree,h('section',{class:'lib-list'},h('div',{class:'lib-tools'},h('b',{},caption),num,q,sort),box))
+ return h('div',{class:'library'},tree,h('section',{class:'lib-list'},h('div',{class:'lib-tools'},h('b',{},caption),num,q,sort),stagger(box)))
 }
 function viewAdv(){
  let rows=h('div',{}),form=h('form',{class:'query'});

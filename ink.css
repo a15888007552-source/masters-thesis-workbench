@@ -564,3 +564,68 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 .ch-mark{flex-shrink:0;font-style:normal;font-size:13px;padding:1px 7px;border-radius:3px;background:var(--db-clay-soft);color:var(--db-clay-ink)}
 .ch-mark.todo{background:var(--db-bg-2);color:var(--db-ink-3)}
 .ch-mine{white-space:pre-wrap;line-height:1.9;font-size:17px}
+
+/* ===== 动效与质感 ===== */
+:root{interpolate-size:allow-keywords;--ease-out:cubic-bezier(.2,.8,.2,1);--ease-spring:cubic-bezier(.3,1.35,.5,1)}
+.wb-head{view-transition-name:wb-head}
+.chapters-view .ch-tree,.library>.lib-tree{view-transition-name:wb-side}
+a,button,select,input,textarea,summary,.branch{transition:color .18s var(--ease-out),background-color .18s var(--ease-out),border-color .18s var(--ease-out),box-shadow .2s var(--ease-out),opacity .18s,transform .18s var(--ease-out)}
+button:not(:disabled):active,.wb-btn:active,.ch-edit:active,.ch-done:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--db-clay);outline-offset:2px;border-radius:4px}
+input:focus,textarea:focus,select:focus{border-color:var(--db-clay)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--db-clay) 18%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:var(--db-line-2) transparent}
+
+@media(prefers-reduced-motion:no-preference){
+ /* 与首页 duet 同一套节奏：--db-ease，上浮 12px，逐条 50ms */
+ ::view-transition-old(root){animation:wb-out .22s ease both}
+ ::view-transition-new(root){animation:none}
+ ::view-transition-group(tab-ink){animation-duration:.5s;animation-timing-function:var(--db-ease)}
+ .wb .wb-view.wb-in{animation:wb-in .55s var(--db-ease) both}
+ .wb .wb-view:has(.library).wb-in{animation:none!important}
+ .wb .library>main,.wb .library>.lib-list{animation:wb-in .55s var(--db-ease) both}
+ details::details-content{height:0;overflow:clip;transition:height .4s var(--db-ease),content-visibility .4s allow-discrete}
+ details[open]::details-content{height:auto}
+ dialog[open]{animation:dlg-in .45s var(--db-ease) both}
+ dialog[open]::backdrop{animation:db-fade .3s ease both}
+ @keyframes dlg-in{from{opacity:0;transform:translateY(14px) scale(.97)}}
+}
+/* 论文章节：分节卡片 */
+.ch-clean{gap:22px 26px;margin-top:22px}
+.ch-clean .ch-sec{margin:0;padding:20px 22px 10px;background:var(--db-raise);border:1px solid var(--db-line);border-radius:12px;box-shadow:0 1px 2px #1028490d}
+.ch-sec>h2{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--db-line);padding-bottom:12px;margin-bottom:2px}
+.ch-sec>h2:before{content:'';width:4px;height:18px;border-radius:2px;background:var(--db-clay);align-self:center}
+.ch-doc{border-bottom:1px solid var(--db-line);padding:14px 0 10px}
+.ch-doc:last-child{border-bottom:0}
+.ch-uses a{position:relative}
+.ch-uses a b{transition:transform .2s var(--ease-out),opacity .2s}
+.ch-uses a:hover b{transform:translateX(3px)}
+.ch-uses a:active{transform:scale(.99)}
+.chapter-tabs{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--db-bg) 88%,transparent);backdrop-filter:blur(8px)}
+.chapter-tabs a{border-radius:6px 6px 0 0}
+.ch-tree .branch{border-radius:8px}
+.ch-tree .branch:hover{background:var(--db-bg-2)}
+
+/* duet 式悬停 */
+.wb .record{transition:background .35s,transform .45s var(--db-ease);border-radius:8px;padding-inline:10px;margin-inline:-10px}
+.wb .record:hover{background:color-mix(in srgb,var(--db-clay-soft) 45%,transparent);transform:translateX(4px)}
+.wb .record .cover{transition:transform .45s var(--db-ease),box-shadow .45s var(--db-ease)}
+.wb .record:hover .cover{box-shadow:4px 8px 16px #123c6b30}
+.ch-clean .ch-sec{transition:box-shadow .45s var(--db-ease),transform .45s var(--db-ease),border-color .35s}
+.ch-clean .ch-sec:hover{box-shadow:0 10px 28px #10284914;border-color:var(--db-line-2)}
+.ch-uses a{transition:background .35s,color .3s,transform .45s var(--db-ease)}
+.ch-uses a b{transition:transform .45s var(--db-ease),opacity .3s}
+.ch-doc-title{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .45s var(--db-ease)}
+.ch-doc-title:hover{text-decoration:none;background-size:100% 1px}
+.chapter-tabs a{position:relative;background:none!important;border-bottom-color:transparent!important;transition:color .3s}
+.chapter-tabs a:hover{color:var(--db-ink)}
+.chapter-tabs a:after{content:'';position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--db-line-2);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--db-ease)}
+.chapter-tabs a:not([aria-current]):hover:after{transform:scaleX(1)}
+.chapter-tabs .tab-ink{position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px;background:var(--db-clay);view-transition-name:tab-ink}
+.ch-tree .branch{transition:background .35s,transform .45s var(--db-ease),color .3s}
+.ch-tree .branch:not([aria-current]):hover{transform:translateX(3px)}
+.ch-edit,.ch-done{transition:border-color .3s,color .3s,transform .45s var(--db-ease),box-shadow .35s}
+.ch-edit:hover,.ch-done:hover{transform:translateY(-1px);box-shadow:0 4px 12px #1028491a}
+.ch-clean:has(>.ch-sec:only-child){grid-template-columns:1fr}
+.ch-clean>.ch-sec:only-child{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));column-gap:44px;align-items:start}
+.ch-clean>.ch-sec:only-child>h2,.ch-clean>.ch-sec:only-child>.ch-none{grid-column:1/-1}
+.ch-clean>.ch-sec:only-child>.ch-doc{border-bottom:1px solid var(--db-line)}
