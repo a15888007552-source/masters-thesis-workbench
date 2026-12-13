@@ -1119,7 +1119,7 @@ function viewChapters(r){
   const item=h('article',{class:'ch-entry'},h('div',{class:'ch-toolbar'},d&&ver?link(d.title,to,'ch-title'):h('strong',{class:'ch-title'},card.title||d?.title||'文献'),remove),
    h('small',{},[d?.author,d?.year,ver?.title,'第 '+card.p+' 页'].filter(Boolean).join('　·　')),
    card.label?h('p',{class:'ch-label'},card.label):null,
-   card.quote?h('blockquote',{},card.quote):null,(mine[at]?.body||card.excerpt)?h('p',{},mine[at]?.body||card.excerpt):null,
+   card.quote?h('blockquote',{},card.quote):null,(mine[at]?.body||card.excerpt)?h('p',{},...rich19(mine[at]?.body||card.excerpt)):null,
    h('textarea',{'aria-label':'文献笔记',rows:3,placeholder:'记录这份文献对本章的作用…',oninput:e=>{card.text=e.target.value;card.updated=Date.now();write()}},card.text));
   if(s.sections?.length){
    const where=h('select',{'aria-label':'文献归属小节'},['全章',...s.sections].map((title,i)=>h('option',{value:i,selected:(card.section||0)===i},title)));
@@ -1521,6 +1521,23 @@ const noteSteps=new Map();
 
 let revision=0, urls=[], current=null, loader=null, prevKey='', prevPack=null, zoom=matchMedia('(min-width:801px)').matches?67:100;
 const colors=['#ffe389','#94dfbe','#96ceff','#ffc1ca','#cfbaf7'];
+const NC19=['#c0392b','#1f5fbf','#2e8b57','#d9822b'],NCN19=['红','蓝','绿','橙'];
+function rich19(t){const out=[],re=/\{([1-4])\|([\s\S]*?)\}|\*\*([\s\S]+?)\*\*/g;let i=0,m;t=String(t||'');while((m=re.exec(t))){if(m.index>i)out.push(t.slice(i,m.index));if(m[1])out.push(h('span',{class:'nc',style:'color:'+NC19[m[1]-1]},...rich19(m[2])));else out.push(h('strong',{},...rich19(m[3])));i=re.lastIndex}if(i<t.length)out.push(t.slice(i));return out}
+function plain19(t){return String(t||'').replace(/\{[1-4]\|([\s\S]*?)\}/g,'$1').replace(/\*\*([\s\S]+?)\*\*/g,'$1')}
+function ncIdx19(c){c=String(c||'').toLowerCase().replace(/\s/g,'');if(!c)return -1;return NC19.findIndex(x=>{const r=[1,3,5].map(k=>parseInt(x.slice(k,k+2),16));return c===x||c==='rgb('+r.join(',')+')'})}
+function ser19(node){let s='';for(const c of node.childNodes){if(c.nodeType===3){s+=c.data;continue}if(c.nodeType!==1)continue;const tg=c.tagName;if(tg==='BR'){s+='\n';continue}let inner=ser19(c);if(tg==='DIV'||tg==='P'){if(s&&!s.endsWith('\n'))s+='\n';s+=inner;continue}const bold=tg==='B'||tg==='STRONG'||+c.style?.fontWeight>=600||c.style?.fontWeight==='bold';const k=ncIdx19(c.getAttribute('color')||c.style?.color);if(bold&&inner.trim())inner='**'+inner+'**';if(k>=0&&inner.trim())inner='{'+(k+1)+'|'+inner+'}';s+=inner}return s}
+function richEditor19(value,onchange,placeholder){
+ const ed=h('div',{class:'rich-ed',contenteditable:'true',role:'textbox','aria-multiline':'true','aria-label':'编辑笔记','data-ph':placeholder||''},...rich19(value));
+ const sync=()=>{ed.classList.toggle('empty',!ed.textContent.trim());onchange(ser19(ed))};
+ ed.addEventListener('input',sync);
+ ed.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey){e.preventDefault();document.execCommand('insertLineBreak')}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();cmd('bold')}});
+ ed.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
+ const cmd=(c,v)=>{ed.focus();document.execCommand('styleWithCSS',false,false);document.execCommand(c,false,v);sync()};
+ const tb=(label,fn,attrs={})=>{const b=h('button',{type:'button',...attrs},label);b.onmousedown=e=>e.preventDefault();b.onclick=fn;return b};
+ const bar=h('div',{class:'rich-bar'},tb('B',()=>cmd('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),...NC19.map((c,i)=>tb('A',()=>cmd('foreColor',c),{class:'rb-col',style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})),tb('清除格式',()=>{cmd('removeFormat');cmd('unlink')},{class:'rb-clear',title:'选中文字后清除加粗和颜色'}));
+ ed.classList.toggle('empty',!String(value||'').trim());
+ return {ed,bar}
+}
 function clearReader(){
  sourceEpoch++;photos.disconnect();photoQueue.length=0;revision++;current?.dispose();current=null;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
  document.body.classList.remove('reading');$('.inkpop')?.remove();
@@ -1830,7 +1847,7 @@ function reader(root,r,d,iv,v,a,rev){
    const hit=plane.querySelector('.overlay.hit');if(hit)hit.scrollIntoView({block:'center'});
    else if(!note.origin)message('已保存中译批注。点“关联原句”可在左侧选中原句。')
   }
-  if(focus)detail.querySelector('textarea')?.focus({preventScroll:true})
+  if(focus)detail.querySelector('textarea,.rich-ed')?.focus({preventScroll:true})
  }
  function pop({x,y,...mark}){
   if(disposed)return;$('.inkpop')?.remove();
@@ -1867,7 +1884,7 @@ function reader(root,r,d,iv,v,a,rev){
  }
  function noteBody(n,mine){
   const t=n.body||'仅高亮';
-  if(mine||n.source!=='Zotero')return t;
+  if(mine||n.source!=='Zotero')return rich19(t);
   return t.split(/(<b>[\s\S]*?<\/b>)/i).map((s,i)=>i%2?h('strong',{},s.slice(3,-4)):s)
  }
  function noteCard(n,expanded=false){
@@ -1882,14 +1899,14 @@ function reader(root,r,d,iv,v,a,rev){
    h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
    n.quote?h('blockquote',{onclick:jump},n.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
   if(mine&&expanded){
-   let saved=h('small',{'data-note-sync':'1'},cloudStatus()),edit=h('textarea',{placeholder:'写下想法，或记录这段材料如何支撑论点…','aria-label':'编辑笔记'},n.body);
-   edit.onblur=()=>lastWrite=null;edit.oninput=()=>{rememberEdit(n);n.body=edit.value;saved.textContent=storeNote()?cloudStatus():'未保存'};
+   let saved=h('small',{'data-note-sync':'1'},cloudStatus()),rich=richEditor19(n.body,val=>{rememberEdit(n);n.body=val;saved.textContent=storeNote()?cloudStatus():'未保存'},'写下想法，或记录这段材料如何支撑论点…'),edit=rich.ed;
+   edit.onblur=()=>lastWrite=null;
    const del=btn('删除',()=>{if(del.textContent==='删除'){del.textContent='确认删除';return}rememberEdit();own=own.filter(x=>x!==n);active=null;storeNote();repaint();paintSide()});
-   box.append(edit,h('div',{class:'edit-controls'},palette(i=>{rememberEdit();n.ink=i;storeNote();repaint();showNote([n],false)},n.ink),saved,del))
+   box.append(rich.bar,edit,h('div',{class:'edit-controls'},palette(i=>{rememberEdit();n.ink=i;storeNote();repaint();showNote([n],false)},n.ink),saved,del))
   }else{box.append(h('p',{onclick:jump},noteBody(n,mine)));
    if(expanded&&!mine){
     const tomb=x=>({from:sig19(x),hidden:true,page:x.page,created:Date.now()});
-    const editOld=btn('修改',()=>{rememberEdit();const pr=pair19(n),c=structuredClone(n);delete c.notes;c.from=sig19(n);c.created=Date.now();c.edited=true;c.source=String(n.source||'笔记').replace(/·已改$/,'')+'·已改';if(pr){c.pairQuote=pr.quote;own.push(tomb(pr))}own.push(c);storeNote();repaint();showNote([c],false);setTimeout(()=>detail.querySelector('.memo.chosen textarea')?.focus(),60)});
+    const editOld=btn('修改',()=>{rememberEdit();const pr=pair19(n),c=structuredClone(n);delete c.notes;c.from=sig19(n);c.created=Date.now();c.edited=true;c.source=String(n.source||'笔记').replace(/·已改$/,'')+'·已改';if(pr){c.pairQuote=pr.quote;own.push(tomb(pr))}own.push(c);storeNote();repaint();showNote([c],false);setTimeout(()=>detail.querySelector('.memo.chosen .rich-ed')?.focus(),60)});
     const delOld=btn('删除',()=>{if(delOld.textContent==='删除'){delOld.textContent='确认删除';return}rememberEdit();const pr=pair19(n);if(pr)own.push(tomb(pr));own.push(tomb(n));active=null;storeNote();repaint();paintSide()});
     box.append(h('div',{class:'edit-controls'},editOld,delOld))
    }
@@ -1932,7 +1949,7 @@ function reader(root,r,d,iv,v,a,rev){
   let search=h('input',{type:'search',placeholder:'查找原句和笔记',value:query,'aria-label':'筛选笔记'}),list=h('div',{class:'memo-list'});
   const fsel=filter||'本页';
   let select=h('select',{'aria-label':'笔记范围'},['本页','全部','我的','对话笔记','阅读卡','待核','Zotero'].map(t=>h('option',{selected:t===fsel},t)));
-  let fill=()=>{list.replaceChildren();const f=filter||'本页';let shown=all.filter(n=>!dupe19(n)&&(f==='阅读卡'?isCard19(n):!isCard19(n))&&(!query||norm(n.body+' '+n.quote).includes(norm(query)))&&(f==='全部'||f==='阅读卡'||f==='本页'&&n.page===pg||f==='我的'&&own.includes(n)||f==='对话笔记'&&String(n.source||'').startsWith('对话笔记')||f==='Zotero'&&n.source==='Zotero'||f==='待核'&&!precise(n)&&n.lang!=='page'));
+  let fill=()=>{list.replaceChildren();const f=filter||'本页';let shown=all.filter(n=>!dupe19(n)&&(f==='阅读卡'?isCard19(n):!isCard19(n))&&(!query||norm(plain19(n.body)+' '+n.quote).includes(norm(query)))&&(f==='全部'||f==='阅读卡'||f==='本页'&&n.page===pg||f==='我的'&&own.includes(n)||f==='对话笔记'&&String(n.source||'').startsWith('对话笔记')||f==='Zotero'&&n.source==='Zotero'||f==='待核'&&!precise(n)&&n.lang!=='page'));
    if(f==='本页'&&!shown.length){const rest=all.filter(n=>!dupe19(n)&&!isCard19(n)).length;list.append(h('p',{class:'empty'},'这一页还没有笔记。'),rest?btn('看全部笔记（'+rest+' 条）',()=>{filter='全部';paintSide()},{class:'jump'}):null);return}
    let groups=[['本页',shown.filter(n=>n.page===pg)],['其他页',shown.filter(n=>n.page!==pg)]];
    if(!shown.length)list.append(h('p',{class:'empty'},'这里还没有笔记。选中文字即可高亮，扫描页可用“框选”。也可以直接写页注。'));
@@ -1991,7 +2008,7 @@ function reader(root,r,d,iv,v,a,rev){
  }
  const esc=e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('textarea,input,[contenteditable]')&&!document.querySelector('dialog[open]')){e.preventDefault();restoreEdit(e.shiftKey?1:-1);return}
-  if(e.key==='Escape'){linking=null;$('.inkpop')?.remove();root.classList.remove('focus');if(rectMode)rectBtn.click()}if(e.target.matches('textarea,input,select')||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft')go(pg-1);if(e.key==='ArrowRight')go(pg+1)};
+  if(e.key==='Escape'){linking=null;$('.inkpop')?.remove();root.classList.remove('focus');if(rectMode)rectBtn.click()}if(e.target.matches('textarea,input,select,[contenteditable]')||e.target.closest?.('[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft')go(pg-1);if(e.key==='ArrowRight')go(pg+1)};
  const away=e=>{if(!e.target.closest('.inkpop'))$('.inkpop')?.remove()};
  document.addEventListener('keydown',esc);document.addEventListener('pointerdown',away);
  setMode(mode);scale(zoom);if(chosen&&chosen.page===pg)showNote([chosen],mode==='text');else paintSide();render();
@@ -2194,7 +2211,7 @@ initRT();
   }
   bind();
   document.addEventListener('input',e=>{
-    if(e.target.matches('#jot,.memo textarea')) writing(e.target);
+    if(e.target.matches('#jot,.memo textarea,.memo .rich-ed')) writing(e.target);
   });
   // Ignore text and drawing layers. Only rebuild icons in replaced navigation or toolbars.
   new MutationObserver(records=>{

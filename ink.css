@@ -782,3 +782,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--db-clay)!important;bo
 .ch-c-rec{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .ch-nonote{font-size:13px;color:var(--db-ink-3)}
 .ch-row.unread .ch-c-title a,.ch-row.unread .ch-c-muted,.ch-row.unread .ch-uses2 a{opacity:.55}.ch-row.unread:hover .ch-c-title a,.ch-row.unread:hover .ch-uses2 a{opacity:1}
+/* 笔记加粗与字色 */
+.memo .rich-bar{display:flex;align-items:center;gap:6px;margin-top:14px;flex-wrap:wrap}
+.memo .rich-bar button{min-width:32px;height:30px;padding:0 9px;border:1px solid var(--db-line-2);border-radius:8px;background:var(--db-raise);font:600 15px/1 var(--db-sans);cursor:pointer;transition:transform .35s cubic-bezier(.2,.75,.15,1),background-color .2s,border-color .2s}
+.memo .rich-bar button:hover{transform:translateY(-1px);border-color:var(--db-clay)}
+.memo .rich-bar button:active{transform:scale(.94)}
+.memo .rich-bar .rb-bold{font-weight:800}
+.memo .rich-bar .rb-col{font-weight:800;text-decoration:underline 3px currentColor;text-underline-offset:3px}
+.memo .rich-bar .rb-clear{font-weight:400;font-size:13px;color:var(--db-ink-2,#666)}
+.memo .rich-ed{width:100%;box-sizing:border-box;min-height:150px;margin-top:8px;padding:10px 14px;border:1px solid var(--db-line-2);border-radius:8px;background:var(--db-raise);font:16px/1.8 var(--db-sans);white-space:pre-wrap;overflow-wrap:anywhere;outline:none;cursor:text}
+.memo .rich-ed:focus{border-color:var(--db-clay);box-shadow:0 0 0 3px color-mix(in srgb,var(--db-clay) 18%,transparent)}
+.memo .rich-ed.empty::before{content:attr(data-ph);color:var(--db-ink-3,#999);pointer-events:none}
+.memo .rich-ed b,.memo .rich-ed strong,.memo p strong,.ch-entry p strong{font-weight:700}
