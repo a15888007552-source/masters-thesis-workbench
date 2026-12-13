@@ -503,3 +503,24 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 .wb .ch-label{margin:5px 0;font-size:16px;color:var(--db-ink-2)}.wb .db-ch-name a{color:inherit;text-decoration:none}.wb .db-ch-name a:hover{color:var(--db-clay-ink);text-decoration:underline}
 .wb .ch-tree .ch-tools{font-size:16px}.wb .ch-entry .ch-toolbar button{flex-shrink:0}
 @media(min-width:981px){.wb .library.chapters-view{grid-template-columns:clamp(310px,21%,390px) minmax(0,1fr)}}
+
+.wb #online-control{position:absolute;top:9px;right:calc(var(--db-gut) + 145px);height:30px;min-height:30px;font-size:13px;color:var(--db-clay-ink);background:var(--db-raise);border-color:var(--db-line-2);z-index:1}
+.reading #online-control{display:none}
+.wb .library-door{margin:auto;inset:0;border:1px solid var(--db-line-2);border-top:4px solid #304f82;border-radius:13px;padding:0;background:var(--db-raise);color:var(--db-ink);box-shadow:0 20px 72px #0e264f24;width:min(420px,92vw);max-height:92vh}
+.library-door::backdrop{background:rgba(225,232,244,.91);backdrop-filter:blur(8px)}
+.wb .library-door form{padding:32px 34px 25px;display:flex;flex-direction:column;gap:0}
+.wb .library-door .door-top{display:flex;align-items:center;gap:7px;color:var(--db-clay-ink);font-size:14px}
+.wb .library-door h1{font-size:28px;line-height:1.3;margin:16px 0 5px;text-align:left;letter-spacing:.03em}
+.wb .library-door p{margin:0 0 24px;color:var(--db-muted);font-size:14px}
+.wb .library-door label{font-weight:600;font-size:14px;margin:0 0 8px}
+.wb .secret-field{position:relative;display:flex;align-items:center}
+.wb .secret-field input{border:1px solid var(--db-line-2);border-radius:7px;background:var(--db-bg);color:inherit;width:100%;padding:10px 58px 10px 12px;font-size:16px;height:44px;box-sizing:border-box}
+.wb .secret-field input:focus{outline:2px solid #6087bb;outline-offset:1px}
+.wb .secret-field button{position:absolute;right:4px;border:0;background:none;font-size:13px;color:var(--db-clay-ink)}
+.wb .door-message{color:var(--db-clay-ink);font-size:14px;min-height:30px;line-height:30px}
+.wb .library-door .enter-library{display:block;text-align:center;min-height:44px;border:0;border-radius:7px;background:#284e87;color:white;font-size:16px;font-weight:600}
+.wb .library-door .enter-library:disabled{opacity:.65}
+.wb .library-door .enter-library + button{margin:9px auto 0;border:0;color:var(--db-clay-ink);background:none}
+.wb .reader .online-wait{font-size:14px;padding:10px}
+@media(max-width:650px){.wb #online-control{position:static;margin-left:auto;margin-right:4px;padding:0 6px;font-size:12px}.wb-brand small{display:none}.wb .library-door form{padding:25px 22px 20px}}
+

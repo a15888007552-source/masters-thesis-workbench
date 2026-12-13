@@ -56,6 +56,7 @@ function movePill(key, instant) {
 }
 let first = true;
 function route() {
+  if(door18?.open)return;
   clearReader(); const r = parse();if(['nav','search','chapters'].includes(r.name))lastShelf=location.hash;
   movePill(r.key, first);
   const show = r.name === 'home' ? views.home : views.other;
@@ -72,7 +73,7 @@ function route() {
   document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
   first = false;
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#access=')){if(door18){door18.close();door18.remove();door18=null}prompt18();return}route()});
 /* “跳到正文”不改地址栏，免得被当成一个页面 */
 {
   const skip = document.querySelector('.wb-skip'), main = document.getElementById('wb-main');
@@ -98,7 +99,7 @@ const link=(t,href,cls='')=>h('a',{href,class:cls},t);
 const slug=(id,p={})=>'#/doc/'+encodeURIComponent(id)+(Object.keys(p).length?'?'+new URLSearchParams(p):'');
 const code=(id,v)=>'thesis:v1:'+id+':'+v;
 const read=(k,d)=>{try{
- return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+ const value=JSON.parse(localStorage.getItem(k));if(value!=null)return value;if(k.startsWith('thesis:v1:')&&pack?.index?.project?.[k])return structuredClone(pack.index.project[k]);return d}catch{return d}};
 function save(k,x){
 
  return saveDevice(k,x)
@@ -115,7 +116,7 @@ function content(v){
  if(!cachedContent.has(v))cachedContent.set(v,readContent(v).catch(err=>{cachedContent.delete(v);throw err}));
  return cachedContent.get(v)
 }
-async function readContent(v){if(v.inline)return v.inline;if(v.publicText)return window.EDITION;if(!v.content)return {pages:[],notes:[]};let b=blob(v.content);if(!b)return {pages:[],notes:[]};return JSON.parse(await b.text())}
+async function readContent(v){if(v.inline)return v.inline;if(v.publicText)return window.EDITION;if(!v.content)return {pages:[],notes:[]};if(pack?.online)return pack.view.read(v.content);let b=blob(v.content);if(!b)return {pages:[],notes:[]};return JSON.parse(await b.text())}
 const selectFile=()=>{let f=$('#localfile');f.value='';f.click()};
 async function detach(){
  if(!confirm('清除这个浏览器中的阅读缓存？私人仓库和新增笔记会保留。'))return;
@@ -139,7 +140,7 @@ function desk(){
  $('#open').replaceChildren(icon('db-i-books'),pack?'进入书库 · '+pack.index.docs.length+' 组':'浏览公开文献');
  $('#open').onclick=()=>location.hash='#/nav';
  $('#mount').textContent='我的笔记';
- $('#scope').textContent=pack?'我的书库 · '+pack.index.docs.length+' 组':'公开书库';
+ $('#scope').textContent=pack?(pack.online?'在线书库 · ':'我的书库 · ')+pack.index.docs.length+' 组':'公开书库';
  $('#db-h-ch').lastChild.textContent=personal?'分章进度':'原典阅读';
  $('#chapters .db-hint').textContent=personal?'只计学位论文。未确认的章节保留原状态。':'点封面或题名，直接翻阅原件。';
  $('#chapters .db-empty').hidden=!personal;
@@ -204,17 +205,17 @@ async function start(){
  $('#localfile').onchange=async e=>{
   const files=[...e.target.files].sort((a,b)=>(a.name.endsWith('.wbr')?-a.size:-1e12)-(b.name.endsWith('.wbr')?-b.size:-1e12));
   for(const file of files){
-  try{if(file.name.endsWith('.wbr')){await installReading(file);continue}if(file.size>50000000)throw Error();let raw=await file.arrayBuffer(),j=JSON.parse(decoded(raw));if(j.format==='wb-session-1'){await loadView(j,raw);continue}if(j.format!=='thesis-notes-v1')throw Error();importNotes(j);}catch{message('请选择有效的工作台笔记或阅读资料。');return}}
+  try{if(pack?.online&&!file.name.endsWith('.json'))throw Error();if(file.name.endsWith('.wbr')){await installReading(file);continue}if(file.size>50000000)throw Error();let raw=await file.arrayBuffer(),j=JSON.parse(decoded(raw));if(pack?.online&&j.format!=='thesis-notes-v1')throw Error();if(j.format==='wb-session-1'){await loadView(j,raw);continue}if(j.format!=='thesis-notes-v1')throw Error();importNotes(j);}catch{message('请选择有效的工作台笔记或阅读资料。');return}}
  };
  $('#mount').onclick=()=>location.hash='#/nav?filter='+encodeURIComponent('我的笔记');$('#backup').onclick=backup;
  $('#jot').value=read('thesis:v1:jot','');
  $('#jot').oninput=e=>{$('.jot-status').textContent=save('thesis:v1:jot',e.target.value)?cloudStatus():'未保存'};
  try{localStorage.removeItem('thesis:library:device:1');await sessionDB('del','wb-library-account')}catch{}
- await reopenView();if(!pack){setLibrary();route()}
+ doorControl18();await prompt18()
 }
 
 window.addEventListener('hashchange',()=>{
- if(views.home.hidden)return;
+ if(!docs.length||views.home.hidden)return;
  for(const a of $$('#quickread a[data-book]')){
   let d=byId(a.dataset.book);if(d)a.href=slug(d.id,resumeLink(d))
  }
@@ -333,7 +334,7 @@ function warmPages(v,pg,min,max){
 function lead(d){
  if(!d)return;
  const last=resumeLink(d),v=d.versions[(last.v||1)-1];if(!v)return;
- if(v.content)content(v).catch(()=>{});
+ if(v.content)content(v).catch(()=>{});pack?.view?.prime?.(v);
  if(v.publicText||v.scan)scanImage(v,last.p||v.default||(d.id==='a298'?5:v.start||1),null,'high').catch(()=>{});
  else if(v.file&&blob(v.file)?.type==='application/pdf')import('./pdf.min.mjs').catch(()=>{})
 }
@@ -570,6 +571,140 @@ const photos=new IntersectionObserver(entries=>{for(let {isIntersecting,target:e
 
 
 // A bounded reading session. The private index and pages never enter the deployed bundle.
+const session18='wb:library:session:18';
+const bytes18=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const encode18=s=>new TextEncoder().encode(s);
+const decode18=s=>new TextDecoder().decode(s);
+const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
+const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
+let door18=null,online18=false;
+async function lockInfo18(){
+ const r=await fetch('vault/lock.json',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ if(!r.ok)throw Error('network');
+ const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
+}
+async function wrapping18(password,meta,bot){
+ if(bot)return key18(bytes18(password));
+ const k=await crypto.subtle.importKey('raw',encode18(password.toLowerCase().trim().replace(/[–—]/g,'-')), 'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes18(meta.salt),iterations:meta.rounds},k,{name:'AES-GCM',length:256},false,['decrypt'])
+}
+function remote18(key){
+ const reads=new Map(),sheets=new Map(),sources=new Map();
+ let covers,book;let closed=false;
+ async function payload(folder,hash){
+  if(!/^[0-9a-f]{64}$/.test(hash)||closed)throw Error('data');
+  return retain(reads,hash,async()=>{
+   const url='vault/'+folder+'/'+hash+'.bin';
+   for(let retry=0;retry<3&&!closed;retry++){
+    try{
+     let r=await fetch(url,{cache:retry?'reload':'force-cache',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(35000)});
+     if(!r.ok)throw Error('network');
+     return new Uint8Array(await open18(key,new Uint8Array(await r.arrayBuffer())))
+    }catch(e){if(retry>=2||closed)throw e;await new Promise(ok=>setTimeout(ok,250*(retry+1)))}
+   }throw Error('closed')
+  },22)
+ }
+ async function jsonBlock(folder,k){return JSON.parse(decode18(await unpack(await payload(folder,k))))}
+ async function load(hash){
+  const ready=fetch('vault/ready.json',{cache:'no-store',credentials:'omit'}).then(r=>r.ok?r.json():true).catch(()=>true);
+  book=await jsonBlock('c',hash);
+  const list=await ready;
+  if(Array.isArray(list)){
+   const yes=new Set(list);
+   for(const d of book.docs)for(const v of d.versions)if(v.file&&book.files[v.file]?.[2]?.some(h=>!yes.has(h))){v.file='';v.readingCopy=false;v.arriving=true}
+  }
+  if(!Array.isArray(book.docs)||!book.files||!book.texts||!book.project)throw Error('edition');
+  return book
+ }
+ function textBlock(k){
+  const hash=book.texts[k];if(!hash)throw Error('text');
+  return retain(sheets,hash,()=>jsonBlock('t',hash),42)
+ }
+ function source(k){
+  if(!k||closed)return null;
+  if(k.startsWith('thumb/'))return {type:'image/webp',native:async()=>{
+    if(!covers)covers=jsonBlock('t',book.thumbs).catch(e=>{covers=null;throw e});
+    return new Blob([bytes18((await covers)[k.slice(6)])],{type:'image/webp'})
+  }};
+  if(book.texts[k]&&!book.files[k])return {type:'application/json',text:async()=>JSON.stringify((await textBlock(k))[k])};
+  if(sources.has(k))return sources.get(k);
+  const row=book.files[k];if(!row)return null;
+  const [size,type,parts]=row,folder=type==='application/pdf'?'p':'i';
+  const step=2097152;
+  async function range(a=0,end=size){
+   const b=Math.min(size,end);a=Math.max(0,Math.min(a,b));
+   const out=new Uint8Array(b-a);
+   let head=Math.floor(a/step),tail=Math.ceil(b/step);
+   for(let j=head;j<tail;j+=4)await Promise.all(parts.slice(j,Math.min(tail,j+4)).map(async(hash,i)=>{
+    const offset=(j+i)*step, start=Math.max(offset,a),stop=Math.min(b,offset+step);
+    const arr=await payload(folder,hash);
+    out.set(arr.subarray(start-offset,stop-offset),start-a)
+   }));
+   return out.buffer
+  }
+  const f={size,type,online:true,slice:(a,b)=>({arrayBuffer:()=>range(a,b)}),native:async()=>new Blob([await range()],{type})};
+  sources.set(k,f);return f
+ }
+ function prime(v){
+  const row=book.files[v.file];
+  if(!row)return;
+  const [,type,parts]=row;
+  if(type==='application/pdf')for(const h of new Set([parts[0],parts.at(-1)]))payload('p',h).catch(()=>{})
+ }
+ return {load,source,prime,read:async(k)=>(await textBlock(k))[k],scanKey:()=>null,close:()=>{closed=true;reads.clear();sheets.clear();sources.clear();covers=book=key=null}}
+}
+function doorControl18(){
+ let b=$('#online-control');if(!b){b=btn('',()=>{if(online18){
+    try{sessionStorage.removeItem(session18)}catch{}
+    location.reload()
+   }else prompt18()},{id:'online-control'});$('#mount').before(b)}
+ b.textContent=online18?'锁定':'进入完整书库';
+ b.setAttribute('aria-label',online18?'锁定工作台':'进入完整书库');
+}
+async function prompt18(){
+ if(door18?.open)return;
+ const full=location.hash.match(/^#access=([0-9A-Za-z_-]{43})$/);
+ if(full)history.replaceState(null,'',location.pathname+location.search+'#/nav');
+ let cached;try{cached=sessionStorage.getItem(session18)}catch{}
+ const panel=h('dialog',{class:'library-door','aria-labelledby':'key-title'});door18=panel;
+ const input=h('input',{type:'password',id:'wb-pass',autocapitalize:'none',autocomplete:'current-password',required:true,placeholder:'输入密码或 AI 密钥','aria-label':'工作台密码'});
+ const see=btn('显示',()=>{let hidden=input.type==='password';input.type=hidden?'text':'password';see.textContent=hidden?'隐藏':'显示';input.focus()});
+ const go=h('button',{type:'submit',class:'wb-btn enter-library'},'进入工作台');
+ const line=h('div',{role:'status',class:'door-message'},'');
+ const other=btn('浏览公开原典',()=>{panel.close();panel.remove();door18=null;setLibrary();route()});
+ const form=h('form',{method:'dialog'},h('div',{class:'door-top'},icon('db-i-books'),'文献与研究笔记'),h('h1',{id:'key-title'},'硕士论文工作台'),h('p',{},'文献书库　／　原文对读　／　论文章节'),h('label',{for:'wb-pass'},'访问密码'),h('div',{class:'secret-field'},input,see),line,go,other);
+ panel.append(form);document.body.append(panel);panel.oncancel=e=>e.preventDefault();panel.showModal();
+ let busy=false;
+ async function enter(value,viaSession=false){
+  if(busy||!value)return;busy=true;go.disabled=other.disabled=see.disabled=true;input.disabled=true;input.type='password';see.textContent='显示';
+  line.textContent='正在打开书库…';
+  try{
+   const lock=await lockInfo18();
+   let root;
+   if(viaSession)root=bytes18(value);
+   else{
+    const bot=/^[A-Za-z0-9_-]{43}$/.test(value);
+    const wrapping=await wrapping18(value,lock,bot);
+    try{root=new Uint8Array(await open18(wrapping,bytes18(bot?lock.assistant:lock.reader),bot?'assistant':'reader'))}catch{throw Error('denied')}
+   }
+   const remote=remote18(await key18(root));
+   const idx=await remote.load(lock.catalog);
+   try{sessionStorage.setItem(session18,btoa(String.fromCharCode(...root)))}catch{}
+   input.value='';root.fill(0);panel.close();panel.remove();door18=null;
+   pack?.view?.close();pack={index:idx,view:remote,online:true};online18=true;lastShelf='';assetsWindow.clear();
+   setLibrary();route();doorControl18()
+  }catch(e){
+   if(viaSession){try{sessionStorage.removeItem(session18)}catch{}}
+   busy=false;go.disabled=other.disabled=see.disabled=input.disabled=false;
+   line.textContent=e.message==='denied'?'密码或密钥不正确，请重新输入。':'书库暂时连接不上，请重试。';
+   input.focus();input.select()
+  }
+ }
+ form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();enter(v.match(/#access=([0-9A-Za-z_-]{43})$/)?.[1]||v)};
+ if(full)await enter(full[1]);else if(cached)await enter(cached,true);else input.focus()
+}
+
+
 const handoffKey='thesis:session:k1';
 function sessionDB(action,id,payload){
  return new Promise((ok,fail)=>{
@@ -642,8 +777,8 @@ async function loadView(view,raw=null){
 
 
 function viewData(){
- const info=h('p',{id:'data-state'},pack?'我的书库 · '+pack.index.docs.length+' 组　'+(pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
- return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,read('thesis:v1:project',null)?h('p',{},read('thesis:v1:project',null).progress.title):null,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,copyDesk())
+ const info=h('p',{id:'data-state'},pack?(pack.online?'在线书库 · ':'我的书库 · ')+pack.index.docs.length+' 组　'+(pack.online?'在线阅读':pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
+ return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,read('thesis:v1:project',null)?h('p',{},read('thesis:v1:project',null).progress.title):null,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack&&!pack.online?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,pack?.online?null:copyDesk())
 }
 const outlineKey='thesis:v1:outline';
 function chapterList(){
@@ -840,7 +975,7 @@ function tile(d,p={},hit=''){
  const n=d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length,0);
  let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
- h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
+ h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.arriving?(v.text?'文字版 · 原页传输中':'原页传输中'):v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
  if(d.id==='a298'&&!hit&&d.versions.length===11){
   const book=h('div',{class:'folio-set'},rec,h('nav',{class:'parts','aria-label':'手稿分册'},d.versions.map((x,i)=>link('第 '+(i+1)+' 册',slug(d.id,{v:i+1})))));
   return book
@@ -852,9 +987,9 @@ function viewNav(r){
  const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
  const kinds=['著作','论文','学位论文','总谱','缩谱','手稿','台本','书信','日记','笔记','待核'];
  const url=values=>'#/nav?'+new URLSearchParams(values);
- const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},pack?'我的书库 · '+pack.index.docs.length:'公开书库'));
+ const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},pack?(pack.online?'在线书库 · ':'我的书库 · ')+pack.index.docs.length:'公开书库'));
  const row=(name,count,values,depth,on)=>h('a',{class:'branch t'+depth,href:url(values),'aria-current':on?'true':null},h('span',{},name),h('small',{},count));
- const primary=docs.filter(x=>x.level!=='工作区');
+ const primary=docs;
  tree.append(row('全部文献',primary.length,{},0,!level&&!filter));
  for(const L of ['一手','二手']){
   let group=docs.filter(d=>d.level===L);if(!group.length)continue;
@@ -924,6 +1059,11 @@ function viewSearch(r){
  (async()=>{
   let list=docs.filter(d=>(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
   let errors=0;
+  if(pack?.online&&cond.some(t=>!['题名','作者'].includes(t[1]))){
+   const pending=new Map();for(const d of list)for(const v of d.versions)if(v.content)pending.set(pack.index.texts[v.content],v);
+   const next=[...pending.values()];
+   const warm=async()=>{while(next.length&&rev===revision){const v=next.shift();try{await content(v)}catch{}}};warm();warm();warm()
+  }
   for(let [i,d] of list.entries()){
    if(rev!==revision)return;
    if(i%12===0){status.textContent='已查 '+i+' / '+list.length+'　命中 '+hits.length;await new Promise(r=>setTimeout(r,0))}
@@ -974,7 +1114,7 @@ function viewDoc(r){
  document.body.classList.add('reading');
  const iv=Math.max(0,Math.min(d.versions.length-1,parseInt(r.P.get('v')||1)-1||0)),v=d.versions[iv];
  let root=h('article',{class:'reader'},h('p',{class:'loading'},'正在打开原件…')),rev=revision;
- content(v).then(a=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
+ pack?.view?.prime?.(v);content(v).then(a=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
  return root
 }
 function reader(root,r,d,iv,v,a,rev){
@@ -1236,7 +1376,7 @@ function reader(root,r,d,iv,v,a,rev){
   }
  }
  function repaint(){
-  if(mode==='text'||!scan){source.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原文文字层'),page.text?selectable(page.text,'original'):h('p',{},'本页暂无文字。可点 OCR 识别，或回原页框选批注。')))}
+  if(mode==='text'||!scan){source.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原文文字层'),page.text?selectable(page.text,'original'):h('p',{},v.arriving?'本页扫描件正在传输，稍后重新打开即可查看。':'本页暂无文字。可点 OCR 识别，或回原页框选批注。')))}
   else {if(!source.contains(plane))source.replaceChildren(plane);overlays()}
  }
  function setMode(m){
@@ -1271,7 +1411,7 @@ function reader(root,r,d,iv,v,a,rev){
     media=im;plane.replaceChildren(im);overlays();onSource(false);warmPages(v,pg,min,max);
    }
    if(chosen&&precise(chosen)&&mode==='scan'&&active===chosen)plane.querySelector('.hit')?.scrollIntoView({block:'center'});
-  }catch(err){if(!disposed){console.error(err.name,err.message?.slice(0,120));plane.replaceChildren(h('div',{class:'empty'},'原页未能载入。',btn('重新载入',()=>{loader=null;render()}),null))}}
+  }catch(err){if(!disposed){console.error(err.name,err.message?.slice(0,120));plane.replaceChildren(h('div',{class:'empty'},'原页暂时无法载入。',btn('重新载入',()=>{loader=null;render()}),page.text?btn('阅读文字',()=>setMode('text')):null))}}
  }
  const esc=e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('textarea,input,[contenteditable]')&&!document.querySelector('dialog[open]')){e.preventDefault();restoreEdit(e.shiftKey?1:-1);return}

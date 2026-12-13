@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-v16', scope=new URL(self.registration.scope);
-const shell=['','index.html','app.js?v=16','catalog.js?v=16','ink.css?v=16','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=16','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
+const release='wb-masters-app-v18', scope=new URL(self.registration.scope);
+const shell=['','index.html','app.js?v=18','catalog.js?v=18','ink.css?v=18','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=18','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  await Promise.allSettled(shell.slice(0,10).map(async f=>{
@@ -18,7 +18,7 @@ self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);
  if(r.method!=='GET'||r.headers.has('range')||r.headers.has('authorization')||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  const f=u.pathname.slice(scope.pathname.length)+u.search;
- if(!shell.includes(f)&&!/^(?:standard_fonts|cmaps|wasm|ocr)\/[\w.-]+$/.test(f))return;
+ if(f==='vault/lock.json'){e.respondWith(fetch(r,{cache:'no-store'}));return}if(!shell.includes(f)&&!/^(?:standard_fonts|cmaps|wasm|ocr)\/[\w.-]+$/.test(f))return;
  e.respondWith((async()=>{
   const c=await caches.open(release),stored=await c.match(r);
   if(stored&&(f===''||f==='index.html')){
