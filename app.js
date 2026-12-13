@@ -1533,7 +1533,7 @@ function richEditor19(value,onchange,placeholder){
  ed.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
  const cmd=(c,v)=>{ed.focus();document.execCommand('styleWithCSS',false,false);document.execCommand(c,false,v);sync()};
  const tb=(label,fn,attrs={})=>{const b=h('button',{type:'button',...attrs},label);b.onmousedown=e=>e.preventDefault();b.onclick=fn;return b};
- const bar=h('div',{class:'rich-bar'},tb('B',()=>cmd('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),...NC19.map((c,i)=>tb('A',()=>cmd('foreColor',c),{class:'rb-col',style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})),tb('清除格式',()=>{cmd('removeFormat');cmd('unlink')},{class:'rb-clear',title:'选中文字后清除加粗和颜色'}));
+ const bar=h('div',{class:'rich-bar'},tb('B',()=>cmd('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),tb('A',()=>cmd('foreColor',getComputedStyle(ed).color),{class:'rb-col rb-black',title:'改回黑字（原色）','aria-label':'黑字'}),...NC19.map((c,i)=>tb('A',()=>cmd('foreColor',c),{class:'rb-col',style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})),tb('清除格式',()=>{cmd('removeFormat');cmd('unlink')},{class:'rb-clear',title:'选中文字后清除加粗和颜色'}));
  ed.classList.toggle('empty',!String(value||'').trim());
  return {ed,bar}
 }

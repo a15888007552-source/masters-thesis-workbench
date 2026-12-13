@@ -794,3 +794,4 @@ input:focus,textarea:focus,select:focus{border-color:var(--db-clay)!important;bo
 .memo .rich-ed:focus{border-color:var(--db-clay);box-shadow:0 0 0 3px color-mix(in srgb,var(--db-clay) 18%,transparent)}
 .memo .rich-ed.empty::before{content:attr(data-ph);color:var(--db-ink-3,#999);pointer-events:none}
 .memo .rich-ed b,.memo .rich-ed strong,.memo p strong,.ch-entry p strong{font-weight:700}
+.memo .rich-bar .rb-black{color:var(--db-ink,#222)}
