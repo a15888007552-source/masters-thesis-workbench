@@ -539,7 +539,7 @@ function phraseBoxes(plane,text){
 function translationRef(v,a,page,n){
  if(n.lang!=='translation'||!n.quote)return null;
  const from=n.at??uniqueAt(page.zh||'',n.quote);if(from<0)return null;
- let pairs=[];
+ let pairs=Array.isArray(page.pairs53)?page.pairs53.slice():[];
  if(v.publicText)pairs=(window.BILINGUAL?.[n.page]||[]).map(([ch,de])=>({ch,de}));
  for(const t of a.notes||[]){
   if(!t.matched||t.page!==n.page||t.lang!=='translation'||!t.body||!t.quote)continue;
@@ -735,7 +735,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=26',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=53',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -845,6 +845,16 @@ async function prompt18(){
    }
    access=access||await key18(root);outlineKey19=access;outlineData19=null;const remote=remote18(access);
    const idx=await remote.load(lock.catalog);
+   if(lock.supplement53){
+    const extra=JSON.parse(decode18(await unpack(new Uint8Array(await open18(access,bytes18(lock.supplement53),'edition53')))));
+    for(const doc of idx.docs)for(const v of doc.versions){
+     const info=extra[v.content];if(!info)continue;
+     if(info.inline&&location.hostname==='127.0.0.1')v.inline=info.inline;
+     else if(/^[a-f0-9]{64}$/.test(info.hash))idx.texts[v.content]=info.hash;
+     else continue;
+     v.translated=info.pages;v.text=true;v.ocrLanguage=info.language
+    }
+   }
    if(lock.shelf)idx.shelf=JSON.parse(decode18(await unpack(await open18(access,bytes18(lock.shelf),'shelf'))));
    try{
     if(viaSession!=='stored')await sessionDB('put',device19,access);
@@ -2109,7 +2119,7 @@ function reader(root,r,d,iv,v,a,rev){
   waitLink50();message('划选左侧原句、点击已有高亮，或用“框选”圈出原文。')
  }
  const ocrKey='ocr-v2/'+key+'/'+pg;
- const ocrStatus=h('span',{class:'ocr-state',role:'status'}),ocrLang=h('select',{'aria-label':'OCR 语言',title:'OCR 语言'},[['eng','英语'],['deu','德语'],['ita','意语'],['chi_sim','中文']].map(([k,t])=>h('option',{value:k,selected:k===read('thesis:lang:'+d.id,v.publicText||isMs?'deu':d.region==='国内'?'chi_sim':isScore?'ita':'eng')},t)));
+ const ocrStatus=h('span',{class:'ocr-state',role:'status'}),ocrLang=h('select',{'aria-label':'OCR 语言',title:'OCR 语言'},[['eng','英语'],['deu','德语'],['ita','意语'],['chi_sim','中文']].map(([k,t])=>h('option',{value:k,selected:k===read('thesis:lang:'+d.id,v.ocrLanguage||(v.publicText||isMs?'deu':d.region==='国内'?'chi_sim':isScore?'ita':'eng'))},t)));
  const recognize=btn('OCR',()=>doOcr(),{title:'识别本页文字，不上传原页'});
  ocrLang.onchange=()=>saveDevice('thesis:lang:'+d.id,ocrLang.value);
  const progress=t=>{ocrStatus.textContent=t};
@@ -2149,6 +2159,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(v.publicText&&window.GERMAN?.[pg-1]?.words?.length){applyWords(window.GERMAN[pg-1]);return}
   const saved=await sessionDB('get',ocrKey).catch(()=>null);
   if(applyWords(saved)||disposed)return;
+  if(page.ocr53?.length&&applyWords({words:page.ocr53,text:page.text}))return;
   if(isPDF&&!v.publicText&&!isScore&&!isMs)autoTimer=setTimeout(doOcr,230);
  }
  function peerBox(n){
@@ -2358,7 +2369,7 @@ function reader(root,r,d,iv,v,a,rev){
   sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>create({lang:'page'},lastInk,true),{class:'add-note'}));
   detail.replaceChildren();detail.scrollTop=0;
   if(tab==='中译'){
-   detail.append(h('div',{class:'side-caption'},label(pg),'　/　中译',v.translated?'　·　有译文 '+v.translated+' 页':''));
+   detail.append(h('div',{class:'side-caption'},label(pg),'　/　',page.edition53||'中译',v.translated?'　·　有译文 '+v.translated+' 页':''));
    if(page.zh)detail.append(selectable(page.zh,'translation'));
    else detail.append(h('p',{class:'empty'},'此页暂无对照译文。'),...(a.pages||[]).filter(p=>p.zh).slice(0,12).map(p=>link(label(p.page),param(p.page),'jump')));
    if(a.edition?.scope)detail.append(h('p',{class:'subtle'},a.edition.scope));return
