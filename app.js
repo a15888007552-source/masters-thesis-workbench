@@ -1964,7 +1964,7 @@ function viewRT(){
  const resizer=new ResizeObserver(measure);resizer.observe(document.querySelector('.wb-head'));
  requestAnimationFrame(measure);
  (async()=>{
-  if(!window.mountPartners)await import('./roundtable/room.js?v=desk4');
+  if(!window.mountPartners)await import('./roundtable/room.js?v=desk5');
   const auth=invitation?null:JSON.parse(decode18(await open18(outlineKey19,bytes18('073wR8H-AMW7PQMS4-qYett06AWJlTuVumtNg0yfCdeSvUanQ8vPMT3IztWnEgC_YXwF-DR-ppLUnfjBcNFEhsVC9Yb-xSa-GRwfTq-2jNI997aiUlts3W0zY8B9ppYCcWCR8EYY6vvs8AZSGLgabLIIU5un_CYr9mgdLeCUkxZfv0EiNEhtIJ5HfptPybYwpJwobeeZJf19zcR9_Uj5FkZsIXlbmNw9L2pXRyiASZ3TAfj69qMN_TN23vguiz6FZ0hmFWp1ePSGHowK7RYFJxQwQ28yFyurOKZDXNASUnTvtUivM7_DPlp7qjsIuH3YXarGlVGVRXKVrUUa7R7nh7q_blgSSgkm-2qw_oGZLV3WMTEjrPTPcoXqwzVfaf0YlPOmqS_2H8_Lj2FVvjC2GACGTON-by_VdTzn1l_DQcB2NCTLrhEV53HNpmHloDwqGyO9O8IKMicrXSnXNjFB7bA2Pooh5lNPBo0pXVTFqH5-f6oxqHjrcxoYk_cAF80F2h4kR4EY_MJPrsN8I6DpzPjGiO58aRN69EnhCHtAciRes9-0gLRf_uj3vZGloO2xm7tth5DR0yZGATqHnPYRHijlfDW6oplX8Qc-x4FsxnFBSUTQylsR_fYa'),'roundtable26')));
   box.replaceChildren();
   const settings={root:box,host:auth,invite:invitation,context:()=>rtLast,returnTo:hash=>{location.hash=hash},leave:()=>{
