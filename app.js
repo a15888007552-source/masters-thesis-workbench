@@ -40,6 +40,7 @@ function parse() {
   if (seg[0] === 'nav') return { name: 'nav', key: 'nav', P };
   if (seg[0] === 'doc' && seg[1]) return { name: 'doc', key: 'nav', id: decodeURIComponent(seg[1]), P };
   if (seg[0] === 'help'||seg[0]==='data') return { name: 'data', key: 'chapters', P };
+  if(seg[0]==='roundtable')return {name:'roundtable',key:'roundtable',P};
   if(seg[0]==='chapters')return {name:'chapters',key:'chapters',P};
   return { name: '404', key: '' };
 }
@@ -66,19 +67,20 @@ function route(){
 function routeNow() {
   if(door18?.open)return;
   clearReader(); const r = parse();if(['nav','search','chapters'].includes(r.name))lastShelf=location.hash;
-  movePill(r.key, first);
+  document.body.classList.toggle('with-table',r.name==='roundtable');contextRT(r);
+  movePill(r.key, first);if(r.name==='roundtable')nav.querySelector('[data-nav=roundtable]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   const show = r.name === 'home' ? views.home : views.other;
   const hide = show === views.home ? views.other : views.home;
   if (show === views.home) views.other.replaceChildren();
   if (show === views.other) {
-    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, data:viewData }[r.name] || view404;
+    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, roundtable:viewRT, data:viewData }[r.name] || view404;
     views.other.replaceChildren(fn(r));
   }
   hide.hidden = true; show.hidden = false;
   show.classList.toggle('wb-in',r.name!=='doc'&&r.name!=='nav');
   if (show === views.home && !first && window.dashboardEnter) window.dashboardEnter(dash);
   if (!first) window.scrollTo({ top: 0, behavior: 'instant' });
-  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
+  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', roundtable:'伙伴交流台', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
   first = false;
 }
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#access=')){if(door18){door18.close();door18.remove();door18=null}prompt18();return}route()});
@@ -1915,7 +1917,66 @@ themeBtn.addEventListener('click', () => { const dark = themeBtn.textContent ===
 syncTheme();
 
 
-start();
+let rtSeat=null,rtPanel=null,rtLast=null,rtEngine=null,rtGrant=null;
+const roomBase='https://a15888007552-source.github.io/masters-thesis-workbench/';
+function initRT(){
+ const P=new URLSearchParams(location.hash.split('?')[1]||'');
+ const incoming=P.get('join'),topic=P.get('topic');
+ if(parse().name==='roundtable'&&incoming){
+  rtSeat={token:incoming,topic};
+  history.replaceState(null,'',location.pathname+'?guest=1#/roundtable');
+  sessionStorage.setItem('rt:guest',JSON.stringify(rtSeat))
+ }else if(new URLSearchParams(location.search).get('guest')==='1'){
+  try{rtSeat=JSON.parse(sessionStorage.getItem('rt:guest'))}catch{}
+ }
+ if(rtSeat){
+  document.body.classList.add('partner-seat');
+  route();return
+ }
+ start()
+}
+function contextRT(r){
+ if(rtSeat&&r.name!=='roundtable'){location.replace(location.pathname+'#/roundtable');location.reload();return}
+ if(!online18)return;
+ if(r.name==='doc'){
+  const d=byId(r.id);if(!d)return;
+  const iv=Number(r.P.get('v')||1),v=d.versions[iv-1];if(!v)return;
+  const pg=Number(r.P.get('p')||v.default||(r.id==='1918'&&iv===1?8:v.start||1));
+  let text=d.title+' · '+(v.title||'')+' · 第 '+pg+' 页';
+  if(r.id==='1918'&&iv===1&&pg>7)text+='（印页 '+(pg-7)+'）';
+  rtLast={text,hash:location.hash}
+ }else if(r.name==='chapters'){
+  const parts=chapterList(),d=parts.find(x=>x.id===(r.P.get('id')||read('thesis:lastChapter','')))||parts[0];
+  if(d)rtLast={text:[d.title,d.sections?.[Number(r.P.get('s'))-1]].filter(Boolean).join(' · '),hash:location.hash}
+ }
+}
+function viewRT(){
+ const invitation=rtSeat;
+ if(!invitation&&(!online18||!outlineKey19))return h('div',{class:'denied'},h('h1',{},'伙伴交流台'),btn('解锁工作台并进入会议',()=>prompt18()));
+ if(rtPanel){
+  if(rtEngine)rtEngine.refresh();
+  return rtPanel
+ }
+ const box=rtPanel=h('div',{class:'workbench-table'},h('p',{class:'loading'},'正在连接圆桌…'));
+ const measure=()=>{if(box.isConnected)box.style.setProperty('--round-header',Math.ceil(document.querySelector('.wb-head')?.getBoundingClientRect().height||72)+'px')};
+ const resizer=new ResizeObserver(measure);resizer.observe(document.querySelector('.wb-head'));
+ requestAnimationFrame(measure);
+ (async()=>{
+  if(!window.mountPartners)await import('./roundtable/room.js?v=desk2');
+  const auth=invitation?null:JSON.parse(decode18(await open18(outlineKey19,bytes18('073wR8H-AMW7PQMS4-qYett06AWJlTuVumtNg0yfCdeSvUanQ8vPMT3IztWnEgC_YXwF-DR-ppLUnfjBcNFEhsVC9Yb-xSa-GRwfTq-2jNI997aiUlts3W0zY8B9ppYCcWCR8EYY6vvs8AZSGLgabLIIU5un_CYr9mgdLeCUkxZfv0EiNEhtIJ5HfptPybYwpJwobeeZJf19zcR9_Uj5FkZsIXlbmNw9L2pXRyiASZ3TAfj69qMN_TN23vguiz6FZ0hmFWp1ePSGHowK7RYFJxQwQ28yFyurOKZDXNASUnTvtUivM7_DPlp7qjsIuH3YXarGlVGVRXKVrUUa7R7nh7q_blgSSgkm-2qw_oGZLV3WMTEjrPTPcoXqwzVfaf0YlPOmqS_2H8_Lj2FVvjC2GACGTON-by_VdTzn1l_DQcB2NCTLrhEV53HNpmHloDwqGyO9O8IKMicrXSnXNjFB7bA2Pooh5lNPBo0pXVTFqH5-f6oxqHjrcxoYk_cAF80F2h4kR4EY_MJPrsN8I6DpzPjGiO58aRN69EnhCHtAciRes9-0gLRf_uj3vZGloO2xm7tth5DR0yZGATqHnPYRHijlfDW6oplX8Qc-x4FsxnFBSUTQylsR_fYa'),'roundtable26')));
+  box.replaceChildren();
+  const settings={root:box,host:auth,invite:invitation,context:()=>rtLast,returnTo:hash=>{location.hash=hash},leave:()=>{
+   if(invitation){sessionStorage.removeItem('rt:guest');location.replace(location.pathname+'?leave=1#/');return}
+   rtEngine?.close();rtEngine=null;rtPanel=null;resizer.disconnect();location.hash=rtLast?.hash||'#/'
+  }};
+  rtEngine=await window.mountPartners(settings);
+  measure()
+ })().catch(()=>{rtPanel=null;resizer.disconnect();box.replaceChildren(h('p',{class:'loading'},invitation?'席位入口不可用，请向主持人索取新的参会邀请。':'圆桌连接失败，请检查网络后重试。'),btn('重新连接',route))});
+ return box
+}
+
+
+initRT();
 })();
 /* Lightweight, decorative SVGs for the existing workbench controls. */
 ;(() => {

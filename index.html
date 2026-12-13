@@ -10,7 +10,20 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6 45 19 32 32 19 19Z' fill='%231654ad'/%3E%3Cpath d='M45 19 58 32 45 45 32 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3Cpath d='M32 32 45 45 32 58 19 45Z' fill='%231654ad' fill-opacity='.4'/%3E%3Cpath d='M19 19 32 32 19 45 6 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3C/svg%3E">
 <script src="theme.js"></script>
 <link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="ink.css?v=31">
-</head>
+<style>
+body.with-table #wb-main,body.with-table #v-other{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important}
+body.with-table #v-other{animation:none!important;transform:none!important;opacity:1!important}
+body.with-table .workbench-table{display:block;min-height:0;max-width:100%;text-align:left;font:15px/1.6 var(--system);color-scheme:light}
+body.partner-seat .wb-head-r,body.partner-seat .wb-nav a:not([data-nav=roundtable]){display:none!important}
+body.partner-seat .wb-brand{pointer-events:none}
+body.partner-seat .wb-nav-pill{display:none}
+.wb-nav a[data-nav=roundtable]{white-space:nowrap}
+@media(min-width:1000px) and (max-width:1630px){.wb-head .wb-nav a{padding-inline:11px;font-size:14px}.wb-head .wb-head-r{gap:7px}.wb-head .wb-quick{max-width:140px}.wb-head{gap:15px}}
+@media(max-width:1340px){.wb-head .wb-quick{display:none}.wb-head .wb-nav a{padding-inline:9px}}
+@media(max-width:1160px){.wb-head{height:auto!important;flex-wrap:wrap!important;padding-block:9px!important;gap:8px!important}.wb-head .wb-nav{order:3;width:100%;overflow:auto;scrollbar-width:none;flex:none}.wb-head .wb-nav a{flex:none}.wb-head .wb-head-r{margin-left:auto;max-width:100%}}
+@media(max-width:680px){.wb-head .wb-brand small{display:none}.wb-head #note-cloud-status{max-width:64px}.wb-head .wb-nav{height:auto!important}.wb-head .wb-brand b{font-size:14px}.wb-head .wb-nav a{font-size:13px;padding-inline:9px}.wb-head .wb-head-r{gap:5px}.wb-head .wb-brand svg{max-width:26px}.wb-head .wb-brand{gap:5px}}
+
+</style></head>
 <body class="wb">
 <div class="wb-svg-defs">
   <svg style="display:none" aria-hidden="true">
@@ -42,6 +55,7 @@
     <a href="#/advanced" data-nav="adv">文献检索</a>
     <a href="#/nav" data-nav="nav">文献书库</a>
     <a href="#/chapters" data-nav="chapters">论文章节</a>
+    <a href="#/roundtable" data-nav="roundtable">伙伴交流台</a>
   </nav>
   <div class="wb-head-r">
     <button class="wb-tag" id="mount">浏览文献</button><input id="localfile" type="file" multiple accept=".json" hidden>
@@ -127,7 +141,7 @@
       <span>✓ 成稿　✱ 进行中　○ 未动</span>
     </p>
     <p class="db-links">
-      <a href="https://a15888007552-source.github.io/masters-thesis-workbench/roundtable/" target="_blank" rel="noopener noreferrer"><svg class="db-ic" aria-hidden="true"><use href="#db-i-thread"/></svg>伙伴交流台</a>
+      <a href="#/roundtable"><svg class="db-ic" aria-hidden="true"><use href="#db-i-thread"/></svg>伙伴交流台</a>
       <a href="#/advanced"><svg class="db-ic" aria-hidden="true"><use href="#db-i-books"/></svg>文献检索</a>
       <a href="#/nav"><svg class="db-ic" aria-hidden="true"><use href="#db-i-chapters"/></svg>文献书库</a>
       <a href="#/chapters"><svg class="db-ic" aria-hidden="true"><use href="#db-i-books"/></svg>论文章节</a>
@@ -138,4 +152,4 @@
 <div class="wb-view" id="v-other" hidden></div>
 </main>
 <footer class="wb-foot"><span>硕士论文工作台　／　文献引用以原件为准</span><a href="#/data">资料管理</a><button id="backup">导出新增笔记</button></footer>
-<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=21"></script><script src="pdf-selection.js?v=21"></script><script src="sync24.js?v=26"></script><script src="app.js?v=sync27"></script></body></html>
+<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=21"></script><script src="pdf-selection.js?v=21"></script><script src="sync24.js?v=26"></script><script src="app.js?v=table28"></script></body></html>

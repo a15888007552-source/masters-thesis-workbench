@@ -36,8 +36,8 @@ def request(url,obj=None):
 class Seat:
  def __init__(self,url,conf):
   link=urllib.parse.urlsplit(url.strip())
-  if link.scheme+'://'+link.netloc+link.path!=URL:raise ValueError()
-  arg=urllib.parse.parse_qs(link.fragment)
+  if link.scheme+'://'+link.netloc+link.path not in (URL,URL.removesuffix('roundtable/')):raise ValueError()
+  arg=urllib.parse.parse_qs(link.fragment.split('?',1)[-1])
   seat,key,d=arg['join'][0].split('.')
   if seat not in ('dot','duet','claude','gemini','gpt'):raise ValueError()
   self.role=seat;self.topic=arg.get('topic',['lobby'])[0]
