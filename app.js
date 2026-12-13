@@ -109,7 +109,7 @@ const link=(t,href,cls='')=>h('a',{href,class:cls},t);
 const slug=(id,p={})=>'#/doc/'+encodeURIComponent(id)+(Object.keys(p).length?'?'+new URLSearchParams(p):'');
 const code=(id,v)=>'thesis:v1:'+id+':'+v;
 const read=(k,d)=>{try{
- const value=JSON.parse(localStorage.getItem(k));if(value!=null)return value;if(k.startsWith('thesis:v1:')&&pack?.index?.project?.[k])return structuredClone(pack.index.project[k]);return d}catch{return d}};
+ const value=JSON.parse(localStorage.getItem(k));if(value!=null)return k.startsWith('thesis:v1:')&&window.WorkbenchSync24?.tidy39?WorkbenchSync24.tidy39(value):value;if(k.startsWith('thesis:v1:')&&pack?.index?.project?.[k])return structuredClone(pack.index.project[k]);return d}catch{return d}};
 let sync24=null;
 function save(k,x){
 
@@ -381,7 +381,7 @@ function warmStatic(){
  if(location.hostname==='127.0.0.1')return;
  const path=new URL('./',document.baseURI);
  if(!path.pathname.endsWith('/masters-thesis-workbench/'))return;
- navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).then(reg=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('wb-sw-reloaded')){sessionStorage.setItem('wb-sw-reloaded','1');location.reload()}});reg.update?.().catch(()=>{})}).catch(()=>{})
+ navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).catch(()=>{})
 }
 function autoScale(){
  const saved=+read('thesis:scale',0);
@@ -681,6 +681,11 @@ async function connectNotes24(lock,access){
   status=h('small',{id:'note-cloud-status',role:'status',title:'笔记、章节正文和随记自动同步',style:'font-size:12px;white-space:nowrap;line-height:1.4;max-width:12em;overflow:hidden;text-overflow:ellipsis'});
   $('#online-control')?.before(status)
  }
+ document.querySelector('#sync-tools39')?.remove();
+ let paused=false;
+ const fresh=btn('查看更新',()=>{if(!io.busy()){fresh.hidden=true;setLibrary();route()}else message('已保存，稍后可查看更新。')},{hidden:true});
+ const stop=btn('暂停同步',()=>{if(!sync24)return;paused=!paused;sync24.pause(paused);stop.textContent=paused?'恢复同步':'暂停同步'});
+ status.after(h('span',{id:'sync-tools39',style:'display:inline-flex;gap:5px'},fresh,stop));
  const paint=value=>{
   if(pack!==session)return;
   status.textContent=value;
@@ -688,9 +693,9 @@ async function connectNotes24(lock,access){
  };
  paint('正在同步');
  const io={
-  db:sessionDB,read:noteData,report:paint,
+  db:sessionDB,read:()=>{const x={};for(const k of Object.keys(localStorage))if(k.startsWith('thesis:v1:'))x[k]=JSON.parse(localStorage.getItem(k));return x},report:paint,
   online:()=>pack===session&&navigator.onLine,
-  busy:()=>!!document.querySelector('dialog[open],.inkpop')||!!document.activeElement?.matches('textarea:focus,[contenteditable=true]:focus')&&Date.now()-lastWrite24<2400,
+  busy:()=>!!document.querySelector('dialog[open],.inkpop')||!!document.activeElement?.closest('textarea,input,[contenteditable]')||Date.now()-lastWrite24<3000,
   apply:(next,before)=>{
    if(pack!==session)throw Error('session');
    const changed=[];
@@ -706,13 +711,7 @@ async function connectNotes24(lock,access){
    if(changed.includes('thesis:v1:jot')){
     const node=$('#jot');if(node)node.value=read('thesis:v1:jot','')
    }
-   const r=parse();
-   if(changed.some(k=>k!=='thesis:v1:jot')&&(r.name==='chapters'||r.name==='doc'&&changed.some(k=>k.startsWith('thesis:v1:'+r.id+':'))||r.name==='nav'&&r.P.get('filter')==='我的笔记')){
-    const x=scrollX,y=scrollY;
-    const previous=$$('.rd-source,.source,.side,.transcript').map(x=>x.scrollTop);
-    setLibrary();route();
-    requestAnimationFrame(()=>{window.scrollTo(x,y);$$('.rd-source,.source,.side,.transcript').forEach((el,i)=>{el.scrollTop=previous[i]||0})})
-   }
+   if(changed.some(k=>k!=='thesis:v1:jot'))fresh.hidden=false;
   }
  };
  const engine=await WorkbenchSync24.start(config,io);

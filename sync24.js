@@ -18,7 +18,7 @@ function entities(arr){
  return m
 }
 // Three-way reconciliation. A missing local storage entry after a reset never erases a cloud record.
-function merge(base,mine,theirs,field=''){
+function merge(base,mine,theirs,field='',conflicts=[],path=[]){
  if(same(mine,theirs))return mine;
  if(same(mine,base))return theirs;
  if(same(theirs,base))return mine;
@@ -28,7 +28,7 @@ function merge(base,mine,theirs,field=''){
   const out={},b=record(base)?base:{};
   for(const k of new Set([...Object.keys(theirs),...Object.keys(mine)])){
    if(!safe(k))continue;
-   const v=merge(b[k],mine[k],theirs[k],k);if(v!==undefined)out[k]=v
+   const v=merge(b[k],mine[k],theirs[k],k,conflicts,[...path,k]);if(v!==undefined)out[k]=v
   }
   return out
  }
@@ -37,25 +37,25 @@ function merge(base,mine,theirs,field=''){
   if(a&&b&&old){
    const out=[];
    for(const id of new Set([...b.keys(),...a.keys()])){
-    const item=merge(old.get(id),a.get(id),b.get(id));if(item!==undefined)out.push(item)
+    const item=merge(old.get(id),a.get(id),b.get(id),"",conflicts,[...path,id]);if(item!==undefined)out.push(item)
    }
    return out
   }
  }
- if(typeof mine==='string'&&typeof theirs==='string'&&
-    (['body','text','excerpt','description','detail','title','thesis:v1:jot'].includes(field)||/^\d+$/.test(field))){
-  if(!mine||theirs.includes(mine))return theirs;
-  if(!theirs||mine.includes(theirs))return mine;
-  return theirs+'\n\n〔另一台设备的修改〕\n'+mine
+ if(typeof mine==='string'&&typeof theirs==='string'){
+  if(!mine&&base==null)return theirs;
+  if(!theirs&&base==null)return mine;
+  conflicts.push({path,mine,theirs});
+  return mine
  }
  if(field==='updated')return Math.max(+mine||0,+theirs||0);
  return mine
 }
-function combine(base,mine,remote){
+function combine(base,mine,remote,conflicts=[]){
  const out={...remote};
  for(const k of Object.keys(mine)){
   if(!k.startsWith('thesis:v1:'))continue;
-  const v=merge(base[k],mine[k],remote[k],k);
+  const v=merge(base[k],mine[k],remote[k],k,conflicts,[k]);
   if(v!==undefined)out[k]=v
  }
  return out
@@ -130,17 +130,31 @@ async function channel(cfg){
  }
  return {read,write,open,pack}
 }
+function tidy39(o){
+ if(typeof o==='string'){
+  if(!o.includes('另一台设备的修改'))return o;
+  const parts=o.split(/(?:^|\r?\n)(?:\r?\n)?〔另一台设备的修改〕(?:\r?\n|$)/);
+  if(parts.length<2)return o;
+  const seen=new Set();
+  return parts.filter(p=>{if(!p.trim()||seen.has(p))return false;seen.add(p);return true}).join('\n\n')
+ }
+ if(Array.isArray(o))return o.map(tidy39);
+ if(record(o))return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,tidy39(v)]));
+ return o
+}
 async function start(cfg,io){
  const cloud=await channel(cfg);
  let stopped=false,running=false,again=false,timer,baseState={},last=null,delay=1800;
+ let paused=false,revision=0;
  let status='正在同步',pending=false;
- function report(t){if(stopped)return;status=t;io.report(t)}
- function schedule(ms){if(stopped)return;clearTimeout(timer);timer=setTimeout(flush,ms)}
+ function report(t){if(stopped)return;if(paused)t='同步已暂停 · 仅存本机';status=t;io.report(t)}
+ function schedule(ms){if(stopped||paused)return;clearTimeout(timer);timer=setTimeout(flush,ms)}
  const slot='wb:notes:24:'+cfg.project;
  const saved=await io.db('get',slot).catch(()=>null);
  if(saved?.buf)try{baseState=await cloud.open(saved.buf);last={...saved,data:baseState}}catch{}
  async function flush(){
-  if(stopped)return;
+  if(stopped||paused)return;
+  const epoch=revision;
   if(running){again=true;return}
   running=true;again=false;
   let wait=12000;
@@ -150,28 +164,46 @@ async function start(cfg,io){
    if(stopped)return;
    if(last?.version&&!remote.version)throw Error('missing head');
    const mine=validate(io.read());
-   const merged=combine(baseState,mine,remote.data);
+   if(paused||epoch!==revision)return;
+   const conflicts=[],local=tidy39(mine),server=tidy39(remote.data);
+   const baseline=tidy39(baseState);
+   // When working on the same paragraph, the active editor owns the current draft.
+   // Without local edits, a genuinely newer cloud revision wins over an old cache.
+   const preferLocal=pending||!remote.version||same(baseState,remote.data)||!last&&!!saved?.buf;
+   const merged=preferLocal?combine(baseline,local,server,conflicts):combine(baseline,server,local,conflicts);
+   if(conflicts.length||!same(local,mine)||!same(server,remote.data)){
+    const snapshot=await cloud.pack(mine);
+    const name=slot+':previous39:'+Math.floor(Date.now()/60000)%16;
+    await io.db('put',name,{time:Date.now(),local:snapshot,remote:remote.buf});
+    await io.db('put',slot+':previous39:last',name);
+    if(stopped||paused||epoch!==revision||!same(mine,io.read())){again=true;return}
+   }
    const incoming=!same(merged,mine);
    const upload=!same(merged,remote.data);
    if(incoming&&io.busy()){
-    report('编辑中，稍后合并');wait=1800;return
+    report('本机已保存');wait=1800;return
    }
    if(incoming&&Object.keys(mine).length){
     const snapshot=await cloud.pack(mine);
     await io.db('put',slot+':history:'+Math.floor(Date.now()/300000)%8,{time:Date.now(),buf:snapshot});
     if(!same(mine,io.read())||io.busy()){again=true;return}
    }
-   if(stopped)return;
+   if(stopped||paused||epoch!==revision)return;
    const done=upload?await cloud.write(merged,remote.version):remote;
-   if(stopped)return;
+   if(upload){
+    // The confirmed write is now our own ancestor, even when typing continued during the request.
+    baseState=merged;last=done;
+    if(done.buf)await io.db('put',slot,{version:done.version,buf:done.buf});
+   }
+   if(stopped||paused||epoch!==revision)return;
    if(!same(mine,io.read())||incoming&&io.busy()){again=true;return}
    if(incoming)io.apply(merged,mine);
-   if(done.version!==last?.version&&done.buf)await io.db('put',slot,{version:done.version,buf:done.buf});
+   if(!upload&&done.version!==last?.version&&done.buf)await io.db('put',slot,{version:done.version,buf:done.buf});
    baseState=merged;last=done;delay=1800;
    if(!same(merged,io.read())){again=true;return}
    pending=false;report('已同步')
   }catch(e){
-   if(e.message==='retry'){last=null;wait=180;report('正在合并')}
+   if(e.message==='retry'){last=null;wait=180;report('正在同步')}
    else{wait=delay;delay=Math.min(45000,delay*2);report(e.message==='capacity'?'本机已保存，云端空间不足':pending?'本机已保存，等待同步':'等待联网同步')}
   }finally{
    running=false;schedule(again?200:wait)
@@ -180,9 +212,11 @@ async function start(cfg,io){
  const changed=()=>{pending=true;report('已保存，正在同步');schedule(650)};
  const wake=()=>schedule(10);
  schedule(0);
- return {status:()=>status,changed,wake,flush,stop:()=>{stopped=true;clearTimeout(timer)}}
+ return {status:()=>status,changed,wake,flush,
+ pause(value=true){paused=value;revision++;clearTimeout(timer);report(value?'已暂停':'恢复同步中');if(!value)wake()},
+ stop:()=>{stopped=true;clearTimeout(timer)}}
 }
-root.WorkbenchSync24={channel,start,combine}
+root.WorkbenchSync24={channel,start,combine,tidy39}
 })(globalThis)
 
 
