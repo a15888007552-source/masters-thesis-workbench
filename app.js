@@ -996,7 +996,7 @@ function viewChapters(r){
  const listCards=sec?data.cards.filter(c=>+c.section===sec):data.cards;
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'分节笔记'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:url(id)+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name)));
  const tree=h('aside',{class:'lib-tree ch-tree'},h('h2',{},'论文章节'));
- for(const c of chapters)tree.append(h('a',{class:'branch t0',href:url(c.id),'aria-current':c===s?'true':null},h('span',{},c.title),h('small',{},chapterData(c.id).cards.length)));
+ for(const c of chapters)tree.append(h('a',{class:'branch t0',href:url(c.id),'aria-current':c===s?'true':null},h('span',{},c.title),h('small',{},(()=>{const cs=chapterData(c.id).cards,rs=outlineData19?.read;return new Set((rs?cs.filter(x=>rs.includes(x.doc)):cs).map(x=>x.doc)).size})())));
  function nameDialog(fresh){
   const input=h('input',{'aria-label':'章节名称',placeholder:'输入章节名称',maxlength:100,value:fresh?'':s.title});
   const dlg=h('dialog',{class:'cite ch-modal'},h('h2',{},fresh?'新增章节':'修改章节名'),input);
@@ -1147,7 +1147,7 @@ function outlineView19(s,sec,data){
   const list=h('ol',{class:'ol-thread'});
   nodes.forEach((n,i)=>{
    const chips=(n.src||[]).map(([id,v,p,label])=>{
-    const d=byId(id),last=d?resumeLink(d):{},mine=d?read(code(id,v),[]).filter(x=>+x.page===+p).length:0;
+    const d=byId(id),last=d?resumeLink(d):{},mine=d?read(code(id,v),[]).concat(extraNotes19(id,v)).filter(x=>+x.page===+p).length:0;
     const here=last.p&&last.v===v+1;
     return h('a',{class:'ol-src'+(d?'':' missing'),href:slug(id,{v:v+1,p}),title:d?d.title:'书库里没有这份文献'},
      h('b',{},shortName19(d,id)),label?h('span',{},label):null,
@@ -1164,6 +1164,7 @@ function outlineView19(s,sec,data){
  if(data.updated)box.append(h('p',{class:'ol-stamp'},'脉络更新于 '+data.updated+'　·　我们读到新东西，我就改这里；你刷新或切回页面就会变'));
  return box
 }
+function extraNotes19(id,iv){return outlineData19?.notes?.[id+':'+iv]||[]}
 function cleanChapter(s,data,sec,url){
  const base=url(s.id),here=base+(sec?'&s='+sec:'');
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
@@ -1176,20 +1177,22 @@ function cleanChapter(s,data,sec,url){
   loadOutline19().then(d=>{if(outlineRaw19!==was||!holder.dataset.done){holder.dataset.done='1';if(outlineRaw19!==was||!was)holder.replaceChildren(mapView19(s,sec,d))}});
   return h('main',{class:'ch-main ch-clean-main'},head,tabs,holder)
  }
+ if(!outlineData19&&outlineKey19){const at=location.hash;loadOutline19().then(d=>{if(d&&location.hash===at)routeNow()});return h('main',{class:'ch-main ch-clean-main'},head,tabs,h('p',{class:'loading'},'正在载入…'))}
+ const readSet=outlineData19?.read?new Set(outlineData19.read):null;
  const groups=sec?[[sec,null]]:[[0,s.sections?.length?'全章通用':null],...(s.sections||[]).map((t,i)=>[i+1,t])];
  const body=h('div',{class:'ch-clean'});
  for(const [n,title] of groups){
-  const cards=data.cards.filter(c=>(+c.section||0)===n);
+  const cards=data.cards.filter(c=>(+c.section||0)===n&&(!readSet||readSet.has(c.doc)));
   if(!cards.length&&n===0&&!sec)continue;
   const box=h('section',{class:'ch-sec'},title?h('h2',{},title,h('small',{},new Set(cards.map(c=>c.doc)).size+' 份')):null);
-  if(!cards.length){box.append(h('p',{class:'ch-none'},'这一节还没有放文献。'));body.append(box);continue}
+  if(!cards.length){box.append(h('p',{class:'ch-none'},readSet?'这一节还没有一起读过的文献。':'这一节还没有放文献。'));body.append(box);continue}
   const cols=['标题','作者','年份','出处','类型','本节用到','阅读记录'];
   const table=h('div',{class:'ch-table',role:'table'},h('div',{class:'ch-row ch-thead',role:'row'},cols.map(t=>h('span',{role:'columnheader'},t))));
   const byDoc=new Map();for(const c of cards){if(!byDoc.has(c.doc))byDoc.set(c.doc,[]);byDoc.get(c.doc).push(c)}
   const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
   for(const [docId,list] of byDoc){
    const d=byId(docId),to=c=>slug(c.doc,{v:(c.v||0)+1,p:c.p});
-   const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length,0):0;
+   const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length+extraNotes19(d.id,i).length,0):0;
    let best='';
    const uses=h('div',{class:'ch-uses2'},list.map(c=>{
     const parts=String(c.label||'').split(' · '),mark=readMarks.includes(parts[0])?parts.shift():'';
@@ -1576,7 +1579,7 @@ function viewDoc(r){
  document.body.classList.add('reading');
  const iv=Math.max(0,Math.min(d.versions.length-1,parseInt(r.P.get('v')||1)-1||0)),v=d.versions[iv];
  let root=h('article',{class:'reader'},h('p',{class:'loading'},'正在打开原件…')),rev=revision;
- pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);content(v).then(a=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
+ pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);Promise.all([content(v),loadOutline19().catch(()=>null)]).then(([a])=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
  return root
 }
 function reader(root,r,d,iv,v,a,rev){
@@ -1592,6 +1595,7 @@ function reader(root,r,d,iv,v,a,rev){
   a.notes=(a.notes||[]).concat(publ.notes||[])
  }
  a.enriched=true;
+ if(!a.extra19){a.extra19=1;const ex=extraNotes19(d.id,iv);if(ex.length)a.notes=(a.notes||[]).concat(ex.map(n=>({...n})))}
  const page=findPage(pg), label=n=>isMs?'扫描 '+((v.offset??[0,46,93,140,186,231,276,323,370,414,459][iv])+n)+' · 册内 '+n:isScore?(n<=7?'前置页 '+n:'印页 '+(n-7)):(d.id==='knyt'?'预发本第 '+n+' 页':findPage(n).label?'原页 '+findPage(n).label:(isPDF?'PDF 第 '+n+' 页':'第 '+n+' 页'));
  let own=read(key,[]),fixed=a.notes||[],all=fixed.concat(own);
  const idx=r.P.get('created')?all.findIndex(t=>t.created===+r.P.get('created')):Number(r.P.get('n'))-1,chosen=all[idx];
