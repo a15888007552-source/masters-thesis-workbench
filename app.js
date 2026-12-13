@@ -1058,8 +1058,8 @@ function outlineView19(s,sec,data){
 function cleanChapter(s,data,sec,url){
  const base=url(s.id),here=base+(sec?'&s='+sec:'');
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
- const mode=read('thesis:chapterMode','outline')==='table'?'table':'outline';
- const seg=h('div',{class:'ol-seg',role:'tablist'},[['outline','思维脉络'],['table','文献表']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
+ const mode=read('thesis:chapterMode2','table')==='outline'?'outline':'table';
+ const seg=h('div',{class:'ol-seg',role:'tablist'},[['table','文献表'],['outline','思维脉络']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode2',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
  const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,link('整理文献',here+'&edit=1','ch-edit')));
  if(mode==='outline'){
   const holder=h('div',{class:'ol-holder'},outlineView19(s,sec,outlineData19));
