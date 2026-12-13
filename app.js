@@ -137,10 +137,10 @@ function desk(){
   const c=chapterList()[i];if(c)el.replaceChildren(link(c.title,'#/chapters?id='+encodeURIComponent(c.id)))
  });dash.classList.toggle('public-mode',!personal);
  $('#publicList')?.remove();$('.db-updated').hidden=!p.updated;$('#article').textContent=p.paper||'单篇论文与学位论文分开记录。';
- $('#open').replaceChildren(icon('db-i-books'),pack?'进入书库 · '+pack.index.docs.length+' 组':'浏览公开文献');
+ $('#open').replaceChildren(icon('db-i-books'),pack?'进入书库 · '+docs.filter(d=>d.level!=='工作区').length+' 条':'浏览公开文献');
  $('#open').onclick=()=>location.hash='#/nav';
  $('#mount').textContent='我的笔记';
- $('#scope').textContent=pack?(pack.online?'在线书库 · ':'我的书库 · ')+pack.index.docs.length+' 组':'公开书库';
+ $('#scope').textContent=pack?(pack.online?'在线书库 · ':'我的书库 · ')+docs.filter(d=>d.level!=='工作区').length+' 条':'公开书库';
  $('#db-h-ch').lastChild.textContent=personal?'分章进度':'原典阅读';
  $('#chapters .db-hint').textContent=personal?'只计学位论文。未确认的章节保留原状态。':'点封面或题名，直接翻阅原件。';
  $('#chapters .db-empty').hidden=!personal;
@@ -579,7 +579,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=19',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=20',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -790,7 +790,7 @@ async function loadView(view,raw=null){
 
 
 function viewData(){
- const info=h('p',{id:'data-state'},pack?(pack.online?'在线书库 · ':'我的书库 · ')+pack.index.docs.length+' 组　'+(pack.online?'在线阅读':pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
+ const info=h('p',{id:'data-state'},pack?(pack.online?'在线书库 · ':'我的书库 · ')+docs.filter(d=>d.level!=='工作区').length+' 条　'+(pack.online?'在线阅读':pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
  return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,read('thesis:v1:project',null)?h('p',{},read('thesis:v1:project',null).progress.title):null,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack&&!pack.online?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,pack?.online?null:copyDesk())
 }
 const outlineKey='thesis:v1:outline';
@@ -871,7 +871,7 @@ function viewChapters(r){
  const found=h('div',{class:'ch-found',hidden:true});
  function pick(){
   const q=norm(search.value.trim());found.hidden=false;found.replaceChildren();
-  const list=docs.filter(d=>q?norm(d.title+' '+publine(d)).includes(q):d.level!=='工作区').slice(0,32);
+  const list=docs.filter(d=>d.level!=='工作区'||q).filter(d=>!q||norm(d.title+' '+publine(d)).includes(q)).sort((a,b)=>Number(a.level==='工作区')-Number(b.level==='工作区')).slice(0,32);
   for(const d of list)found.append(h('button',{type:'button',onclick:()=>{const p=resumeLink(d),v=(p.v||1)-1;const card=makeCard(d,v,p.p||d.versions[v].default||d.versions[v].start||1);card.section=sec;if(sec)card.key+='/'+sec;if(addCard(id,card))route()}},h('b',{},d.title),h('small',{},publine(d))));
   if(!list.length)found.append(h('p',{},'没有找到相关题名。'));
  }
@@ -1000,9 +1000,9 @@ function viewNav(r){
  const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
  const kinds=['著作','论文','学位论文','总谱','缩谱','手稿','台本','书信','日记','笔记','待核'];
  const url=values=>'#/nav?'+new URLSearchParams(values);
- const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},pack?(pack.online?'在线书库 · ':'我的书库 · ')+pack.index.docs.length:'公开书库'));
+ const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},pack?(pack.online?'在线书库 · ':'我的书库 · ')+docs.filter(d=>d.level!=='工作区').length:'公开书库'));
  const row=(name,count,values,depth,on)=>h('a',{class:'branch t'+depth,href:url(values),'aria-current':on?'true':null},h('span',{},name),h('small',{},count));
- const primary=docs;
+ const primary=docs.filter(d=>d.level!=='工作区');
  tree.append(row('全部文献',primary.length,{},0,!level&&!filter));
  for(const L of ['一手','二手']){
   let group=docs.filter(d=>d.level===L);if(!group.length)continue;
@@ -1017,23 +1017,27 @@ function viewNav(r){
  }
  let work=docs.filter(x=>x.level==='工作区');
  if(work.length){
-  tree.append(row('工作资料',work.length,{level:'工作区'},0,level==='工作区'&&!kind));
-  if(level==='工作区')for(let K of ordered(work.map(x=>x.kind),kinds))tree.append(row(K,work.filter(d=>d.kind===K).length,{level,kind:K},1,kind===K))
+  const labels={'图证':'截图与图证','笔记':'笔记与修订记录','写作':'写作稿件','待核':'待整理文件'};
+  const group=h('details',{class:'files-group',open:level==='工作区'},h('summary',{},'附件与旧稿'));
+  for(const K of ['写作','笔记','图证','待核']){
+   const n=work.filter(d=>d.kind===K).length;if(n)group.append(row(labels[K],n,{level:'工作区',kind:K},1,level==='工作区'&&kind===K))
+  }
+  tree.append(group)
  }
  const shelves={'有中译':d=>d.versions.some(v=>v.translated),'有批注':d=>d.versions.some(v=>v.notes||read(code(d.id,d.versions.indexOf(v)),[]).length),'Zotero':d=>d.zotero,'我的笔记':d=>d.versions.some((v,i)=>read(code(d.id,i),[]).length)};
  tree.append(h('h2',{},'常用'));
- for(let [f,test] of Object.entries(shelves)){let n=docs.filter(test).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
- const src=filter&&Object.hasOwn(shelves,filter)?docs.filter(shelves[filter]):(level?docs:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
+ for(let [f,test] of Object.entries(shelves)){let n=(f==='我的笔记'?docs:primary).filter(test).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
+ const src=filter&&Object.hasOwn(shelves,filter)?(filter==='我的笔记'?docs:primary).filter(shelves[filter]):(level?docs:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
  const box=h('div',{class:'records'}),num=h('small'),q=h('input',{type:'search',placeholder:'在当前分类找题名、作者…','aria-label':'在当前分类查找'});
  const sort=h('select',{'aria-label':'排序'},['常用优先','年份从新到旧','年份从旧到新','按题名'].map(s=>h('option',{},s)));
  function refresh(){
   let list=src.filter(d=>norm(d.title+' '+publine(d)).includes(norm(q.value)));
   if(sort.selectedIndex===3)list.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
   else if(sort.selectedIndex)list.sort((a,b)=>(sort.selectedIndex===1?-1:1)*((parseInt(a.year)||0)-(parseInt(b.year)||0)));
-  num.textContent=list.length+' 条';box.replaceChildren(...list.map(d=>tile(d,filter==='我的笔记'?myNotesLink(d):{})));
+  num.textContent=list.length+(level==='工作区'?' 项':' 条');box.replaceChildren(...list.map(d=>tile(d,filter==='我的笔记'?myNotesLink(d):{})));
   if(!list.length)box.append(h('p',{class:'empty'},'这一分类下没有符合条件的文献。'))
  }
- const caption=filter||[level?(level==='工作区'?'工作资料':level+'文献'):'全部文献',region,kind].filter(Boolean).join(' / ');
+ const caption=filter||[level?(level==='工作区'?'附件与旧稿':level+'文献'):'全部文献',region,kind].filter(Boolean).join(' / ');
  q.oninput=sort.onchange=refresh;refresh();
  return h('div',{class:'library'},tree,h('section',{class:'lib-list'},h('div',{class:'lib-tools'},h('b',{},caption),num,q,sort),box))
 }
@@ -1070,7 +1074,7 @@ function viewSearch(r){
  sort.onchange=draw;
  const match=(s,t)=>t.split('|').some(v=>v&&s.includes(norm(v)));
  (async()=>{
-  let list=docs.filter(d=>(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
+  let list=docs.filter(d=>(d.level!=='工作区'||P.get('level')==='工作区')&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
   let errors=0;
   if(pack?.online&&cond.some(t=>!['题名','作者'].includes(t[1]))){
    const pending=new Map();for(const d of list)for(const v of d.versions)if(v.content)pending.set(pack.index.texts[v.content],v);

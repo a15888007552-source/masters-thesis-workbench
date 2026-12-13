@@ -524,3 +524,8 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 .wb .reader .online-wait{font-size:14px;padding:10px}
 @media(max-width:650px){.wb #online-control{position:static;margin-left:auto;margin-right:4px;padding:0 6px;font-size:12px}.wb-brand small{display:none}.wb .library-door form{padding:25px 22px 20px}}
 
+
+.files-group{margin:14px 0 4px;padding-top:10px;border-top:1px solid var(--db-line)}
+.files-group>summary{cursor:pointer;font-size:14px;font-weight:600;line-height:2.2;color:var(--db-clay-ink);padding:0 10px}
+.files-group>summary:hover{background:var(--db-clay-soft);border-radius:6px}
+.files-group[open]>summary{margin-bottom:4px}
