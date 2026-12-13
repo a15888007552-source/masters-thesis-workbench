@@ -377,7 +377,7 @@ function futurePages(pg,min,max){
  return a
 }
 function warmStatic(){
- if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;
+ if(!('serviceWorker' in navigator)||location.protocol!=='https:'||location.hash.startsWith('#/doc/')&&!navigator.serviceWorker.controller)return;
  if(location.hostname==='127.0.0.1')return;
  const path=new URL('./',document.baseURI);
  if(!path.pathname.endsWith('/masters-thesis-workbench/'))return;
@@ -433,7 +433,7 @@ function warmPages(v,pg,min,max){
  setTimeout(()=>{job();job()},480)
 }
 function lead(d){
- if(!d)return;
+ if(!d||location.hash.startsWith('#/doc/'))return;
  const last=resumeLink(d),v=d.versions[(last.v||1)-1];if(!v)return;
  if(v.content)content(v).catch(()=>{});pack?.view?.prime?.(v);
  if(v.publicText||v.scan)scanImage(v,last.p||v.default||(d.id==='a298'?5:v.start||1),null,'high').catch(()=>{});
@@ -445,7 +445,7 @@ document.addEventListener('pointerover',e=>{
  clearTimeout(intent);intent=setTimeout(()=>{if(a.matches(':hover'))lead(byId(decodeURIComponent(a.hash.split('/')[2].split('?')[0])))},65)
 },{passive:true});
 window.addEventListener('load',()=>setTimeout(()=>{
- if(navigator.connection?.saveData)return;
+ if(navigator.connection?.saveData||location.hash.startsWith('#/doc/'))return;
  for(const d of window.CATALOG.filter(d=>!d.locked)){
   const v=d.versions[0],n=v.default||(d.id==='a298'?5:1);
   if(pack?.view.scanKey(scanPage(v,n)[0]))continue;
@@ -1593,6 +1593,20 @@ const cipherCache24='thesis-library-cipher-24';
 const disk24=typeof caches==='undefined'||location.hostname==='127.0.0.1'?Promise.resolve(null):caches.open(cipherCache24).catch(()=>null);
 const inflight24=new Map();
 let prune24=Promise.resolve(),priorityUntil24=0;
+const progress52=new Map();
+function loadStatus52(v,root){
+ const ids=pack?.index?.files?.[v.file]?.[2];
+ if(!Array.isArray(ids)||!pack?.online)return;
+ const timer=setInterval(()=>{
+  const line=root.querySelector('.loading');
+  if(!root.isConnected||!line){clearInterval(timer);return}
+  const state=ids.map(k=>progress52.get(k)).filter(Boolean);
+  if(!state.length)return;
+  const bytes=state.reduce((n,x)=>n+x.bytes,0);
+  const label=state.some(x=>x.attempt)?'正在重试原页':'正在载入原页';
+  line.textContent=label+(bytes?' · 已接收 '+Math.ceil(bytes/1024)+' KB':'…')
+ },450)
+}
 function schedulePrune24(c){
  prune24=prune24.catch(()=>{}).then(async()=>{
   const keys=await c.keys();
@@ -1606,6 +1620,30 @@ function schedulePrune24(c){
 async function hashed24(buf,hash){
  const sig=await crypto.subtle.digest('SHA-256',buf);
  return Array.from(new Uint8Array(sig),x=>x.toString(16).padStart(2,'0')).join('')===hash
+}
+async function download52(url,hash,priority,attempt){
+ const ctrl=new AbortController(),state={bytes:0,attempt};progress52.set(hash,state);
+ let timer;
+ const arm=ms=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),ms)};
+ try{
+  arm([24000,36000,50000][attempt]);
+  const res=await fetch(attempt?url+'?retry='+attempt:url,{priority,cache:attempt?'reload':'force-cache',credentials:'omit',redirect:'error',signal:ctrl.signal});
+  if(!res.ok||!res.body)throw Error('fetch');
+  // Time out stalled transfers only. A slow connection can keep making progress.
+  const reader=res.body.getReader(),blocks=[];
+  let size=0;
+  for(;;){
+   arm(20000+10000*attempt);
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(value.byteLength){size+=value.byteLength;state.bytes=size;blocks.push(value)}
+  }
+  clearTimeout(timer);
+  const data=new Uint8Array(size);
+  let pos=0;for(const block of blocks){data.set(block,pos);pos+=block.length}
+  if(!await hashed24(data,hash))throw Error('digest');
+  return data.buffer
+ }finally{clearTimeout(timer);progress52.delete(hash)}
 }
 function encrypted24(folder,hash,priority='high'){
  if(!/^[ctpi]$/.test(folder)||!/^[0-9a-f]{64}$/.test(hash))return Promise.reject(Error('address'));
@@ -1622,10 +1660,7 @@ function encrypted24(folder,hash,priority='high'){
   }catch{}
   for(let i=0;i<3;i++){
    try{
-    const r=await fetch(url,{priority,cache:i?'reload':'force-cache',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(i?23000:14000)});
-    if(!r.ok)throw Error('fetch');
-    const data=await r.arrayBuffer();
-    if(!await hashed24(data,hash))throw Error('digest');
+    const data=await download52(url,hash,priority,i);
     if(c&&location.hostname!=='127.0.0.1')c.put(url,new Response(data.slice(0),{headers:{'Content-Type':'application/octet-stream'}})).then(()=>schedulePrune24(c)).catch(()=>{});
     return new Uint8Array(data)
    }catch(e){if(i===2)throw e;await new Promise(ok=>setTimeout(ok,180*(i+1)))}
@@ -1655,7 +1690,7 @@ function background24(index,stop){
   const present=new Set((await c.keys()).map(r=>r.url.split('/').pop().split('.')[0]));
   const worker=async()=>{
    while(q.length&&!stop()){
-    if(document.hidden||Date.now()<priorityUntil24||!navigator.onLine){await new Promise(ok=>setTimeout(ok,900));continue}
+    if(document.hidden||location.hash.startsWith('#/doc/')||Date.now()<priorityUntil24||!navigator.onLine){await new Promise(ok=>setTimeout(ok,900));continue}
     const [hash,f]=q.shift();
     if(present.has(hash))continue;
     try{await encrypted24(f,hash,'low')}catch{if(!navigator.onLine)return}
@@ -1682,11 +1717,11 @@ function pdfFile(v,file,key){
   const [first,entry]=activePDF24.entries().next().value;
   activePDF24.delete(first);entry.closed=true;entry.job?.destroy().catch(()=>{})
  }
- const item={closed:false,job:null};
+ const item={closed:false,job:null,file:v.file};
  activePDF24.set(id,item);prevPack=group;
  item.task=(async()=>{
   const whole=file?.online&&file.size<=6291456;
-  const [lib,data]=await Promise.all([import('./pdf.min.mjs'),file.slice(0,whole?file.size:131072).arrayBuffer()]);
+  const [lib,data]=await Promise.all([import('./pdf.min.mjs').catch(()=>import('./pdf.min.mjs?retry='+Date.now())),file.slice(0,whole?file.size:131072).arrayBuffer()]);
   if(item.closed||group!==pack)throw Error('closed');
   lib.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;
   const options={isEvalSupported:false,cMapUrl:new URL('cmaps/',document.baseURI).href,cMapPacked:true,standardFontDataUrl:new URL('standard_fonts/',document.baseURI).href,wasmUrl:new URL('wasm/',document.baseURI).href};
@@ -1699,7 +1734,7 @@ function pdfFile(v,file,key){
       this.closed=true;item.closed=true;
       if(activePDF24.get(id)===item)activePDF24.delete(id);
       item.job?.destroy().catch(()=>{});
-      if(prevKey===key){message('原页读取中断');const node=$('.reader .plane');node?.replaceChildren(btn('重新载入',route))}
+      if(prevKey===key&&!document.querySelector('.reader .plane canvas')){const node=$('.reader .plane');node?.replaceChildren(btn('重新载入',route))}
      })
     }
     abort(){this.closed=true}
@@ -1707,9 +1742,14 @@ function pdfFile(v,file,key){
    Object.assign(options,{range:new LocalRange(file.size,new Uint8Array(data)),length:file.size,rangeChunkSize:131072,disableAutoFetch:true,disableStream:true})
   }
   const job=item.job=lib.getDocument(options);loader=job;prevKey=key;
-  return [lib,await job.promise]
+  const pdf=await job.promise;return [lib,pdf,item]
  })().catch(e=>{if(activePDF24.get(id)===item)activePDF24.delete(id);throw e});
  return item.task
+}
+function forgetPDF52(file,key,item){
+ const id=file?.online?item?.file:key;
+ if(!item||activePDF24.get(id)!==item)return;
+ activePDF24.delete(id);item.closed=true;item.job?.destroy().catch(()=>{})
 }
 function ahead24(d,iv,v,r,rev){
  priorityUntil24=Date.now()+3400;
@@ -1730,7 +1770,7 @@ function viewDoc(r){
  document.body.classList.add('reading');
  const iv=Math.max(0,Math.min(d.versions.length-1,parseInt(r.P.get('v')||1)-1||0)),v=d.versions[iv];
  let root=h('article',{class:'reader'},h('p',{class:'loading'},'正在打开原件…')),rev=revision;
- pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);Promise.all([content(v),loadOutline19().catch(()=>null)]).then(([a])=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
+ loadStatus52(v,root);const pageData=content(v),notesData=outlineData19||loadOutline19().catch(()=>null);pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);Promise.all([pageData,notesData]).then(([a])=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'文献数据暂时无法载入。',btn('重新载入',route)))});
  return root
 }
 // Page text is immutable. Return a UTF-16 offset into it, shared with the annotation renderer.
@@ -2376,12 +2416,14 @@ function reader(root,r,d,iv,v,a,rev){
  };
  async function render(){
   if(!scan)return;
-  plane.replaceChildren(h('div',{class:'loading'},'正在载入原页…'));
+  plane.replaceChildren(h('div',{class:'loading'},'正在载入原页…'));loadStatus52(v,plane);
   if(isPDF&&page.text)setTimeout(()=>{if(!disposed&&!media&&plane.querySelector('.loading'))plane.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原页载入中'),selectable(page.text,'original')))},280);
   try{
    if(isPDF&&!v.publicText){
-    let [lib,pdf]=await pdfFile(v,file,key);if(disposed)return;
-    let cached=await paintPage(pdf,pg);if(disposed)return;
+    let [lib,pdf,item]=await pdfFile(v,file,key);if(disposed)return;
+    let cached;
+    try{cached=await paintPage(pdf,pg)}catch(e){if(!disposed)forgetPDF52(file,key,item);throw e}
+    if(disposed)return;
     const {p,canvas}=cached;viewport=cached.viewport;canvas.setAttribute('aria-label','原件 · '+label(pg));
     setTimeout(()=>{if(!disposed&&pg<max&&pdf===lastPDF)paintPage(pdf,pg+1).catch(()=>{})},60);
     media=canvas;plane.replaceChildren(canvas);overlays();
