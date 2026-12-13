@@ -1963,7 +1963,7 @@ function viewRT(){
  const resizer=new ResizeObserver(measure);resizer.observe(document.querySelector('.wb-head'));
  requestAnimationFrame(measure);
  (async()=>{
-  if(!window.mountPartners)await import('./roundtable/room.js?v=desk2');
+  if(!window.mountPartners)await import('./roundtable/room.js?v=desk3');
   const auth=invitation?null:JSON.parse(decode18(await open18(outlineKey19,bytes18('073wR8H-AMW7PQMS4-qYett06AWJlTuVumtNg0yfCdeSvUanQ8vPMT3IztWnEgC_YXwF-DR-ppLUnfjBcNFEhsVC9Yb-xSa-GRwfTq-2jNI997aiUlts3W0zY8B9ppYCcWCR8EYY6vvs8AZSGLgabLIIU5un_CYr9mgdLeCUkxZfv0EiNEhtIJ5HfptPybYwpJwobeeZJf19zcR9_Uj5FkZsIXlbmNw9L2pXRyiASZ3TAfj69qMN_TN23vguiz6FZ0hmFWp1ePSGHowK7RYFJxQwQ28yFyurOKZDXNASUnTvtUivM7_DPlp7qjsIuH3YXarGlVGVRXKVrUUa7R7nh7q_blgSSgkm-2qw_oGZLV3WMTEjrPTPcoXqwzVfaf0YlPOmqS_2H8_Lj2FVvjC2GACGTON-by_VdTzn1l_DQcB2NCTLrhEV53HNpmHloDwqGyO9O8IKMicrXSnXNjFB7bA2Pooh5lNPBo0pXVTFqH5-f6oxqHjrcxoYk_cAF80F2h4kR4EY_MJPrsN8I6DpzPjGiO58aRN69EnhCHtAciRes9-0gLRf_uj3vZGloO2xm7tth5DR0yZGATqHnPYRHijlfDW6oplX8Qc-x4FsxnFBSUTQylsR_fYa'),'roundtable26')));
   box.replaceChildren();
   const settings={root:box,host:auth,invite:invitation,context:()=>rtLast,returnTo:hash=>{location.hash=hash},leave:()=>{
@@ -1990,6 +1990,7 @@ initRT();
     progress: ['M5 3.5h14v17H5zM3 7h4M3 12h4M3 17h4','M9.7 8h5.8M9.7 12h5.8M9.7 16h3.2'],
     search: ['M16 16l5.1 5.1M17.8 10.4a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 0 1 14.8 0Z','M6.7 10.3a3.8 3.8 0 0 1 3.8-3.8'],
     shelf: ['M2.8 4.5h4.3v15H2.8zM8.3 3.5h4.1v16H8.3zM3 8h4M9 16h3','M14.1 6.1l4.2-1.2 3.9 13.5-4.1 1.2zM15.1 9.3l4.1-1.1'],
+    round: ['M3 10C3 6 6.4 3 12 3s9 3.2 9 7.6-3.8 7.4-9 7.4H9l-5.5 3 1.4-5.5A7 7 0 0 1 3 10Z','M7.5 10.6h.2m4.2 0h.2m4.2 0h.2'],
     guide: ['M12 6c-2.9-2-6-2.2-9.5-1v14c3.5-1.2 6.6-1 9.5 1V6Zm0 0c3-2 6-2.2 9.5-1v14c-3.5-1.2-6.5-1-9.5 1','M5.8 9h2.8M5.8 12h2.8M15.4 9h2.8M15.4 12h2.8'],
     folder: ['M2.4 18.5V5.7Q2.4 4 4 4h5l2.7 2.8H19q1.8 0 1.8 1.5v2.3','M2.3 18.8l1.8-8.2q.2-1.1 1.6-1.1h15q1.5 0 1.2 1.3l-1.7 7.6q-.3 1.6-1.8 1.6H3.5q-1.4 0-1.2-1.2Z'],
     doc: ['M5 3h9l5 5v13H5zM14 3v5h5','M8.7 12h6.6M8.7 15.6h4.1'],
@@ -2027,7 +2028,7 @@ initRT();
     if (!name || !el || el.querySelector(':scope > .mw-glyph')) return;
     if (end) el.append(glyph(name)); else el.prepend(glyph(name));
   }
-  const icons={home:'progress',adv:'search',nav:'shelf',chapters:'guide'};
+  const icons={home:'progress',adv:'search',nav:'shelf',chapters:'guide',roundtable:'round'};
   const filters={'有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
   const types={'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','笔记':'note'};
   function tree(el) {
