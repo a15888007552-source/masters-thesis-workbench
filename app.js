@@ -108,11 +108,12 @@ const slug=(id,p={})=>'#/doc/'+encodeURIComponent(id)+(Object.keys(p).length?'?'
 const code=(id,v)=>'thesis:v1:'+id+':'+v;
 const read=(k,d)=>{try{
  const value=JSON.parse(localStorage.getItem(k));if(value!=null)return value;if(k.startsWith('thesis:v1:')&&pack?.index?.project?.[k])return structuredClone(pack.index.project[k]);return d}catch{return d}};
+let sync24=null;
 function save(k,x){
 
  return saveDevice(k,x)
 }
-function saveDevice(k,x){try{localStorage.setItem(k,JSON.stringify(x));return true}catch{message('浏览器无法保存，请先导出备份。');return false}}
+function saveDevice(k,x){try{localStorage.setItem(k,JSON.stringify(x));if(k.startsWith('thesis:v1:'))sync24?.changed();return true}catch{message('浏览器无法保存，请先导出备份。');return false}}
 let msgTimer;
 function message(t){$('#msg').hidden=false;$('#msg').textContent=t;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('#msg').hidden=true,2400)}
 let lastShelf='',pack=null, docs=[];
@@ -127,8 +128,9 @@ function content(v){
 async function readContent(v){if(v.inline)return v.inline;if(v.publicText)return window.EDITION;if(!v.content)return {pages:[],notes:[]};if(pack?.online)return pack.view.read(v.content);let b=blob(v.content);if(!b)return {pages:[],notes:[]};return JSON.parse(await b.text())}
 const selectFile=()=>{let f=$('#localfile');f.value='';f.click()};
 async function detach(){
- if(!confirm('清除这个浏览器中的阅读缓存？私人仓库和新增笔记会保留。'))return;
- assetsWindow.clear();pack?.view?.close();await removeExtras();await forgetView();
+ if(!confirm('清除这个浏览器中的阅读缓存？书库和新增笔记会保留。'))return;
+ if('caches'in window)await caches.delete(cipherCache24).catch(()=>{});resetPDF24();
+ assetsWindow.clear();pack?.view?.close();sync24?.stop();sync24=null;await removeExtras();await forgetView();
  for(const k of Object.keys(localStorage))if(k.startsWith('thesis:resume:'))localStorage.removeItem(k);pack=null;lastShelf='';$('#localfile').value='';$('#wb-quick input').value='';$('#jot').value=read('thesis:v1:jot','');
  $('.jot-status').textContent='仅存于当前浏览器';setLibrary();location.hash='#/';route()
 }
@@ -360,7 +362,7 @@ function paintPage(pdf,pg){
  return retain(renderWindow,pg,async()=>{
   const p=await pdf.getPage(pg);
   const width=p.getViewport({scale:1}).width;
-  const viewport=p.getViewport({scale:Math.min(4,1950/width)});
+  const viewport=p.getViewport({scale:Math.min(4,Math.min(1950,Math.max(1200,innerWidth*(devicePixelRatio||1)))/width)});
   const canvas=h('canvas',{width:Math.ceil(viewport.width),height:Math.ceil(viewport.height)});
   await p.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
   return {p,canvas,viewport}
@@ -374,6 +376,7 @@ function futurePages(pg,min,max){
 }
 function warmStatic(){
  if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;
+ if(location.hostname==='127.0.0.1')return;
  const path=new URL('./',document.baseURI);
  if(!path.pathname.endsWith('/masters-thesis-workbench/'))return;
  navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).catch(()=>{})
@@ -397,7 +400,7 @@ function savedURL(path,priority='low'){
  const url=new URL(path,document.baseURI);
  if(url.origin!==location.origin)return Promise.resolve();
  return retain(directJobs,url.href,async()=>{
-  const c='caches' in window?await caches.open('thesis-sources-1').catch(()=>null):null;
+  const c=location.hostname!=='127.0.0.1'&&'caches' in window?await caches.open('thesis-sources-1').catch(()=>null):null;
   let r=await c?.match(url);
   if(!r){
    r=await fetch(url,{credentials:'omit',priority,cache:'force-cache'});
@@ -412,7 +415,7 @@ function warmPages(v,pg,min,max){
  if(!v.publicText&&!v.scan)return;
  const near=futurePages(pg,min,max);
  near.forEach((p,i)=>setTimeout(()=>{if(epoch===sourceEpoch)scanImage(v,p,null,'low').catch(()=>{})},45+i*48));
- if(navigator.connection?.saveData)return;
+ if(navigator.connection?.saveData||location.hostname==='127.0.0.1')return;
  const list=[];
  for(let i=3;i<=max-min+1;i++){
   if(pg+i<=max)list.push(pg+i);
@@ -554,7 +557,7 @@ const decoded=bytes=>new TextDecoder().decode(bytes);
 const encoded=s=>new TextEncoder().encode(s);
 const un64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
 const unpack=async b=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-const cloudStatus=()=>'已在此浏览器保存';
+const cloudStatus=()=>sync24?.status()||'已在此浏览器保存';
 function noteData(){
  const data={};for(let k of Object.keys(localStorage))if(k.startsWith('thesis:v1:'))data[k]=read(k,null);
  return data
@@ -667,6 +670,62 @@ const photos=new IntersectionObserver(entries=>{for(let {isIntersecting,target:e
 
 
 // A bounded reading session. The private index and pages never enter the deployed bundle.
+async function connectNotes24(lock,access){
+ if(!online18||window.top!==window.self||!window.WorkbenchSync24)return;
+ const config=JSON.parse(decode18(await open18(access,bytes18(lock.notes24),'notes24')));
+ const session=pack;sync24?.stop();
+ let status=$('#note-cloud-status');
+ if(!status){
+  status=h('small',{id:'note-cloud-status',role:'status',title:'笔记、章节正文和随记自动同步',style:'font-size:12px;white-space:nowrap;line-height:1.4;max-width:12em;overflow:hidden;text-overflow:ellipsis'});
+  $('#online-control')?.before(status)
+ }
+ const paint=value=>{
+  if(pack!==session)return;
+  status.textContent=value;
+  for(const el of $$('.jot-status,[data-note-sync]'))el.textContent=value
+ };
+ paint('正在同步');
+ const io={
+  db:sessionDB,read:noteData,report:paint,
+  online:()=>pack===session&&navigator.onLine,
+  busy:()=>!!document.querySelector('dialog[open],.inkpop')||!!document.activeElement?.matches('textarea:focus,[contenteditable=true]:focus')&&Date.now()-lastWrite24<2400,
+  apply:(next,before)=>{
+   if(pack!==session)throw Error('session');
+   const changed=[];
+   try{
+    for(const [k,value]of Object.entries(next)){
+     if(!k.startsWith('thesis:v1:')||JSON.stringify(before[k])===JSON.stringify(value))continue;
+     localStorage.setItem(k,JSON.stringify(value));changed.push(k)
+    }
+   }catch(e){
+    for(const k of changed.reverse()){try{if(k in before)localStorage.setItem(k,JSON.stringify(before[k]));else localStorage.removeItem(k)}catch{}}
+    throw e
+   }
+   if(changed.includes('thesis:v1:jot')){
+    const node=$('#jot');if(node)node.value=read('thesis:v1:jot','')
+   }
+   const r=parse();
+   if(changed.some(k=>k!=='thesis:v1:jot')&&(r.name==='chapters'||r.name==='doc'&&changed.some(k=>k.startsWith('thesis:v1:'+r.id+':'))||r.name==='nav'&&r.P.get('filter')==='我的笔记')){
+    const x=scrollX,y=scrollY;
+    const previous=$$('.rd-source,.source,.side,.transcript').map(x=>x.scrollTop);
+    setLibrary();route();
+    requestAnimationFrame(()=>{window.scrollTo(x,y);$$('.rd-source,.source,.side,.transcript').forEach((el,i)=>{el.scrollTop=previous[i]||0})})
+   }
+  }
+ };
+ const engine=await WorkbenchSync24.start(config,io);
+ if(session!==pack){engine.stop();return}
+ sync24=engine
+}
+let lastWrite24=0;
+document.addEventListener('input',e=>{if(e.target.matches('textarea,[contenteditable=true]'))lastWrite24=Date.now()},true);
+window.addEventListener('online',()=>sync24?.wake());
+window.addEventListener('focus',()=>sync24?.wake());
+window.addEventListener('storage',e=>{if(e.key?.startsWith('thesis:v1:'))sync24?.wake()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync24?.wake();else sync24?.flush()});
+window.addEventListener('pagehide',()=>sync24?.flush());
+
+
 const session18='wb:library:session:18';
 const bytes18=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
 const encode18=s=>new TextEncoder().encode(s);
@@ -675,7 +734,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=21',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=26',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -690,25 +749,15 @@ function remote18(key){
  async function payload(folder,hash){
   if(!/^[0-9a-f]{64}$/.test(hash)||closed)throw Error('data');
   return retain(reads,hash,async()=>{
-   const url='vault/'+folder+'/'+hash+'.bin';
-   for(let retry=0;retry<3&&!closed;retry++){
-    try{
-     let r=await fetch(url,{cache:retry?'reload':'force-cache',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(35000)});
-     if(!r.ok)throw Error('network');
-     return new Uint8Array(await open18(key,new Uint8Array(await r.arrayBuffer())))
-    }catch(e){if(retry>=2||closed)throw e;await new Promise(ok=>setTimeout(ok,250*(retry+1)))}
-   }throw Error('closed')
+   const cipher=await encrypted24(folder,hash);
+   if(closed)throw Error('closed');
+   return new Uint8Array(await open18(key,cipher))
   },22)
  }
  async function jsonBlock(folder,k){return JSON.parse(decode18(await unpack(await payload(folder,k))))}
  async function load(hash){
-  const ready=fetch('vault/ready.json?v='+Math.floor(Date.now()/60000),{cache:'no-store',credentials:'omit'}).then(r=>r.ok?r.json():true).catch(()=>true);
   book=await jsonBlock('c',hash);
-  const list=await ready;
-  if(Array.isArray(list)){
-   const yes=new Set(list);
-   for(const d of book.docs)for(const v of d.versions)if(v.file&&book.files[v.file]?.[2]?.some(h=>!yes.has(h))){v.file='';v.readingCopy=false;v.arriving=true}
-  }
+  if(location.hostname!=='127.0.0.1')background24(book,()=>closed);
   if(!Array.isArray(book.docs)||!book.files||!book.texts||!book.project)throw Error('edition');
   return book
  }
@@ -745,7 +794,7 @@ function remote18(key){
   const row=book.files[v.file];
   if(!row)return;
   const [,type,parts]=row;
-  if(type==='application/pdf')for(const h of new Set([parts[0],parts.at(-1)]))payload('p',h).catch(()=>{})
+  if(type==='application/pdf')for(const h of new Set(row[0]<=6291456?parts:[parts[0],parts.at(-1)]))payload('p',h).catch(()=>{})
  }
  return {load,source,prime,read:async(k)=>(await textBlock(k))[k],scanKey:()=>null,close:()=>{closed=true;reads.clear();sheets.clear();sources.clear();covers=book=key=null}}
 }
@@ -753,6 +802,7 @@ const device19='thesis:reader:v19';
 const lockChannel19=typeof BroadcastChannel==='function'?new BroadcastChannel('workbench:lock19'):null;
 if(lockChannel19)lockChannel19.onmessage=()=>{try{sessionStorage.removeItem(session18)}catch{}if(online18)location.reload()};
 async function leave19(){
+  sync24?.stop();sync24=null;
   try{sessionStorage.removeItem(session18)}catch{}
   try{await sessionDB('del',device19)}catch{message('锁定失败，请重试。');return}
   lockChannel19?.postMessage('lock');location.reload()
@@ -802,7 +852,8 @@ async function prompt18(){
    
    input.value='';root?.fill(0);if(panel.open)panel.close();panel.remove();door18=null;
    pack?.view?.close();pack={index:idx,view:remote,online:true};online18=true;lastShelf='';assetsWindow.clear();
-   setLibrary();route();doorControl18()
+   setLibrary();route();doorControl18();
+   if(lock.notes24)connectNotes24(lock,access).catch(()=>message('笔记保存在本机，正在重试同步。'))
   }catch(e){
    if(!panel.open)panel.showModal();if(viaSession){try{sessionStorage.removeItem(session18)}catch{}}
    busy=false;go.disabled=other.disabled=see.disabled=input.disabled=false;
@@ -956,7 +1007,7 @@ function viewChapters(r){
  }
  tree.append(btn('＋ 新增章节',()=>nameDialog(true)),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
  const refs=h('div',{class:'ch-books'}),status=h('small',{},'自动保存到此浏览器');
- const write=()=>{status.textContent=saveChapter(id,data)?'已保存　'+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'保存失败'};
+ const write=()=>{status.dataset.noteSync='1';status.textContent=saveChapter(id,data)?cloudStatus():'保存失败'};
  data.sections||={};
  const notes=h('textarea',{'aria-label':sec?'本节笔记':'本章笔记',placeholder:sec?'写下这一节的材料和问题…':'写下本章的论点、材料和待解决的问题…',oninput:e=>{if(sec)data.sections[sec]=e.target.value;else data.text=e.target.value;write()}},sec?data.sections[sec]||'':data.text);
  const aside=h('section',{class:'ch-write'},h('div',{class:'ch-toolbar'},h('h2',{},sec?'本节笔记':'本章笔记'),status),notes);
@@ -1324,31 +1375,151 @@ const colors=['#ffe389','#94dfbe','#96ceff','#ffc1ca','#cfbaf7'];
 function clearReader(){
  sourceEpoch++;photos.disconnect();photoQueue.length=0;revision++;current?.dispose();current=null;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
  document.body.classList.remove('reading');$('.inkpop')?.remove();
- if(!location.hash.startsWith('#/doc/')||prevPack!==pack){loader?.destroy().catch(()=>{});loader=null;prevKey='';prevPack=null;renderWindow.clear();lastPDF=null;assetsWindow.clear()}
+ if(prevPack&&prevPack!==pack){resetPDF24();assetsWindow.clear()}
 }
-async function pdfFile(v,file,key){
- const lib=await import('./pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;
- if(loader&&prevKey===key&&prevPack===pack)return [lib,await loader.promise];
- loader?.destroy().catch(()=>{});prevPack=pack;prevKey=key;
- const options={isEvalSupported:false,cMapUrl:new URL('cmaps/',document.baseURI).href,cMapPacked:true,standardFontDataUrl:new URL('standard_fonts/',document.baseURI).href,wasmUrl:new URL('wasm/',document.baseURI).href};
- if(v.publicText)options.url=new URL('busoni.pdf',document.baseURI).href;
- else{
-  class LocalRange extends lib.PDFDataRangeTransport{
-   requestDataRange(first,last){file.slice(first,last).arrayBuffer().then(raw=>{if(!this.closed)this.onDataRange(first,new Uint8Array(raw))}).catch(()=>{if(!this.closed){this.closed=true;this.broken?.();message('读取中断，请刷新重试。')}})}
-   abort(){this.closed=true}
+// Encrypted content cache. No decrypted pages or credentials are written here.
+const cipherCache24='thesis-library-cipher-24';
+const disk24=typeof caches==='undefined'||location.hostname==='127.0.0.1'?Promise.resolve(null):caches.open(cipherCache24).catch(()=>null);
+const inflight24=new Map();
+let prune24=Promise.resolve(),priorityUntil24=0;
+function schedulePrune24(c){
+ prune24=prune24.catch(()=>{}).then(async()=>{
+  const keys=await c.keys();
+  // At most 72 full PDF blocks, plus text, index and a bounded image set.
+  for(const [folder,limit] of [['p',72],['i',40],['t',52],['c',3]]){
+   const group=keys.filter(r=>r.url.includes('/vault/'+folder+'/'));
+   for(const req of group.slice(0,Math.max(0,group.length-limit)))await c.delete(req)
   }
-  options.range=new LocalRange(file.size,new Uint8Array(await file.slice(0,131072).arrayBuffer()));
-  Object.assign(options,{length:file.size,rangeChunkSize:131072,disableAutoFetch:true,disableStream:true})
- }
- loader=lib.getDocument(options);const job=loader;if(options.range)options.range.broken=()=>{if(loader===job){loader=null;job.destroy().catch(()=>{});const dst=$('.reader .plane');if(dst)dst.replaceChildren(btn('重新载入',route))}};return [lib,await job.promise]
+ }).catch(()=>{})
 }
+async function hashed24(buf,hash){
+ const sig=await crypto.subtle.digest('SHA-256',buf);
+ return Array.from(new Uint8Array(sig),x=>x.toString(16).padStart(2,'0')).join('')===hash
+}
+function encrypted24(folder,hash,priority='high'){
+ if(!/^[ctpi]$/.test(folder)||!/^[0-9a-f]{64}$/.test(hash))return Promise.reject(Error('address'));
+ if(inflight24.has(hash))return inflight24.get(hash);
+ const job=(async()=>{
+  const url=new URL('vault/'+folder+'/'+hash+'.bin',document.baseURI).href,c=await disk24;
+  if(c)try{
+   const hit=await c.match(url);
+   if(hit){
+    const data=await hit.arrayBuffer();
+    if(await hashed24(data,hash))return new Uint8Array(data);
+    await c.delete(url)
+   }
+  }catch{}
+  for(let i=0;i<3;i++){
+   try{
+    const r=await fetch(url,{priority,cache:i?'reload':'force-cache',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(i?23000:14000)});
+    if(!r.ok)throw Error('fetch');
+    const data=await r.arrayBuffer();
+    if(!await hashed24(data,hash))throw Error('digest');
+    if(c&&location.hostname!=='127.0.0.1')c.put(url,new Response(data.slice(0),{headers:{'Content-Type':'application/octet-stream'}})).then(()=>schedulePrune24(c)).catch(()=>{});
+    return new Uint8Array(data)
+   }catch(e){if(i===2)throw e;await new Promise(ok=>setTimeout(ok,180*(i+1)))}
+  }
+ })().finally(()=>inflight24.delete(hash));
+ inflight24.set(hash,job);return job
+}
+function background24(index,stop){
+ if(navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType))return;
+ const batch=new Map(),add=(f,h)=>{if(h)batch.set(h,f)};
+ const pre=(v,body)=>{
+  if(!v)return;add('t',index.texts[v.content]);
+  const row=index.files[v.file];if(!row||!body||row[1]!=='application/pdf')return;
+  if(row[0]<=6291456)row[2].forEach(h=>add('p',h));
+  else{add('p',row[2][0]);add('p',row[2].at(-1))}
+ };
+ const recent=index.docs.filter(d=>read('thesis:resume:'+d.id,null)).sort((a,b)=>(read('thesis:resume:'+b.id,{}).time||0)-(read('thesis:resume:'+a.id,{}).time||0)).slice(0,5);
+ recent.forEach(d=>pre(d.versions[(read('thesis:resume:'+d.id,{}).v||1)-1],true));
+ const papers=index.docs.filter(d=>d.kind==='论文');
+ papers.slice(0,4).forEach(d=>pre(d.versions[0],true));
+ for(const d of index.docs.filter(d=>d.level!=='工作区'))for(const v of d.versions)pre(v,false);
+ for(const d of papers)for(const v of d.versions)if(index.files[v.file]?.[0]<=6291456)pre(v,true);
+ for(const h of Object.values(index.texts))add('t',h);
+ const q=Array.from(batch);
+ const next=async()=>{
+  const c=await disk24;if(!c||stop())return;
+  const present=new Set((await c.keys()).map(r=>r.url.split('/').pop().split('.')[0]));
+  const worker=async()=>{
+   while(q.length&&!stop()){
+    if(document.hidden||Date.now()<priorityUntil24||!navigator.onLine){await new Promise(ok=>setTimeout(ok,900));continue}
+    const [hash,f]=q.shift();
+    if(present.has(hash))continue;
+    try{await encrypted24(f,hash,'low')}catch{if(!navigator.onLine)return}
+   }
+  };
+  await Promise.all([worker(),worker()])
+ };
+ setTimeout(()=>{if(!stop())next().catch(()=>{})},900)
+}
+const activePDF24=new Map();
+function resetPDF24(){
+ for(const item of activePDF24.values()){item.closed=true;item.job?.destroy().catch(()=>{})}
+ activePDF24.clear();loader=null;prevKey='';prevPack=null;renderWindow.clear();lastPDF=null
+}
+function pdfFile(v,file,key){
+ const group=pack;
+ if(prevPack&&group!==prevPack)resetPDF24();
+ const id=file?.online?v.file:key;
+ if(activePDF24.has(id)){
+  const x=activePDF24.get(id);activePDF24.delete(id);activePDF24.set(id,x);
+  return x.task
+ }
+ while(activePDF24.size>=2){
+  const [first,entry]=activePDF24.entries().next().value;
+  activePDF24.delete(first);entry.closed=true;entry.job?.destroy().catch(()=>{})
+ }
+ const item={closed:false,job:null};
+ activePDF24.set(id,item);prevPack=group;
+ item.task=(async()=>{
+  const whole=file?.online&&file.size<=6291456;
+  const [lib,data]=await Promise.all([import('./pdf.min.mjs'),file.slice(0,whole?file.size:131072).arrayBuffer()]);
+  if(item.closed||group!==pack)throw Error('closed');
+  lib.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',document.baseURI).href;
+  const options={isEvalSupported:false,cMapUrl:new URL('cmaps/',document.baseURI).href,cMapPacked:true,standardFontDataUrl:new URL('standard_fonts/',document.baseURI).href,wasmUrl:new URL('wasm/',document.baseURI).href};
+  if(whole)options.data=new Uint8Array(data);
+  else{
+   class LocalRange extends lib.PDFDataRangeTransport{
+    requestDataRange(first,last){
+     file.slice(first,last).arrayBuffer().then(raw=>{if(!this.closed)this.onDataRange(first,new Uint8Array(raw))}).catch(()=>{
+      if(this.closed||item.closed)return;
+      this.closed=true;item.closed=true;
+      if(activePDF24.get(id)===item)activePDF24.delete(id);
+      item.job?.destroy().catch(()=>{});
+      if(prevKey===key){message('原页读取中断');const node=$('.reader .plane');node?.replaceChildren(btn('重新载入',route))}
+     })
+    }
+    abort(){this.closed=true}
+   }
+   Object.assign(options,{range:new LocalRange(file.size,new Uint8Array(data)),length:file.size,rangeChunkSize:131072,disableAutoFetch:true,disableStream:true})
+  }
+  const job=item.job=lib.getDocument(options);loader=job;prevKey=key;
+  return [lib,await job.promise]
+ })().catch(e=>{if(activePDF24.get(id)===item)activePDF24.delete(id);throw e});
+ return item.task
+}
+function ahead24(d,iv,v,r,rev){
+ priorityUntil24=Date.now()+3400;
+ const f=v.file?blob(v.file):null;
+ const min=+v.start||1,max=min+(+v.count||1)-1;
+ const pg=Math.min(max,Math.max(min,parseInt(r.P.get('p'))||v.default||(d.id==='1918'&&iv===0?8:d.id==='a298'?[5,1,2,2,2,1,2,2,1,1,2][iv]:min)));
+ if(f?.type==='application/pdf'&&!v.publicText){
+  pdfFile(v,f,code(d.id,iv)).then(([,pdf])=>{if(rev===revision)return paintPage(pdf,pg)}).catch(()=>{})
+ }else if(v.publicText||v.scan||f?.type?.startsWith('image/')){
+  scanImage(v,pg,d.title).catch(()=>{})
+ }
+}
+
+
 function viewDoc(r){
  let d=byId(r.id),back=link('‹ 返回书库','#/nav','back');
  if(!d||d.locked)return h('div',{class:'denied'},back,h('h1',{},'这份文献保存在你的常用浏览器里'),h('p',{},'用已载入文献的浏览器打开这篇文章，或从书库选择其他原件。'),link('浏览书库','#/nav','wb-btn'));
  document.body.classList.add('reading');
  const iv=Math.max(0,Math.min(d.versions.length-1,parseInt(r.P.get('v')||1)-1||0)),v=d.versions[iv];
  let root=h('article',{class:'reader'},h('p',{class:'loading'},'正在打开原件…')),rev=revision;
- pack?.view?.prime?.(v);content(v).then(a=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
+ pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);content(v).then(a=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
  return root
 }
 function reader(root,r,d,iv,v,a,rev){
@@ -1370,7 +1541,7 @@ function reader(root,r,d,iv,v,a,rev){
  let mode=r.P.get('mode')==='text'&&page.text?'text':scan?'scan':'text';
  if(chosen?.lang==='original'&&chosen.matched&&!chosen.rectangles?.length&&!chosen.boxes?.length&&page.text)mode='text';
  const mineOnly=r.P.get('notes')==='mine',wantNotes=mineOnly||r.P.get('notes')==='all';
- try{localStorage.setItem('thesis:resume:'+d.id,JSON.stringify({v:iv+1,p:pg}))}catch{}
+ try{localStorage.setItem('thesis:resume:'+d.id,JSON.stringify({v:iv+1,p:pg,time:Date.now()}))}catch{}
  let tab=chosen||wantNotes?'笔记':page.zh?'中译':'笔记',rectMode=false,viewport=null,task=null,disposeLayer=()=>{},disposed=false,lastInk=read('thesis:ink',0),filter=mineOnly?'我的':'',query='',active=null;
  let source=h('div',{class:'read-source'}),plane=h('div',{class:'plane'}),side=h('div',{class:'read-side'}),detail=h('div',{class:'side-scroll'}),sideTop=h('div',{class:'side-tabs'}),bar=h('div',{class:'strip'}),title=h('div',{class:'rd-title'});
  const param=(n,more={})=>slug(d.id,{v:iv+1,p:n,...(mineOnly?{notes:'mine'}:{}),...(mode==='text'?{mode}:{}),...more});
@@ -1554,7 +1725,7 @@ function reader(root,r,d,iv,v,a,rev){
    h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
    n.quote?h('blockquote',{onclick:jump},n.quote):null);
   if(mine&&expanded){
-   let saved=h('small',{},cloudStatus()),edit=h('textarea',{placeholder:'写下想法，或记录这段材料如何支撑论点…','aria-label':'编辑笔记'},n.body);
+   let saved=h('small',{'data-note-sync':'1'},cloudStatus()),edit=h('textarea',{placeholder:'写下想法，或记录这段材料如何支撑论点…','aria-label':'编辑笔记'},n.body);
    edit.onblur=()=>lastWrite=null;edit.oninput=()=>{rememberEdit(n);n.body=edit.value;saved.textContent=storeNote()?cloudStatus():'未保存'};
    const del=btn('删除',()=>{if(del.textContent==='删除'){del.textContent='确认删除';return}rememberEdit();own=own.filter(x=>x!==n);active=null;storeNote();repaint();paintSide()});
    box.append(edit,h('div',{class:'edit-controls'},palette(i=>{rememberEdit();n.ink=i;storeNote();repaint();showNote([n],false)},n.ink),saved,del))
@@ -1628,6 +1799,7 @@ function reader(root,r,d,iv,v,a,rev){
  async function render(){
   if(!scan)return;
   plane.replaceChildren(h('div',{class:'loading'},'正在载入原页…'));
+  if(isPDF&&page.text)setTimeout(()=>{if(!disposed&&!media&&plane.querySelector('.loading'))plane.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原页载入中'),selectable(page.text,'original')))},280);
   try{
    if(isPDF&&!v.publicText){
     let [lib,pdf]=await pdfFile(v,file,key);if(disposed)return;
