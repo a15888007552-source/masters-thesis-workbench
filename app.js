@@ -2296,6 +2296,7 @@ function reader(root,r,d,iv,v,a,rev){
   const list=actions41=h('div',{class:'menu41',role:'menu','aria-label':'笔记操作'});
   const item=(name,fn,kind='')=>list.append(btn(name,e=>{e.stopPropagation();clear41();fn()},{class:kind,role:'menuitem'}));
   if(jump)item('定位原页',jump);
+  item('修改笔记',()=>{showNote([n],false);setTimeout(()=>{const c=detail.querySelector('.memo.chosen');const b=[...(c?.querySelectorAll('.edit-controls button')||[])].find(b=>b.textContent==='修改');if(b)b.click();else c?.querySelector('.rich-ed,textarea')?.focus()},80)});
   item('复制笔记',async()=>{try{await navigator.clipboard.writeText([n.quote,plain19(n.body||'')].filter(Boolean).join('\n\n'));message('已复制')}catch{message('请选中文字复制')}});
   item('归入章节',()=>assignChapter(d,iv,n.page||pg,n,all.indexOf(n)+1));
   item('删除笔记',()=>delete41(n),'remove41');
