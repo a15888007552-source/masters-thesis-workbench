@@ -124,15 +124,19 @@ async function detach(){
  $('.jot-status').textContent='仅存于当前浏览器';setLibrary();location.hash='#/';route()
 }
 function desk(){
- const personal=pack?.index.progress;
+ const plan=read('thesis:v1:project',null);
+ const personal=plan?.progress||pack?.index.progress;
  const p=personal||{title:'《阿尔列基诺》原典对读',subtitle:'公开书库 · 当前浏览器尚未载入个人资料。点封面或题名直接阅读公开原件。',stage:'公开阅读',updated:'',argument:[
  '剧本与表演　布索尼怎样区分舞台上的表演和观众的观看？从《新音乐美学构想》第 19 页读起。',
  '音乐组织　从总谱的分曲标题入手，对照序奏、重唱与配乐朗诵的不同写法。',
  '创作与版本　比较亲笔总谱与 1918 年印本，同一场景在两个版本里有哪些差异？'
  ],chapters:[],next:['✱ 对读原典中的表演论述和总谱，再回到亲笔手稿核对。']};
- renderDashboard(dash,{progress:p});dash.classList.toggle('public-mode',!personal);
+ renderDashboard(dash,{progress:p});
+ if(personal)$$('[data-list="chapters"] .db-ch-name').forEach((el,i)=>{
+  const c=chapterList()[i];if(c)el.replaceChildren(link(c.title,'#/chapters?id='+encodeURIComponent(c.id)))
+ });dash.classList.toggle('public-mode',!personal);
  $('#publicList')?.remove();$('.db-updated').hidden=!p.updated;$('#article').textContent=p.paper||'单篇论文与学位论文分开记录。';
- $('#open').replaceChildren(icon('db-i-books'),personal?'进入书库 · '+pack.index.docs.length+' 组':'浏览公开文献');
+ $('#open').replaceChildren(icon('db-i-books'),pack?'进入书库 · '+pack.index.docs.length+' 组':'浏览公开文献');
  $('#open').onclick=()=>location.hash='#/nav';
  $('#mount').textContent='我的笔记';
  $('#scope').textContent=pack?'我的书库 · '+pack.index.docs.length+' 组':'公开书库';
@@ -178,18 +182,22 @@ function backup(){
 function importNotes(j){
  for(let [k,v] of Object.entries(j.data||{})){
   if(!k.startsWith('thesis:v1:'))continue;
+  if(k==='thesis:v1:project'&&v?.progress?.title&&Array.isArray(v.parts)&&v.parts.every(p=>typeof p?.title==='string'&&typeof p?.id==='string')){
+   save(k,v);continue
+  }
   if(k==='thesis:v1:outline'&&Array.isArray(v)&&v.every(c=>typeof c?.title==='string'&&typeof c?.id==='string')){
    let old=read(k,[]);save(k,old.concat(v.filter(c=>!old.some(x=>x.id===c.id))));continue
   }
   if(k.startsWith('thesis:v1:chapter:')&&typeof v?.text==='string'&&Array.isArray(v?.cards)){
    const prior=read(k,{text:'',cards:[]});
+   if(v.sections)prior.sections={...v.sections,...(prior.sections||{})};
    if(v.text&&!prior.text.includes(v.text))prior.text=[prior.text,v.text].filter(Boolean).join('\n\n');
-   for(let x of v.cards)if(x&&typeof x.doc==='string'&&typeof x.key==='string'&&!prior.cards.some(p=>p.key===x.key&&p.text===x.text))prior.cards.push(x);
+   for(let x of v.cards)if(x&&typeof x.doc==='string'&&typeof x.key==='string'&&!prior.cards.some(p=>p.key===x.key&&(x.seed||p.text===x.text)))prior.cards.push(x);
    save(k,prior);continue
   }
   if(k==='thesis:v1:jot'&&typeof v==='string'){let w=read(k,'');if(!w.includes(v))save(k,[w,v].filter(Boolean).join('\n'));$('#jot').value=read(k,'')}
   else if(Array.isArray(v)){let old=read(k,[]);save(k,old.concat(v.filter(n=>n&&typeof n.body==='string'&&!old.some(m=>JSON.stringify(m)===JSON.stringify(n)))))}
- }route();message('已合并本机新增笔记。')
+ }setLibrary();route();message('章节和笔记已保存。')
 }
 async function start(){
  bindDashboardJumps(dash);
@@ -635,12 +643,14 @@ async function loadView(view,raw=null){
 
 function viewData(){
  const info=h('p',{id:'data-state'},pack?'我的书库 · '+pack.index.docs.length+' 组　'+(pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
- return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,copyDesk())
+ return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,read('thesis:v1:project',null)?h('p',{},read('thesis:v1:project',null).progress.title):null,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,copyDesk())
 }
 const outlineKey='thesis:v1:outline';
 function chapterList(){
  const custom=read(outlineKey,null);
- if(Array.isArray(custom)&&custom.length)return custom;
+ const parts=read('thesis:v1:project',null)?.parts;
+ if(Array.isArray(custom)&&custom.length)return custom.map(c=>({...parts?.find(p=>p.id===c.id),...c}));
+ if(parts?.length)return parts;
  const rows=pack?.index.progress?.chapters||[];
  return (rows.length?rows:['绪论','第一章','第二章','第三章','第四章','结语']).map((s,i)=>{
   const [t,stage,description]=s.split('｜');
@@ -665,9 +675,15 @@ function addCard(id,card){
 }
 function assignChapter(d,v,p,n=null,j=0){
  const choice=selectChapter(chapterList(),read('thesis:lastChapter','part0'));
+ const part=h('select',{'aria-label':'选择小节'});
+ const setPart=()=>{const list=chapterList().find(s=>s.id===choice.value)?.sections||[];part.hidden=!list.length;
+  part.replaceChildren(h('option',{value:0},'全章'),...list.map((s,i)=>h('option',{value:i+1},s)));part.value=String(read('thesis:section:'+choice.value,0));if(!part.value)part.value='0'};
+ choice.onchange=setPart;setPart();
  const text=h('textarea',{placeholder:'这段材料能说明什么？','aria-label':'章节笔记',rows:5});
- const modal=h('dialog',{class:'cite ch-modal'},h('h2',{},'归入章节'),h('p',{},d.title+'　·　第 '+p+' 页'),n?.quote?h('blockquote',{},n.quote):null,choice,text);
- const saveThis=()=>{const card=makeCard(d,v,p,n,j);card.text=text.value;
+ const modal=h('dialog',{class:'cite ch-modal'},h('h2',{},'归入章节'),h('p',{},d.title+'　·　第 '+p+' 页'),n?.quote?h('blockquote',{},n.quote):null,choice,part,text);
+ const saveThis=()=>{const card=makeCard(d,v,p,n,j);card.text=text.value;card.section=+part.value;
+ if(card.section)card.key+='/'+card.section;
+ saveDevice('thesis:section:'+choice.value,card.section);
  if(addCard(choice.value,card)){modal.close();message('已保存到「'+choice.selectedOptions[0].textContent+'」')}};
  modal.append(h('div',{},btn('取消',()=>modal.close()),btn('保存到本章',saveThis,{class:'wb-btn'})));
  document.body.append(modal);modal.onclose=()=>modal.remove();modal.showModal();text.focus()
@@ -678,7 +694,14 @@ function viewChapters(r){
  const id=s.id,data=chapterData(id);
  saveDevice('thesis:lastChapter',id);
  const url=k=>'#/chapters?id='+encodeURIComponent(k);
- lastShelf=url(id);
+ const sec=Math.max(0,Math.min(+r.P.get('s')||0,s.sections?.length||0));
+ const home=url(id)+(sec?'&s='+sec:'');
+ lastShelf=home;saveDevice('thesis:section:'+id,sec);
+ const listCards=sec?data.cards.filter(c=>+c.section===sec):data.cards;
+ const tabs=h('nav',{class:'chapter-tabs','aria-label':'分节笔记'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:url(id)+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name)));
+ const detail=s.detail?h('details',{class:'chapter-more'},h('summary',{},'章节要点与待核问题'),h('section',{},s.detail)):null;
+ const raw=read('thesis:v1:project',null)?.bibliography;
+ const bib=raw?h('details',{class:'chapter-more'},h('summary',{},'书目和阅读进度'),h('section',{},raw.replace(/^### /gm,'').replaceAll('*',''))):null;
  const tree=h('aside',{class:'lib-tree ch-tree'},h('h2',{},'论文章节'));
  for(const c of chapters)tree.append(h('a',{class:'branch t0',href:url(c.id),'aria-current':c===s?'true':null},h('span',{},c.title),h('small',{},chapterData(c.id).cards.length)));
  function nameDialog(fresh){
@@ -689,38 +712,44 @@ function viewChapters(r){
   dlg.append(h('div',{},btn('取消',()=>dlg.close()),btn('保存',go,{class:'wb-btn'})));
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();input.select()
  }
- tree.append(btn('＋ 新增章节',()=>nameDialog(true)),link('资料管理','#/data','ch-tools'));
+ tree.append(btn('＋ 新增章节',()=>nameDialog(true)),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
  const refs=h('div',{class:'ch-books'}),status=h('small',{},'自动保存到此浏览器');
  const write=()=>{status.textContent=saveChapter(id,data)?'已保存　'+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'保存失败'};
- const notes=h('textarea',{'aria-label':'本章笔记',placeholder:'写下本章的论点、材料和待解决的问题…',oninput:e=>{data.text=e.target.value;write()}},data.text);
- const aside=h('section',{class:'ch-write'},h('div',{class:'ch-toolbar'},h('h2',{},'本章笔记'),status),notes);
- const head=h('div',{class:'ch-heading'},h('h1',{},s.title),btn('改名',()=>nameDialog(false)),s.stage?h('small',{},s.stage):null);
+ data.sections||={};
+ const notes=h('textarea',{'aria-label':sec?'本节笔记':'本章笔记',placeholder:sec?'写下这一节的材料和问题…':'写下本章的论点、材料和待解决的问题…',oninput:e=>{if(sec)data.sections[sec]=e.target.value;else data.text=e.target.value;write()}},sec?data.sections[sec]||'':data.text);
+ const aside=h('section',{class:'ch-write'},h('div',{class:'ch-toolbar'},h('h2',{},sec?'本节笔记':'本章笔记'),status),notes);
+ const head=h('div',{class:'ch-heading'},h('h1',{},s.title),btn('改名',()=>nameDialog(false)),s.stage?h('small',{},s.stage):null,s.emphasis?h('small',{},'全篇重点'):null);
  const search=h('input',{type:'search',placeholder:'搜题名或作者，加入本章…','aria-label':'查找本章文献'});
  const found=h('div',{class:'ch-found',hidden:true});
  function pick(){
   const q=norm(search.value.trim());found.hidden=false;found.replaceChildren();
   const list=docs.filter(d=>q?norm(d.title+' '+publine(d)).includes(q):d.level!=='工作区').slice(0,32);
-  for(const d of list)found.append(h('button',{type:'button',onclick:()=>{const p=resumeLink(d),v=(p.v||1)-1;const card=makeCard(d,v,p.p||d.versions[v].default||d.versions[v].start||1);if(addCard(id,card))route()}},h('b',{},d.title),h('small',{},publine(d))));
+  for(const d of list)found.append(h('button',{type:'button',onclick:()=>{const p=resumeLink(d),v=(p.v||1)-1;const card=makeCard(d,v,p.p||d.versions[v].default||d.versions[v].start||1);card.section=sec;if(sec)card.key+='/'+sec;if(addCard(id,card))route()}},h('b',{},d.title),h('small',{},publine(d))));
   if(!list.length)found.append(h('p',{},'没有找到相关题名。'));
  }
  search.onfocus=search.oninput=pick;
  search.onkeydown=e=>{if(e.key==='Escape')found.hidden=true;if(e.key==='Enter'&&!e.isComposing)found.querySelector('button')?.click()};
  const finder=h('div',{class:'ch-find'},search,found);
  finder.onfocusout=e=>{if(!finder.contains(e.relatedTarget))found.hidden=true};
- const counter=h('small',{},new Set(data.cards.map(a=>a.doc)).size+' 份文献');
- const list=h('section',{class:'ch-ref'},h('div',{class:'ch-toolbar'},h('h2',{},'本章文献'),counter),finder,refs);
- if(!data.cards.length)refs.append(h('p',{class:'empty'},'从书库选入文献，或在原页点「归入章节」。'));
- for(const card of data.cards){
+ const counter=h('small',{},new Set(listCards.map(a=>a.doc)).size+' 份文献');
+ const list=h('section',{class:'ch-ref'},h('div',{class:'ch-toolbar'},h('h2',{},sec?'本节文献':'本章文献'),counter),finder,refs);
+ if(!listCards.length)refs.append(h('p',{class:'empty'},'从书库选入文献，或在原页点「归入章节」。'));
+ for(const card of listCards){
   const d=byId(card.doc),ver=d?.versions[card.v],mine=read(code(card.doc,card.v),[]),at=card.created?mine.findIndex(n=>n.created===card.created):-1;
   let to=slug(card.doc,{v:card.v+1,p:card.p,...(card.n&&!card.created?{n:card.n}:{}),...(at>=0?{created:card.created}:{})});
   const remove=btn('移出',()=>{if(remove.textContent==='移出'){remove.textContent='确认移出';return}data.cards=data.cards.filter(k=>k!==card);if(saveChapter(id,data))route()},{title:'仅移出本章及本条章节笔记，保留原文与原批注'});
-  const item=h('article',{class:'ch-entry'},h('div',{class:'ch-toolbar'},link(d?.title||'返回对应文献',to,'ch-title'),remove),
+  const item=h('article',{class:'ch-entry'},h('div',{class:'ch-toolbar'},d&&ver?link(d.title,to,'ch-title'):h('strong',{class:'ch-title'},card.title||d?.title||'文献'),remove),
    h('small',{},[d?.author,d?.year,ver?.title,'第 '+card.p+' 页'].filter(Boolean).join('　·　')),
+   card.label?h('p',{class:'ch-label'},card.label):null,
    card.quote?h('blockquote',{},card.quote):null,(mine[at]?.body||card.excerpt)?h('p',{},mine[at]?.body||card.excerpt):null,
    h('textarea',{'aria-label':'文献笔记',rows:3,placeholder:'记录这份文献对本章的作用…',oninput:e=>{card.text=e.target.value;card.updated=Date.now();write()}},card.text));
+  if(s.sections?.length){
+   const where=h('select',{'aria-label':'文献归属小节'},['全章',...s.sections].map((title,i)=>h('option',{value:i,selected:(card.section||0)===i},title)));
+   where.onchange=()=>{card.section=+where.value;write();if(sec)route()};item.insertBefore(where,item.lastChild)
+  }
   refs.append(item)
  }
- const root=h('div',{class:'library chapters-view'},tree,h('main',{class:'ch-main'},head,s.description?h('p',{class:'ch-description'},s.description):null,h('div',{class:'ch-grid'},list,aside)));
+ const root=h('div',{class:'library chapters-view'},tree,h('main',{class:'ch-main'},head,s.description?h('p',{class:'ch-description'},(s.stage?.includes('待作者写')?'工作表述　':'')+s.description):null,tabs,detail,bib,h('div',{class:'ch-grid'},list,aside)));
  return root
 }
 

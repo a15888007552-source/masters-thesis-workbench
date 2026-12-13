@@ -491,3 +491,15 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 .ch-entry p{white-space:pre-wrap;max-height:220px;overflow:auto}.ch-modal{width:min(580px,90vw)}.ch-modal select,.ch-modal input,.ch-modal textarea{margin-bottom:13px}
 .wb-data details{margin-top:24px}.wb-data summary{cursor:pointer;color:var(--db-clay-ink)}.wb-data textarea{height:90px;overflow:auto;font:12px/1.5 monospace;white-space:pre;overflow-wrap:normal}
 @media(max-width:980px){.ch-grid{display:flex;flex-direction:column;gap:18px}.ch-write,.ch-ref{width:100%;position:static}.ch-write{order:-1}.ch-write textarea{min-height:190px}.ch-main{overflow:visible}}
+
+.ch-tree .branch span{line-height:1.65;white-space:normal}.ch-tree .branch .mw-glyph{flex-shrink:0}
+.chapter-tabs{display:flex;gap:3px 6px;flex-wrap:wrap;margin:0 0 14px;border-bottom:1px solid var(--db-line)}
+.chapter-tabs a{padding:10px 12px;font-size:16px;font-weight:600;color:var(--db-ink-2);text-decoration:none;border-bottom:3px solid transparent}
+.chapter-tabs a[aria-current],.chapter-tabs a:hover{color:var(--db-clay-ink);background:var(--db-clay-soft);border-color:var(--db-clay)}
+.wb .ch-entry select{max-width:100%;font-size:15px;padding:5px 8px;margin:7px 0 0}
+.chapter-more{display:inline-block;vertical-align:top;color:var(--db-ink-2);margin:0 22px 16px 0}
+.chapter-more[open]{display:block}.chapter-more summary{font-size:16px;cursor:pointer;color:var(--db-clay-ink)}
+.chapter-more section{white-space:pre-wrap;line-height:1.9;max-height:350px;overflow:auto;padding:20px 24px;font-size:17px;background:var(--db-bg-2);margin-top:10px}
+.wb .ch-label{margin:5px 0;font-size:16px;color:var(--db-ink-2)}.wb .db-ch-name a{color:inherit;text-decoration:none}.wb .db-ch-name a:hover{color:var(--db-clay-ink);text-decoration:underline}
+.wb .ch-tree .ch-tools{font-size:16px}.wb .ch-entry .ch-toolbar button{flex-shrink:0}
+@media(min-width:981px){.wb .library.chapters-view{grid-template-columns:clamp(310px,21%,390px) minmax(0,1fr)}}
