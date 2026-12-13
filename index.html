@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' data: blob: https://content.staatsbibliothek-berlin.de; worker-src 'self' blob:; connect-src 'self' blob: https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' data: blob: https://content.staatsbibliothek-berlin.de; worker-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>硕士论文工作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6 45 19 32 32 19 19Z' fill='%231654ad'/%3E%3Cpath d='M45 19 58 32 45 45 32 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3Cpath d='M32 32 45 45 32 58 19 45Z' fill='%231654ad' fill-opacity='.4'/%3E%3Cpath d='M19 19 32 32 19 45 6 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3C/svg%3E">
 <script src="theme.js"></script>
-<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="ink.css?v=11">
+<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="ink.css?v=12">
 </head>
 <body class="wb">
 <div class="wb-svg-defs">
@@ -44,7 +44,7 @@
     <a href="#/help" data-nav="help">使用说明</a>
   </nav>
   <div class="wb-head-r">
-    <button class="wb-tag" id="mount">连接私有书库</button><input id="localfile" type="file" accept=".json" hidden>
+    <button class="wb-tag" id="mount">浏览文献</button><input id="localfile" type="file" accept=".json,.wbr" hidden>
     <form class="wb-quick" id="wb-quick" role="search" autocomplete="off">
       <svg class="wb-i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
       <input name="q" type="search" placeholder="快速检索…" aria-label="快速检索"><kbd>⌘K</kbd>
@@ -73,7 +73,7 @@
       <div class="db-meta">
         <span class="db-stage" data-field="stage">学位论文</span>
         <p class="db-updated">更新于 <time data-field="updated">—</time></p>
-        <button type="button" class="import-data" id="open"><svg class="db-ic" aria-hidden="true"><use href="#db-i-import"/></svg>连接私有书库</button>
+        <button type="button" class="import-data" id="open"><svg class="db-ic" aria-hidden="true"><use href="#db-i-import"/></svg>浏览文献</button>
       </div>
       <nav class="db-index" aria-label="页内索引">
         <a href="#argument" data-jump="argument"><svg class="db-ic" aria-hidden="true"><use href="#db-i-thread"/></svg>论证脉络</a>
@@ -108,7 +108,7 @@
         <h2 id="db-h-ch"><svg class="db-ic" aria-hidden="true"><use href="#db-i-chapters"/></svg>分章进度</h2>
         <p class="db-hint">只算学位论文本身，另写的单篇论文不计。</p>
         <ol class="db-chapters" data-list="chapters"></ol>
-        <p class="db-empty">连接私有书库后显示各章记录。</p>
+        <p class="db-empty">尚无分章记录。</p>
       </section>
       <section class="db-sec" id="paper"><h2><svg class="db-ic"><use href="#db-i-thread"/></svg>单篇论文</h2><p id="article"></p></section>
       <section class="db-sec db-jot" id="jot-sec" aria-labelledby="db-h-jot">
@@ -137,4 +137,4 @@
 <div class="wb-view" id="v-other" hidden></div>
 </main>
 <footer class="wb-foot"><span>硕士论文工作台　／　文献引用以原件为准</span><a href="#/help">资料与隐私</a><button id="backup">导出新增笔记</button></footer>
-<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=11"></script><script src="pdf-selection.js"></script><script src="app.js?v=11"></script></body></html>
+<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=12"></script><script src="pdf-selection.js"></script><script src="app.js?v=12"></script></body></html>

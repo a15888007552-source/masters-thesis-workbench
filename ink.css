@@ -325,27 +325,6 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
   user-select: none;
 }
 
-.wb dialog.cloud{margin:auto;box-sizing:border-box;width:min(425px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:var(--db-raise);color:var(--db-ink);border:1px solid var(--db-line-2);border-radius:13px;box-shadow:0 20px 80px #0c234748;padding:23px 25px;font-size:14px;line-height:1.65}
-.wb dialog.cloud::backdrop{background:#09193266;backdrop-filter:blur(3px)}
-.wb dialog.cloud h2{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;letter-spacing:.02em}
-.wb dialog.cloud h2 svg{width:23px;height:23px;color:var(--db-clay)}
-.wb dialog.cloud p{margin:7px 0;text-wrap:pretty}
-.wb dialog.cloud section{background:var(--db-clay-soft);border-radius:6px;margin:12px 0;padding:10px 14px;font-size:13px}
-.wb dialog.cloud section a{color:var(--db-clay-ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.wb dialog.cloud section p{margin-block:6px 0}
-.wb dialog.cloud .choice{display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:13px}
-.wb dialog.cloud input[type=checkbox]{width:16px;height:16px;accent-color:var(--db-clay);margin:0}
-.wb dialog.cloud input[type=password]{display:block;width:100%;border-radius:6px;margin-block:10px 0;background:var(--db-raise);color:inherit;border:1px solid var(--db-line-2);padding:10px 12px;font-size:15px}
-.wb dialog.cloud [hidden]{display:none!important}
-.wb dialog.cloud .cloud-btns,.wb dialog.cloud .cloud-tools{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
-.wb dialog.cloud .cloud-btns{padding-top:13px;border-top:1px solid var(--db-line-2);margin-top:14px}
-.wb dialog.cloud .cloud-tools{justify-content:flex-start}
-.wb dialog.cloud button{font-size:14px;min-height:36px;padding-inline:12px;cursor:pointer}
-.wb dialog.cloud button:disabled{opacity:.6;cursor:wait}
-.wb dialog.cloud #cloud-go{background:var(--db-clay);color:white;border-radius:6px}
-.wb dialog.cloud #cloud-state,.wb dialog.cloud .cloud-status{color:var(--db-clay-ink);font-size:13px}
-@media(prefers-reduced-motion:no-preference){dialog.cloud[open]{animation:cloud-in .18s ease-out both}@keyframes cloud-in{from{opacity:.45;transform:translateY(5px) scale(.985)}}}
-
 .wb .loading::before,.wb .busy .cloud-status::before,.wb.syncing :is(.edit-controls small,.jot-status)::before{content:'';display:inline-block;vertical-align:-2px;margin-right:8px;width:13px;height:13px;box-sizing:border-box;border:2px solid var(--db-clay-soft);border-top-color:var(--db-clay);border-right-color:var(--db-clay);border-radius:50%}
 .wb .wb-nav a:nth-child(3){--arrival:.09s}.wb .wb-nav a:nth-child(4){--arrival:.18s}.wb .wb-nav a:nth-child(5){--arrival:.27s}
 .wb dialog.cloud section strong{white-space:nowrap}
