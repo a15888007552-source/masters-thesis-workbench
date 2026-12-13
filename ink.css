@@ -529,3 +529,13 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 .files-group>summary{cursor:pointer;font-size:14px;font-weight:600;line-height:2.2;color:var(--db-clay-ink);padding:0 10px}
 .files-group>summary:hover{background:var(--db-clay-soft);border-radius:6px}
 .files-group[open]>summary{margin-bottom:4px}
+.family-card{border-bottom:1px solid var(--db-line)}.family-card .record{border-bottom:none}
+.wb .family-list{margin:-3px 14px 11px 89px;max-width:1050px}
+.wb .family-list summary{cursor:pointer;line-height:1.6;font-size:13px;color:var(--db-clay-ink);padding:4px 0;width:fit-content}
+.wb .family-list summary:hover{text-decoration:underline}
+.wb .source-parts{margin:6px 0 4px;border-left:2px solid var(--db-line-2);padding:0 0 0 16px}
+.wb .source-parts a{display:flex;align-items:center;justify-content:space-between;gap:12px;line-height:1.65;font-size:15px;padding:6px 8px;border-radius:4px;color:var(--db-ink);text-decoration:none}
+.wb .source-parts a:hover{background:var(--db-clay-soft);color:var(--db-clay-ink)}
+.wb .source-parts small{white-space:nowrap;color:var(--db-muted);font-size:13px}
+.wb .source-parts details{margin:3px 6px}.wb .source-parts details a{margin-left:12px}
+@media(max-width:650px){.wb .family-list{margin:0 8px 12px 12px}.wb .source-parts{padding-left:6px}.wb .source-parts a{flex-wrap:wrap;gap:4px}}

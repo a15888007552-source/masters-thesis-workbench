@@ -137,10 +137,10 @@ function desk(){
   const c=chapterList()[i];if(c)el.replaceChildren(link(c.title,'#/chapters?id='+encodeURIComponent(c.id)))
  });dash.classList.toggle('public-mode',!personal);
  $('#publicList')?.remove();$('.db-updated').hidden=!p.updated;$('#article').textContent=p.paper||'单篇论文与学位论文分开记录。';
- $('#open').replaceChildren(icon('db-i-books'),pack?'进入书库 · '+docs.filter(d=>d.level!=='工作区').length+' 条':'浏览公开文献');
+ $('#open').replaceChildren(icon('db-i-books'),pack?'进入书库 · '+bookCount21()+' 条':'浏览公开文献');
  $('#open').onclick=()=>location.hash='#/nav';
  $('#mount').textContent='我的笔记';
- $('#scope').textContent=pack?(pack.online?'在线书库 · ':'我的书库 · ')+docs.filter(d=>d.level!=='工作区').length+' 条':'公开书库';
+ $('#scope').textContent=pack?(pack.online?'在线书库 · ':'我的书库 · ')+bookCount21()+' 条':'公开书库';
  $('#db-h-ch').lastChild.textContent=personal?'分章进度':'原典阅读';
  $('#chapters .db-hint').textContent=personal?'只计学位论文。未确认的章节保留原状态。':'点封面或题名，直接翻阅原件。';
  $('#chapters .db-empty').hidden=!personal;
@@ -159,6 +159,93 @@ function desk(){
  $('#publicList')?.remove();
  if(!personal)$('#chapters').append(h('div',{id:'publicList'},docs.filter(d=>d.level==='一手').map(d=>tile(d))));
 }
+let bookRows=[],families=new Map();
+const formal21=d=>d.level==='一手'||d.level==='二手';
+const rootOf21=d=>families.get(d.id)?.row||d;
+const bookCount21=()=>bookRows.filter(formal21).length;
+const lookup21=id=>id==='z-674x5mwj'?'entwurf':id;
+const written21=d=>d.versions.some((_,i)=>read(code(d.id,i),[]).length>0);
+const hiddenVersion21=(d,i)=>pack?.index?.shelf?.hiddenVersions?.[d.id]?.includes(i)&&!read(code(d.id,i),[]).length;
+function arrange21(){
+ bookRows=[];families=new Map();
+ const layout=pack?.index?.shelf;
+ if(!layout){bookRows=docs;return}
+ const by=new Map(docs.map(d=>[d.id,d])),origins=new Map();
+ for(const arr of layout.duplicates)for(const id of arr.slice(1))origins.set(id,arr[0]);
+ const refs=new Set(Object.keys(pack.index.project||{}).filter(k=>k.includes(':chapter:')).flatMap(k=>read(k,{cards:[]}).cards.map(c=>c.doc)));
+ const rank=new Map(docs.map((d,i)=>[d.id,i]));
+ for(const def of layout.groups){
+  const items=def.m.map(x=>by.get(lookup21(x))).filter(Boolean),main=items[0];
+  if(!main)continue;
+  const row={...main};
+  for(const k of ['title','kind','year','author','level'])if(def[k])row[k]=def[k];
+  if(def.kind==='书中章节'||def.kind==='期刊'||def.kind==='辞书词条'){main.title=row.title;main.kind=row.kind}
+  if(def.author&&row.author==='署名待核')main.author=row.author;
+  if(row.level==='二手'&&main.level==='工作区')row.region='国外';
+  if(!row.region)row.region='待核';
+  if(def.kind==='辞书词条'&&row.author==='Multiple')row.author='';
+  const group={row,items,main,def,rank:Math.min(...items.map(x=>rank.get(x.id))),duplicates:[],list:[],images:[],restricted:[]};
+  for(const d of items){
+   families.set(d.id,group);
+   if(d===main)continue;
+   if(layout.withheld?.includes(d.id)&&!written21(d))group.restricted.push(d);
+   else if(origins.has(d.id)&&!written21(d)&&!refs.has(d.id))group.duplicates.push(d);
+   else if(d.kind==='图证')group.images.push(d);
+   else group.list.push(d)
+  }
+  group.images.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN',{numeric:true}));
+  bookRows.push(row)
+ }
+ for(const d of docs)if(!families.has(d.id))bookRows.push(d);
+ bookRows.sort((a,b)=>(families.get(a.id)?.rank??rank.get(a.id))-(families.get(b.id)?.rank??rank.get(b.id)));
+}
+function parts21(row){return families.get(row.id)?.items||[row]}
+function familyName21(group,d){
+ const id=d.id==='entwurf'?'z-674x5mwj':d.id;
+ return group.def.sections?.[id]||pack.index.shelf.names?.[id]||d.title
+}
+function groupedTile21(row,filter,query){
+ const g=families.get(row.id),mine=filter==='我的笔记';
+ if(!g)return tile(row,mine?myNotesLink(row):{});
+ const children=g.items.slice(1);
+ const detail=h('div',{class:'source-parts'});
+ let member=(d,tag='')=>{
+  const p=mine&&written21(d)?myNotesLink(d):resumeLink(d);
+  const name=familyName21(g,d);
+  const v=d.versions[0];
+  let info=tag||[v?.translated?'中译 '+v.translated+' 页':'',v?.count>1?v.count+' 页':'',written21(d)?'有笔记':''].filter(Boolean).join(' · ');
+  return link21(d,name,info,p)
+ };
+ function link21(d,name,info,p){return h('a',{href:slug(d.id,p),'data-subdoc':d.id},h('span',{},name),h('small',{},info||'阅读 ›'))}
+ const main=g.main,hasMainNote=written21(main);
+ const active=mine?g.items.find(written21):filter==='有中译'?g.items.find(d=>d.versions.some(v=>v.translated)):filter==='有批注'?g.items.find(d=>written21(d)||d.versions.some(v=>v.notes)):null;
+ const card=active&&active!==main?tile(active,mine?myNotesLink(active):{}):tile({...row,members21:g.items},mine&&hasMainNote?myNotesLink(main):{});
+ if(!children.length&&!g.def.sections?.[main.id])return card;
+ const match=d=>query&&norm(d.title+' '+publine(d)+' '+familyName21(g,d)).includes(norm(query));
+ const show=mine&&children.some(written21)||!!query&&children.some(match);
+ const sub=h('details',{class:'family-list',open:!!show},h('summary',{},[
+   g.list.length?(row.level==='工作区'?g.list.length+' 份关联文件':g.list.length+' 份选文、版本或笔记'):'',
+   g.images.length?g.images.length+' 张图证':'',
+   g.duplicates.length?'同文备份已合并':'',
+   g.restricted.length?'含存档题名':''
+ ].filter(Boolean).join('　')||'查看版本'));
+ const nested=(label,items,tag)=>{
+  if(!items.length)return;
+  const toggle=h('details',{open:items.some(match)||mine&&items.some(written21)},h('summary',{},label+' · '+items.length));
+  toggle.append(...items.map(d=>member(d,tag)));detail.append(toggle)
+ };
+ detail.append(member(main,'主条目'));
+ if(g.list.length>12){
+  const drafts=g.list.filter(d=>pack.index.shelf.names?.[d.id]);
+  const others=g.list.filter(d=>!drafts.includes(d));
+  nested('修订稿',drafts,'');nested('相关记录',others,'')
+ }else detail.append(...g.list.map(d=>member(d)));
+ nested('原页与截图',g.images,'查看图证');nested('同文备份',g.duplicates,'相同正文');nested('仅存档题名',g.restricted,'原图未附');
+ sub.append(detail);
+ return h('div',{class:'family-card'},card,sub)
+}
+
+
 function setLibrary(){
  let local=pack?.index.docs||[];
  if(pack?.index.pending){
@@ -174,6 +261,7 @@ function setLibrary(){
  if(leaf&&day&&!leaf.versions.some(v=>v.scan==='plates')){leaf.versions.push(day.versions[0]);leaf.publicCover=day.publicCover}
  docs=[...local,...window.CATALOG.filter(d=>!d.locked&&(!leaf||d!==day)&&!local.some(l=>l.id===d.id))];
  for(const d of docs){if(!d.level)d.level='工作区';if(!d.region)d.region='待核';if(!d.kind)d.kind='待核'}
+ arrange21();
  desk()
 }
 function backup(){
@@ -579,7 +667,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=20',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=21',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -698,6 +786,7 @@ async function prompt18(){
    }
    access=access||await key18(root);const remote=remote18(access);
    const idx=await remote.load(lock.catalog);
+   if(lock.shelf)idx.shelf=JSON.parse(decode18(await unpack(await open18(access,bytes18(lock.shelf),'shelf'))));
    try{
     if(viaSession!=='stored')await sessionDB('put',device19,access);
     try{sessionStorage.removeItem(session18)}catch{}
@@ -790,7 +879,7 @@ async function loadView(view,raw=null){
 
 
 function viewData(){
- const info=h('p',{id:'data-state'},pack?(pack.online?'在线书库 · ':'我的书库 · ')+docs.filter(d=>d.level!=='工作区').length+' 条　'+(pack.online?'在线阅读':pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
+ const info=h('p',{id:'data-state'},pack?(pack.online?'在线书库 · ':'我的书库 · ')+bookCount21()+' 条　'+(pack.online?'在线阅读':pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
  return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,read('thesis:v1:project',null)?h('p',{},read('thesis:v1:project',null).progress.title):null,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack&&!pack.online?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,pack?.online?null:copyDesk())
 }
 const outlineKey='thesis:v1:outline';
@@ -871,7 +960,7 @@ function viewChapters(r){
  const found=h('div',{class:'ch-found',hidden:true});
  function pick(){
   const q=norm(search.value.trim());found.hidden=false;found.replaceChildren();
-  const list=docs.filter(d=>d.level!=='工作区'||q).filter(d=>!q||norm(d.title+' '+publine(d)).includes(q)).sort((a,b)=>Number(a.level==='工作区')-Number(b.level==='工作区')).slice(0,32);
+  const list=(q?docs:bookRows.filter(formal21)).filter(d=>formal21(d)||q).filter(d=>!q||norm(d.title+' '+publine(d)).includes(q)).sort((a,b)=>Number(a.level==='工作区')-Number(b.level==='工作区')).slice(0,32);
   for(const d of list)found.append(h('button',{type:'button',onclick:()=>{const p=resumeLink(d),v=(p.v||1)-1;const card=makeCard(d,v,p.p||d.versions[v].default||d.versions[v].start||1);card.section=sec;if(sec)card.key+='/'+sec;if(addCard(id,card))route()}},h('b',{},d.title),h('small',{},publine(d))));
   if(!list.length)found.append(h('p',{},'没有找到相关题名。'));
  }
@@ -983,9 +1072,9 @@ function myNotesLink(d){
 function tile(d,p={},hit=''){
  const resume=!Object.keys(p).length?resumeLink(d):{};
  if(resume.v)p=resume;
- const v=d.versions[+p.v-1||0],many=d.versions.length;
+ const v=d.versions[+p.v-1||0],many=d.versions.filter((_,i)=>!hiddenVersion21(d,i)).length;
  let locked=d.locked;
- const n=d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length,0);
+ const n=(d.members21||[d]).reduce((m,x)=>m+x.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(x.id,i),[]).length,0),0);
  let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
  h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.arriving?(v.text?'文字版 · 原页传输中':'原页传输中'):v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
@@ -1000,12 +1089,12 @@ function viewNav(r){
  const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
  const kinds=['著作','论文','学位论文','总谱','缩谱','手稿','台本','书信','日记','笔记','待核'];
  const url=values=>'#/nav?'+new URLSearchParams(values);
- const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},pack?(pack.online?'在线书库 · ':'我的书库 · ')+docs.filter(d=>d.level!=='工作区').length:'公开书库'));
+ const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},pack?(pack.online?'在线书库 · ':'我的书库 · ')+bookCount21():'公开书库'));
  const row=(name,count,values,depth,on)=>h('a',{class:'branch t'+depth,href:url(values),'aria-current':on?'true':null},h('span',{},name),h('small',{},count));
- const primary=docs.filter(d=>d.level!=='工作区');
+ const primary=bookRows.filter(formal21);
  tree.append(row('全部文献',primary.length,{},0,!level&&!filter));
  for(const L of ['一手','二手']){
-  let group=docs.filter(d=>d.level===L);if(!group.length)continue;
+  let group=primary.filter(d=>d.level===L);if(!group.length)continue;
   tree.append(row(L+'文献',group.length,{level:L},0,level===L&&!region));
   for(let R of ['国内','国外','待核']){
    let list=group.filter(d=>d.region===R);if(!list.length)continue;
@@ -1015,29 +1104,32 @@ function viewNav(r){
     tree.append(row(K,list.filter(d=>d.kind===K).length,{level:L,region:R,kind:K},2,open&&kind===K))
   }
  }
- let work=docs.filter(x=>x.level==='工作区');
+ const leads=bookRows.filter(d=>d.level==='线索');
+ if(leads.length)tree.append(row('书目线索',leads.length,{level:'线索'},0,level==='线索'));
+ const work=bookRows.filter(d=>d.level==='工作区');
  if(work.length){
-  const labels={'图证':'截图与图证','笔记':'笔记与修订记录','写作':'写作稿件','待核':'待整理文件'};
   const group=h('details',{class:'files-group',open:level==='工作区'},h('summary',{},'附件与旧稿'));
-  for(const K of ['写作','笔记','图证','待核']){
-   const n=work.filter(d=>d.kind===K).length;if(n)group.append(row(labels[K],n,{level:'工作区',kind:K},1,level==='工作区'&&kind===K))
+  for(const k of ordered(work.map(x=>x.kind),['论文与写作','研读笔记','图证与样文','旧档'])){
+   const n=work.filter(d=>d.kind===k).length;
+   group.append(row(k,n,{level:'工作区',kind:k},1,level==='工作区'&&kind===k))
   }
   tree.append(group)
  }
  const shelves={'有中译':d=>d.versions.some(v=>v.translated),'有批注':d=>d.versions.some(v=>v.notes||read(code(d.id,d.versions.indexOf(v)),[]).length),'Zotero':d=>d.zotero,'我的笔记':d=>d.versions.some((v,i)=>read(code(d.id,i),[]).length)};
  tree.append(h('h2',{},'常用'));
- for(let [f,test] of Object.entries(shelves)){let n=(f==='我的笔记'?docs:primary).filter(test).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
- const src=filter&&Object.hasOwn(shelves,filter)?(filter==='我的笔记'?docs:primary).filter(shelves[filter]):(level?docs:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
+ const selected=f=>(f==='我的笔记'?bookRows:primary).filter(row=>parts21(row).some(shelves[f]));
+ for(let f of Object.keys(shelves)){let n=selected(f).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
+ const src=filter&&Object.hasOwn(shelves,filter)?selected(filter):(level?bookRows:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
  const box=h('div',{class:'records'}),num=h('small'),q=h('input',{type:'search',placeholder:'在当前分类找题名、作者…','aria-label':'在当前分类查找'});
  const sort=h('select',{'aria-label':'排序'},['常用优先','年份从新到旧','年份从旧到新','按题名'].map(s=>h('option',{},s)));
  function refresh(){
-  let list=src.filter(d=>norm(d.title+' '+publine(d)).includes(norm(q.value)));
+  let list=src.filter(d=>!q.value||[d,...parts21(d)].some(x=>norm(x.title+' '+publine(x)).includes(norm(q.value))));
   if(sort.selectedIndex===3)list.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
   else if(sort.selectedIndex)list.sort((a,b)=>(sort.selectedIndex===1?-1:1)*((parseInt(a.year)||0)-(parseInt(b.year)||0)));
-  num.textContent=list.length+(level==='工作区'?' 项':' 条');box.replaceChildren(...list.map(d=>tile(d,filter==='我的笔记'?myNotesLink(d):{})));
+  num.textContent=list.length+(level==='工作区'?' 项':' 条');box.replaceChildren(...list.map(d=>groupedTile21(d,filter,q.value.trim())));
   if(!list.length)box.append(h('p',{class:'empty'},'这一分类下没有符合条件的文献。'))
  }
- const caption=filter||[level?(level==='工作区'?'附件与旧稿':level+'文献'):'全部文献',region,kind].filter(Boolean).join(' / ');
+ const caption=filter||[level?(level==='工作区'?'附件与旧稿':level==='线索'?'书目线索':level+'文献'):'全部文献',region,kind].filter(Boolean).join(' / ');
  q.oninput=sort.onchange=refresh;refresh();
  return h('div',{class:'library'},tree,h('section',{class:'lib-list'},h('div',{class:'lib-tools'},h('b',{},caption),num,q,sort),box))
 }
@@ -1051,7 +1143,7 @@ function viewAdv(){
    first?h('button',{type:'submit',class:'wb-btn'},'检索'):btn('移除',e=>e.currentTarget.parentElement.remove())))
  };add();
  const make=(t,o=[])=>h('select',{'aria-label':t},h('option',{value:''},t+'不限'),o.map(x=>h('option',{},x)));
- const kind=make('类型',vals(docs.map(x=>x.kind))),source=make('来源',['Zotero','有批注','有中译']),level=make('性质',vals(docs.map(x=>x.level)));
+ const kind=make('类型',vals(bookRows.map(x=>x.kind))),source=make('来源',['Zotero','有批注','有中译']),level=make('性质',vals(bookRows.map(x=>x.level)));
  const year=t=>h('input',{type:'number',min:1000,max:3000,'aria-label':t,placeholder:t}),from=year('起始年'),until=year('截止年');
  form.append(rows,h('div',{class:'qopts'},level,kind,source,from,until));
  form.onsubmit=e=>{e.preventDefault();let terms=[...rows.children].map(row=>[row.children[0].value||'与',row.children[1].value,row.children[2].value.trim()]).filter(t=>t[2]);location.hash='#/search?'+new URLSearchParams({terms:JSON.stringify(terms),kind:kind.value,level:level.value,source:source.value,from:from.value,until:until.value})};
@@ -1069,12 +1161,18 @@ function viewSearch(r){
  let rev=revision,hits=[];
  function draw(){
   hits.sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?-1:1)*((+a.d.year||0)-(+b.d.year||0)):b.rank-a.rank);
-  out.replaceChildren(...hits.map(x=>tile(x.d,x.p,x.hit)))
+  const grouped=new Map();
+  for(const x of hits){const root=rootOf21(x.d);if(!grouped.has(root.id))grouped.set(root.id,[]);grouped.get(root.id).push(x)}
+  out.replaceChildren(...Array.from(grouped.values(),matches=>{
+   const first=matches[0],card=tile(first.d,first.p,first.hit);if(matches.length===1)return card;
+   return h('div',{class:'family-card'},card,h('details',{class:'family-list'},h('summary',{},'同组其他命中 · '+(matches.length-1)),matches.slice(1).map(x=>tile(x.d,x.p,x.hit))))
+  }))
  }
  sort.onchange=draw;
  const match=(s,t)=>t.split('|').some(v=>v&&s.includes(norm(v)));
  (async()=>{
-  let list=docs.filter(d=>(d.level!=='工作区'||P.get('level')==='工作区')&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
+  let list=bookRows.filter(d=>(formal21(d)||!!P.get('level'))&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
+  list=list.flatMap(row=>parts21(row).filter(d=>d.id===row.id||row.level==='工作区'||d.level!=='工作区'||['书中章节','期刊'].includes(row.kind)||d.versions.some(v=>v.count>200)));
   let errors=0;
   if(pack?.online&&cond.some(t=>!['题名','作者'].includes(t[1]))){
    const pending=new Map();for(const d of list)for(const v of d.versions)if(v.content)pending.set(pack.index.texts[v.content],v);
@@ -1095,7 +1193,7 @@ function viewSearch(r){
    }
    if(tags.reduce((a,v,i)=>cond[i][0]==='非'?a&&!v:i&&cond[i][0]==='或'?a||v:a&&v,true))hits.push({d,p,hit,rank})
   }
-  if(rev!==revision)return;status.textContent='找到 '+hits.length+' 条文献'+(errors?'　'+errors+' 个版本未能检索':'');draw()
+  if(rev!==revision)return;status.textContent='找到 '+new Set(hits.map(x=>rootOf21(x.d).id)).size+' 组'+(errors?'　'+errors+' 个版本未能检索':'');draw()
  })().catch(()=>status.textContent='部分记录无法读取，请刷新重试。');
  return root
 }
@@ -1160,7 +1258,8 @@ function reader(root,r,d,iv,v,a,rev){
  const go=(n,more={})=>{if(n<min||n>max)return;location.hash=param(n,more)};
  const titleMeta=h('div',{class:'rd-meta'},publine(d),v.readingCopy?'　·　阅读版':v.waiting?'　·　文字版':'',d.zotero?'　·　Zotero':'');
  const titleEl=h('div',{class:'rd-heading'},h('h1',{title:d.title},d.title),titleMeta);
- const vers=h('div',{class:'wb-vers'},h('span',{class:'wb-vers-main',title:v.title},h('i'),v.title),d.versions.length>1?h('details',{},h('summary',{},(isMs?'切换分册':'其他版本')+' · '+(isMs?d.versions.length:d.versions.length-1)),h('ul',{},d.versions.map((w,j)=>j!==iv?h('li',{},link(w.title,slug(d.id,{v:j+1}))):null))):null);
+ const nVers=d.versions.filter((_,i)=>!hiddenVersion21(d,i)).length;
+ const vers=h('div',{class:'wb-vers'},h('span',{class:'wb-vers-main',title:v.title},h('i'),v.title),nVers>1?h('details',{},h('summary',{},(isMs?'切换分册':'其他版本')+' · '+(isMs?nVers:nVers-1)),h('ul',{},d.versions.map((w,j)=>j!==iv&&!hiddenVersion21(d,j)?h('li',{},link(w.title,slug(d.id,{v:j+1}))):null))):null);
  const cite=()=>{let dialog=h('dialog',{class:'cite'},h('h2',{},'引用与版本'),h('p',{},v.citation||[d.title,publine(d)].join(' · ')),h('p',{},label(pg)+(isPDF?'　/　PDF '+pg:'')),v.catalogNote?h('p',{},v.catalogNote):null,d.ref?link('查看公开来源 ↗',d.ref):null);
   dialog.append(h('div',{},btn('复制引用',async()=>{try{await navigator.clipboard.writeText(dialog.querySelector('p').innerText+'　'+label(pg));message('已复制引用')}catch{message('请选中文字复制')}}),btn('关闭',()=>dialog.close())));document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()};
  const back=link(lastShelf.startsWith('#/chapters')?'‹ 返回章节':'‹ 返回书库',lastShelf||'#/nav','back');

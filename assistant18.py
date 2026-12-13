@@ -60,6 +60,7 @@ def arguments():
     modes.add_argument("--chapter", nargs="?", const="", metavar="CHAPTER",
                        help="列出论文目录，或按 part3、序号或标题查看章节卡片")
     modes.add_argument("--doc", metavar="ID", help="读取指定文献，默认第一版首页")
+    p.add_argument("--all", action="store_true", help="同时显示原有选文、线索和附件记录")
     p.add_argument("--version", type=int, metavar="N", help="版本序号，从 1 开始")
     p.add_argument("--page", type=int, metavar="N", help="实际页码，见书目中的 start 和 count")
     p.add_argument("--pdf", action="store_true", help="另存该版本完整 PDF，不覆盖已有文件")
@@ -142,7 +143,13 @@ def unlock(key):
     lock = json.loads(fetch("lock.json", 64 * 1024))
     master = decrypt(AESGCM(key), decode(lock["assistant"], 60), b"thesis18:assistant")
     cipher = AESGCM(master)
-    return cipher, unpack(cipher, "c", lock["catalog"])
+    catalog = unpack(cipher, "c", lock["catalog"])
+    if "shelf" in lock:
+        s = lock["shelf"]
+        assert len(s) < 100000
+        raw = base64.urlsafe_b64decode(s+"="*(-len(s)%4))
+        catalog["shelf"] = json.loads(gzip.decompress(decrypt(cipher,raw,b"thesis18:shelf")))
+    return cipher, catalog
 
 
 def fold(value):
@@ -253,7 +260,25 @@ def main():
         result = document(cipher, catalog, args)
     else:
         query = fold(args.search or "")
-        docs = [describe(d) for d in catalog["docs"] if query in fold(d["title"])]
+        all_docs = catalog["docs"]
+        by_id = {d["id"]:d for d in all_docs}
+        if args.all or "shelf" not in catalog:
+            docs = [describe(d) for d in all_docs if query in fold(d["title"])]
+        else:
+            docs = []
+            for group in catalog["shelf"]["groups"]:
+                if not query and group["level"] not in ("一手","二手"):
+                    continue
+                items = [by_id[k] for k in group["m"]]
+                title = group.get("title",items[0]["title"])
+                if query and not any(query in fold(x["title"]) for x in items) and query not in fold(title):
+                    continue
+                row = describe(items[0])
+                for k in ("title", "level", "kind", "author", "year"):
+                    if group.get(k): row[k] = group[k]
+                row["related_count"] = len(items)-1
+                row["related"] = [{"id":x["id"],"title":x["title"]} for x in items[1:] if x["level"]!="工作区" or query and query in fold(x["title"])]
+                docs.append(row)
         result = {"count": len(docs), "docs": docs}
     print(json.dumps(result, ensure_ascii=False))
 
