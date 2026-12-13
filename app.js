@@ -1034,8 +1034,8 @@ function bigButton42(d){
 }
 function bigNote42(d){
  const key=bigKey42(d),initial=read(key,{});let text=initial.text||'',editing=false,failed=false;
- const status=h('small',{'data-note-sync':'1'},text?cloudStatus():''),body=h('div',{class:'memo big-body42'}),search=h('input',{type:'search',placeholder:'查找笔记、原句、章节…','aria-label':'查找本篇笔记'}),list=h('div',{class:'collect42'}),count=h('small',{role:'status'}),toggle=btn('编辑',()=>editing?finish():edit()),top=h('div',{class:'top42'},h('b',{},'大笔记'),status,toggle,btn('×',close,{'aria-label':'关闭大笔记'}));
- const drawer=h('dialog',{class:'drawer42','aria-label':'大笔记'},top,h('div',{class:'flow42'},h('h2',{},d.title),body,h('div',{class:'find42'},h('b',{},'本篇笔记'),count,search),list));
+ const status=h('small',{'data-note-sync':'1'},text?cloudStatus():''),body=h('div',{class:'memo big-body42'}),toggle=btn('编辑',()=>editing?finish():edit()),top=h('div',{class:'top42'},h('b',{},'大笔记'),status,toggle,btn('×',close,{'aria-label':'关闭大笔记'}));
+ const drawer=h('dialog',{class:'drawer42','aria-label':'大笔记'},top,h('div',{class:'flow42'},h('h2',{},d.title),body));
  let editor;
  function save42(v){
   text=v;
@@ -1044,13 +1044,13 @@ function bigNote42(d){
  }
  function view(){
   editing=false;toggle.textContent='编辑';
-  const b=h('div',{class:'read42'+(!text?' blank42':''),role:'button',tabindex:0,'aria-label':'编辑大笔记',onclick:()=>{if(getSelection()?.isCollapsed!==false)edit()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}}},...(text?rich19(text):['点击这里，写这篇文献的大笔记…']));
+  const b=h('div',{class:'read42'+(!text?' blank42':''),role:'button',tabindex:0,'aria-label':'编辑大笔记',onclick:()=>{if(getSelection()?.isCollapsed!==false)edit()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}}},...(text?rich19(text):['点击写大笔记']));
   body.replaceChildren(b)
  }
  function edit(){
   if(editing)return;
   editing=true;toggle.textContent='完成';
-  editor=richEditor19(text,save42,'写下你的理解、论点和待核之处…');editor.ed.setAttribute('aria-label','编辑大笔记');
+  editor=richEditor19(text,save42,'');editor.ed.removeAttribute('data-ph');editor.ed.setAttribute('aria-label','编辑大笔记');
   body.replaceChildren(editor.bar,editor.ed);editor.ed.focus();
   const range=document.createRange();range.selectNodeContents(editor.ed);range.collapse(false);getSelection().removeAllRanges();getSelection().addRange(range)
  }
@@ -1059,47 +1059,9 @@ function bigNote42(d){
  drawer.oncancel=e=>{e.preventDefault();if(editing)finish();else close()};
  drawer.onclose=()=>drawer.remove();
  drawer.onclick=e=>{if(e.target===drawer&&e.clientX<drawer.getBoundingClientRect().left)close()};
- drawer.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&editing){e.preventDefault();finish()}};
+ drawer.onkeydown=e=>{if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&editing){e.preventDefault();finish()}};
  document.body.append(drawer);view();drawer.showModal();
- const rows=[];let remaining=d.versions.length,missing=0;
- function add(label,quote,note,href){
-  const el=h('article',{},h('header',{},h('span',{},label),href?h('a',{href,onclick:e=>{if(failed){e.preventDefault();return}close()}},'打开原页 ↗'):null),quote?h('blockquote',{},quote):null,note?h('div',{},...rich19(String(note))):null);
-  rows.push({el,q:norm([label,quote,plain19(note)].join(' '))});list.append(el)
- }
- function filter(){
-  const q=norm(search.value.trim());let n=0;
-  for(const row of rows){row.el.hidden=!row.q.includes(q);if(!row.el.hidden)n++}
-  count.textContent=(q?n+' / ':'')+rows.length+' 条'+(remaining?' · 读取中…':missing?' · '+missing+' 个版本未载入':'');
-  list.dataset.empty=n?'':remaining?'正在汇集笔记…':q?'未找到匹配的笔记。':'这篇文献还没有其他笔记。'
- }
- search.oninput=filter;
- for(const ch of chapterList()){
-  for(const c of chapterData(ch.id).cards.filter(c=>c.doc===d.id)){
-   if(!c.text&&!c.excerpt&&!c.quote)continue;
-   const s=+c.section||0;
-   add([ch.title,s&&ch.sections?.[s-1]].filter(Boolean).join(' · '),c.quote,[c.text,c.excerpt].filter(Boolean).join('\n'),slug(d.id,{v:(+c.v||0)+1,p:c.added34?c.p:cardPage19(c),ch:ch.id,sec:s}))
-  }
- }
- filter();
- (async()=>{
-  for(const [i,v]of d.versions.entries()){
-   if(!drawer.open)return;
-   let a;try{a=await content(v)}catch{missing++}
-   if(!drawer.open)return;
-   const owned=read(code(d.id,i),[]),masked=new Set(owned.map(n=>n.from).filter(Boolean));
-   const sig=n=>n.created?'c'+n.created+'|'+(n.page||'')+'|'+(n.lang||''):'p'+n.page+'|'+(n.lang||'')+'|'+(n.quote||'').slice(0,40)+'|'+(n.body||'').slice(0,40);
-   const raw=[...(a?.notes||[]),...(a?.extra19?[]:extraNotes19(d.id,i))].filter(n=>!masked.has(sig(n))).concat(owned.filter(n=>!n.hidden));
-   const sorted=raw.map((n,j)=>({n,j})).sort((x,y)=>(+x.n.page||1e8)-(+y.n.page||1e8));
-   for(const {n,j} of sorted){
-    const page=n.page?(d.id==='1918'&&!i&&n.page>7?'印页 '+(n.page-7)+' · 扫描 '+n.page:'第 '+n.page+' 页'):'页码待核';
-    const where=d.id==='a298'?'第 '+(i+1)+' 册':d.versions.length>1?v.title:null;
-    add([where,page,n.source||'笔记'].filter(Boolean).join(' · '),[n.quote,n.pairQuote].filter(Boolean).join('\n'),n.body||(!n.quote?'框选批注':''),n.page?slug(d.id,{v:i+1,p:n.page,n:j+1}):null)
-   }
-   remaining--;filter()
-  }
- })().catch(()=>{count.textContent=rows.length+' 条 · 部分未载入'})
 }
-
 function chapterList(){
  const custom=read(outlineKey,null);
  const parts=read('thesis:v1:project',null)?.parts;
