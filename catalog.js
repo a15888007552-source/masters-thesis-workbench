@@ -381,6 +381,615 @@ window.CATALOG=[
   "region": "国外",
   "locked": true,
   "versions": []
+ },
+ {
+  "id": "tagebuch",
+  "title": "布索尼日记 · Aufzeichnungen (Tagebuch)",
+  "author": "Ferruccio Busoni",
+  "level": "一手",
+  "region": "国外",
+  "kind": "日记",
+  "public": true,
+  "year": "1909–1914",
+  "journal": "Staatsbibliothek zu Berlin",
+  "publicCover": "plates/tagebuch/073.webp",
+  "ref": "https://digital.staatsbibliothek-berlin.de/werkansicht?PPN=PPN776439286",
+  "versions": [
+   {
+    "title": "日记手稿 · 40 叶",
+    "scan": "plates",
+    "folder": "tagebuch",
+    "start": 1,
+    "count": 83,
+    "default": 73,
+    "cached": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81,
+     82,
+     83
+    ],
+    "remoteBase": "https://content.staatsbibliothek-berlin.de/dc/PPN776439286-",
+    "citation": "Ferruccio Busoni, Aufzeichnungen (Tagebuch) 1909-1914. Staatsbibliothek zu Berlin – Preußischer Kulturbesitz, N.Mus.Nachl. 4,98. PPN 776439286. Public Domain Mark 1.0.",
+    "inline": {
+     "pages": [
+      {
+       "page": 1,
+       "label": "1r"
+      },
+      {
+       "page": 2,
+       "label": "1v"
+      },
+      {
+       "page": 3,
+       "label": "2r"
+      },
+      {
+       "page": 4,
+       "label": "2v"
+      },
+      {
+       "page": 5,
+       "label": "3r"
+      },
+      {
+       "page": 6,
+       "label": "3v"
+      },
+      {
+       "page": 7,
+       "label": "4r"
+      },
+      {
+       "page": 8,
+       "label": "4v"
+      },
+      {
+       "page": 9,
+       "label": "5r"
+      },
+      {
+       "page": 10,
+       "label": "5v"
+      },
+      {
+       "page": 11,
+       "label": "6r"
+      },
+      {
+       "page": 12,
+       "label": "6v"
+      },
+      {
+       "page": 13,
+       "label": "7r"
+      },
+      {
+       "page": 14,
+       "label": "7v"
+      },
+      {
+       "page": 15,
+       "label": "8r"
+      },
+      {
+       "page": 16,
+       "label": "8v"
+      },
+      {
+       "page": 17,
+       "label": "9r"
+      },
+      {
+       "page": 18,
+       "label": "9v"
+      },
+      {
+       "page": 19,
+       "label": "10r"
+      },
+      {
+       "page": 20,
+       "label": "10v"
+      },
+      {
+       "page": 21,
+       "label": "11r"
+      },
+      {
+       "page": 22,
+       "label": "11v"
+      },
+      {
+       "page": 23,
+       "label": "12r"
+      },
+      {
+       "page": 24,
+       "label": "12v"
+      },
+      {
+       "page": 25,
+       "label": "13r"
+      },
+      {
+       "page": 26,
+       "label": "13v"
+      },
+      {
+       "page": 27,
+       "label": "14r"
+      },
+      {
+       "page": 28,
+       "label": "14v"
+      },
+      {
+       "page": 29,
+       "label": "15r"
+      },
+      {
+       "page": 30,
+       "label": "15v"
+      },
+      {
+       "page": 31,
+       "label": "16r"
+      },
+      {
+       "page": 32,
+       "label": "16v"
+      },
+      {
+       "page": 33,
+       "label": "17r"
+      },
+      {
+       "page": 34,
+       "label": "17v"
+      },
+      {
+       "page": 35,
+       "label": "18r"
+      },
+      {
+       "page": 36,
+       "label": "18v"
+      },
+      {
+       "page": 37,
+       "label": "19r"
+      },
+      {
+       "page": 38,
+       "label": "19v"
+      },
+      {
+       "page": 39,
+       "label": "20r"
+      },
+      {
+       "page": 40,
+       "label": "20v"
+      },
+      {
+       "page": 41,
+       "label": "21r"
+      },
+      {
+       "page": 42,
+       "label": "21v"
+      },
+      {
+       "page": 43,
+       "label": "22r"
+      },
+      {
+       "page": 44,
+       "label": "22v"
+      },
+      {
+       "page": 45,
+       "label": "23r"
+      },
+      {
+       "page": 46,
+       "label": "23v"
+      },
+      {
+       "page": 47,
+       "label": "24r"
+      },
+      {
+       "page": 48,
+       "label": "24v"
+      },
+      {
+       "page": 49,
+       "label": "25r"
+      },
+      {
+       "page": 50,
+       "label": "25v"
+      },
+      {
+       "page": 51,
+       "label": "26r"
+      },
+      {
+       "page": 52,
+       "label": "26v"
+      },
+      {
+       "page": 53,
+       "label": "27r"
+      },
+      {
+       "page": 54,
+       "label": "27v"
+      },
+      {
+       "page": 55,
+       "label": "28r"
+      },
+      {
+       "page": 56,
+       "label": "28v"
+      },
+      {
+       "page": 57,
+       "label": "29r"
+      },
+      {
+       "page": 58,
+       "label": "29v"
+      },
+      {
+       "page": 59,
+       "label": "30r"
+      },
+      {
+       "page": 60,
+       "label": "30v"
+      },
+      {
+       "page": 61,
+       "label": "31r"
+      },
+      {
+       "page": 62,
+       "label": "31v"
+      },
+      {
+       "page": 63,
+       "label": "32r"
+      },
+      {
+       "page": 64,
+       "label": "32v"
+      },
+      {
+       "page": 65,
+       "label": "33r"
+      },
+      {
+       "page": 66,
+       "label": "33v"
+      },
+      {
+       "page": 67,
+       "label": "34r"
+      },
+      {
+       "page": 68,
+       "label": "34v"
+      },
+      {
+       "page": 69,
+       "label": "35r"
+      },
+      {
+       "page": 70,
+       "label": "35v"
+      },
+      {
+       "page": 71,
+       "label": "36r"
+      },
+      {
+       "page": 72,
+       "label": "36v"
+      },
+      {
+       "page": 73,
+       "label": "37r"
+      },
+      {
+       "page": 74,
+       "label": "37v"
+      },
+      {
+       "page": 75,
+       "label": "38r"
+      },
+      {
+       "page": 76,
+       "label": "38v"
+      },
+      {
+       "page": 77,
+       "label": "39r"
+      },
+      {
+       "page": 78,
+       "label": "39v"
+      },
+      {
+       "page": 79,
+       "label": "40r"
+      },
+      {
+       "page": 80,
+       "label": "40v"
+      },
+      {
+       "page": 81,
+       "label": "扫描 81"
+      },
+      {
+       "page": 82,
+       "label": "扫描 82"
+      },
+      {
+       "page": 83,
+       "label": "扫描 83"
+      }
+     ],
+     "notes": [],
+     "toc": [
+      {
+       "page": 1,
+       "title": "第 1 叶正面"
+      },
+      {
+       "page": 3,
+       "title": "第 2 叶正面"
+      },
+      {
+       "page": 5,
+       "title": "第 3 叶正面"
+      },
+      {
+       "page": 7,
+       "title": "第 4 叶正面"
+      },
+      {
+       "page": 9,
+       "title": "第 5 叶正面"
+      },
+      {
+       "page": 11,
+       "title": "第 6 叶正面"
+      },
+      {
+       "page": 13,
+       "title": "第 7 叶正面"
+      },
+      {
+       "page": 15,
+       "title": "第 8 叶正面"
+      },
+      {
+       "page": 17,
+       "title": "第 9 叶正面"
+      },
+      {
+       "page": 19,
+       "title": "第 10 叶正面"
+      },
+      {
+       "page": 21,
+       "title": "第 11 叶正面"
+      },
+      {
+       "page": 23,
+       "title": "第 12 叶正面"
+      },
+      {
+       "page": 25,
+       "title": "第 13 叶正面"
+      },
+      {
+       "page": 27,
+       "title": "第 14 叶正面"
+      },
+      {
+       "page": 29,
+       "title": "第 15 叶正面"
+      },
+      {
+       "page": 31,
+       "title": "第 16 叶正面"
+      },
+      {
+       "page": 33,
+       "title": "第 17 叶正面"
+      },
+      {
+       "page": 35,
+       "title": "第 18 叶正面"
+      },
+      {
+       "page": 37,
+       "title": "第 19 叶正面"
+      },
+      {
+       "page": 39,
+       "title": "第 20 叶正面"
+      },
+      {
+       "page": 41,
+       "title": "第 21 叶正面"
+      },
+      {
+       "page": 43,
+       "title": "第 22 叶正面"
+      },
+      {
+       "page": 45,
+       "title": "第 23 叶正面"
+      },
+      {
+       "page": 47,
+       "title": "第 24 叶正面"
+      },
+      {
+       "page": 49,
+       "title": "第 25 叶正面"
+      },
+      {
+       "page": 51,
+       "title": "第 26 叶正面"
+      },
+      {
+       "page": 53,
+       "title": "第 27 叶正面"
+      },
+      {
+       "page": 55,
+       "title": "第 28 叶正面"
+      },
+      {
+       "page": 57,
+       "title": "第 29 叶正面"
+      },
+      {
+       "page": 59,
+       "title": "第 30 叶正面"
+      },
+      {
+       "page": 61,
+       "title": "第 31 叶正面"
+      },
+      {
+       "page": 63,
+       "title": "第 32 叶正面"
+      },
+      {
+       "page": 65,
+       "title": "第 33 叶正面"
+      },
+      {
+       "page": 67,
+       "title": "第 34 叶正面"
+      },
+      {
+       "page": 69,
+       "title": "第 35 叶正面"
+      },
+      {
+       "page": 71,
+       "title": "第 36 叶正面"
+      },
+      {
+       "page": 73,
+       "title": "第 37 叶正面"
+      },
+      {
+       "page": 75,
+       "title": "第 38 叶正面"
+      },
+      {
+       "page": 77,
+       "title": "第 39 叶正面"
+      },
+      {
+       "page": 79,
+       "title": "第 40 叶正面"
+      }
+     ]
+    }
+   }
+  ]
  }
 ];
 window.EDITION={

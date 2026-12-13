@@ -9,7 +9,7 @@
 <title>硕士论文工作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6 45 19 32 32 19 19Z' fill='%231654ad'/%3E%3Cpath d='M45 19 58 32 45 45 32 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3Cpath d='M32 32 45 45 32 58 19 45Z' fill='%231654ad' fill-opacity='.4'/%3E%3Cpath d='M19 19 32 32 19 45 6 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3C/svg%3E">
 <script src="theme.js"></script>
-<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="ink.css?v=13">
+<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="ink.css?v=14">
 </head>
 <body class="wb">
 <div class="wb-svg-defs">
@@ -41,10 +41,10 @@
     <a href="#/" data-nav="home">论文进度</a>
     <a href="#/advanced" data-nav="adv">文献检索</a>
     <a href="#/nav" data-nav="nav">文献书库</a>
-    <a href="#/help" data-nav="help">使用说明</a>
+    <a href="#/chapters" data-nav="chapters">论文章节</a>
   </nav>
   <div class="wb-head-r">
-    <button class="wb-tag" id="mount">浏览文献</button><input id="localfile" type="file" accept=".json,.wbr" hidden>
+    <button class="wb-tag" id="mount">浏览文献</button><input id="localfile" type="file" multiple accept=".json,.wbr" hidden>
     <form class="wb-quick" id="wb-quick" role="search" autocomplete="off">
       <svg class="wb-i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
       <input name="q" type="search" placeholder="快速检索…" aria-label="快速检索"><kbd>⌘K</kbd>
@@ -129,12 +129,12 @@
     <p class="db-links">
       <a href="#/advanced"><svg class="db-ic" aria-hidden="true"><use href="#db-i-books"/></svg>文献检索</a>
       <a href="#/nav"><svg class="db-ic" aria-hidden="true"><use href="#db-i-chapters"/></svg>文献书库</a>
-      <a href="#/help"><svg class="db-ic" aria-hidden="true"><use href="#db-i-help"/></svg>使用说明</a>
+      <a href="#/chapters"><svg class="db-ic" aria-hidden="true"><use href="#db-i-books"/></svg>论文章节</a>
     </p>
   </footer>
 </section>
 </div>
 <div class="wb-view" id="v-other" hidden></div>
 </main>
-<footer class="wb-foot"><span>硕士论文工作台　／　文献引用以原件为准</span><a href="#/help">资料与隐私</a><button id="backup">导出新增笔记</button></footer>
-<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=13"></script><script src="pdf-selection.js"></script><script src="app.js?v=13"></script></body></html>
+<footer class="wb-foot"><span>硕士论文工作台　／　文献引用以原件为准</span><a href="#/data">资料管理</a><button id="backup">导出新增笔记</button></footer>
+<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=14"></script><script src="pdf-selection.js"></script><script src="app.js?v=14"></script></body></html>
