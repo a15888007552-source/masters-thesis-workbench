@@ -324,3 +324,125 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
   -webkit-user-select: none;
   user-select: none;
 }
+
+.wb dialog.cloud{margin:auto;box-sizing:border-box;width:min(425px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:var(--db-raise);color:var(--db-ink);border:1px solid var(--db-line-2);border-radius:13px;box-shadow:0 20px 80px #0c234748;padding:23px 25px;font-size:14px;line-height:1.65}
+.wb dialog.cloud::backdrop{background:#09193266;backdrop-filter:blur(3px)}
+.wb dialog.cloud h2{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;letter-spacing:.02em}
+.wb dialog.cloud h2 svg{width:23px;height:23px;color:var(--db-clay)}
+.wb dialog.cloud p{margin:7px 0;text-wrap:pretty}
+.wb dialog.cloud section{background:var(--db-clay-soft);border-radius:6px;margin:12px 0;padding:10px 14px;font-size:13px}
+.wb dialog.cloud section a{color:var(--db-clay-ink);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.wb dialog.cloud section p{margin-block:6px 0}
+.wb dialog.cloud .choice{display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:13px}
+.wb dialog.cloud input[type=checkbox]{width:16px;height:16px;accent-color:var(--db-clay);margin:0}
+.wb dialog.cloud input[type=password]{display:block;width:100%;border-radius:6px;margin-block:10px 0;background:var(--db-raise);color:inherit;border:1px solid var(--db-line-2);padding:10px 12px;font-size:15px}
+.wb dialog.cloud [hidden]{display:none!important}
+.wb dialog.cloud .cloud-btns,.wb dialog.cloud .cloud-tools{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.wb dialog.cloud .cloud-btns{padding-top:13px;border-top:1px solid var(--db-line-2);margin-top:14px}
+.wb dialog.cloud .cloud-tools{justify-content:flex-start}
+.wb dialog.cloud button{font-size:14px;min-height:36px;padding-inline:12px;cursor:pointer}
+.wb dialog.cloud button:disabled{opacity:.6;cursor:wait}
+.wb dialog.cloud #cloud-go{background:var(--db-clay);color:white;border-radius:6px}
+.wb dialog.cloud #cloud-state,.wb dialog.cloud .cloud-status{color:var(--db-clay-ink);font-size:13px}
+@media(prefers-reduced-motion:no-preference){dialog.cloud[open]{animation:cloud-in .18s ease-out both}@keyframes cloud-in{from{opacity:.45;transform:translateY(5px) scale(.985)}}}
+
+.wb .loading::before,.wb .busy .cloud-status::before,.wb.syncing :is(.edit-controls small,.jot-status)::before{content:'';display:inline-block;vertical-align:-2px;margin-right:8px;width:13px;height:13px;box-sizing:border-box;border:2px solid var(--db-clay-soft);border-top-color:var(--db-clay);border-right-color:var(--db-clay);border-radius:50%}
+.wb .wb-nav a:nth-child(3){--arrival:.09s}.wb .wb-nav a:nth-child(4){--arrival:.18s}.wb .wb-nav a:nth-child(5){--arrival:.27s}
+.wb dialog.cloud section strong{white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+.wb .loading::before,.wb .busy .cloud-status::before,.wb.syncing :is(.edit-controls small,.jot-status)::before{animation:turning .72s linear infinite}
+.wb .wb-brand svg{animation:assemble .72s cubic-bezier(.2,.6,.27,1.14) both}
+.wb .wb-nav a .mw-glyph path:first-child{animation:mw-trace .5s var(--arrival,0s) ease-out backwards}
+.wb .db-index [data-jump="next"]:hover .db-ic{transform:translateX(4px)}
+.wb .db-index [data-jump="argument"]:hover .db-ic{transform:rotate(-16deg)}
+.wb .db-index [data-jump="chapters"]:hover .db-ic{transform:perspective(70px) rotateY(-26deg)}
+.wb .import-data:hover .db-ic{animation:dip .6s ease-out}
+.wb :is(.rd-heading,.db-sec)>h2 .db-ic{transition:transform .24s}
+.wb .db-sec>h2:hover .db-ic{transform:translate(2px,-1px) rotate(-9deg)}
+.wb .quick-hit{animation:mw-settle .25s ease-out}
+@keyframes assemble{from{opacity:.2;transform:rotate(-90deg) scale(.64)}to{opacity:1;transform:none}}
+@keyframes turning{to{transform:rotate(360deg)}}
+@keyframes dip{35%{transform:translateY(-3px)}65%{transform:translateY(2px)}}
+}
+
+/* Blue ink details. No movement changes the measured reading or selection area. */
+.wb .mw-glyph{display:inline-block;vertical-align:-.17em;flex:none;width:16px;height:16px;margin-inline-end:5px;overflow:visible;color:inherit;pointer-events:none;user-select:none}
+.wb .mw-glyph path,.wb .wb-brand svg g{transform-box:fill-box;transform-origin:center}
+.wb .wb-nav .mw-glyph{width:17px;height:17px;margin-inline-end:7px;opacity:.9}
+.wb .wb-nav a{position:relative;gap:0;transition:background-color .18s}
+.wb .wb-nav a[aria-current=page] .mw-glyph{color:#d1e9ff;opacity:1}
+.wb .branch:has(>.mw-glyph)::before{display:none}
+.wb .branch .mw-glyph{width:17px;height:17px;color:var(--db-clay-ink);margin:0}
+.wb .branch.t2 .mw-glyph{width:15px;height:15px;opacity:.83}
+.wb .mw-folder path:first-child{fill:currentColor;fill-opacity:.08}
+.wb .mw-folder path:last-child{fill:var(--db-raise);transform-origin:30% 100%}
+.wb .branch.mw-open .mw-folder path:last-child,.wb .branch[aria-current=true] .mw-folder path:last-child{fill:var(--db-clay-soft);transform:skewX(-10deg) scaleY(.77)}
+.wb .branch[aria-current=true]{box-shadow:inset 3px 0 0 var(--db-clay);font-weight:600}
+.wb .branch[aria-current=true] small{color:var(--db-clay-ink)}
+.wb .record .cover{position:relative;transform-origin:left 75%}
+.wb .record .cover::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0e294324,transparent 5%,#fff3 8%,transparent 12%)}
+.wb .turn .mw-next{margin:0 0 0 3px}
+.wb .turn .mw-prev{margin-right:3px}
+.wb .reader .mw-glyph{width:15px;height:15px}
+.wb.reading .strip{position:relative}
+.wb .strip::after{content:'';position:absolute;bottom:-1px;left:0;height:2px;pointer-events:none;width:var(--mw-pos,0);min-width:2px;background:var(--db-clay);opacity:.7;transform-origin:left}
+.wb .side-tabs .mw-glyph,.wb .controls .mw-glyph{margin-inline-end:4px}
+.wb .side-tabs button[aria-pressed=true]{box-shadow:inset 0 -2px var(--db-clay)}
+.wb .side-tabs .add-note .mw-pen{margin-right:1px}
+.wb .memo.chosen:focus-within{border-color:var(--db-clay)}
+.wb .mw-save{margin-inline-end:5px;color:var(--db-clay-ink)}
+.wb .wb-quick .wb-i{pointer-events:none}
+.wb .read-side{container-type:inline-size;container-name:mwNotes}
+.wb .read-main{container-type:inline-size;container-name:mwRead}
+@container mwNotes (max-width:415px){.wb .side-tabs .mw-glyph:not(.mw-pen){display:none}}
+@container mwNotes (max-width:350px){.wb .side-tabs .mw-pen{display:none}}
+@container mwRead (max-width:850px){.wb .strip .controls .mw-glyph{display:none}}
+@container mwRead (max-width:780px){.wb .turn .mw-glyph{display:none}}
+@media(max-width:1050px){.wb .rd-title .mw-glyph{display:none}}
+@media(max-width:600px){.wb .wb-nav .mw-glyph{width:15px;height:15px;margin-right:4px}.wb #mount .mw-glyph{display:none}.wb .wb-nav a{letter-spacing:0}}
+@media(max-width:365px){.wb .wb-nav .mw-glyph{display:none}}
+.wb.reading #v-other.wb-in,.wb #v-other.wb-in:has(.library){animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .wb .mw-glyph,.wb .mw-glyph path,.wb .wb-brand svg g,.wb .wb-quick .wb-i,.wb .db-index .db-ic,.wb .branch,.wb .parts a,.wb .turn button,.wb .side-tabs button,.wb .wb-theme,.wb .ink,.wb .arrow,.wb .memo-top b,.wb #quickread small{transition:transform .21s ease-out,background-color .17s,color .17s,fill .17s,box-shadow .17s,opacity .17s}
+ .wb .mw-shelf path:last-child{transform-origin:80% 100%}
+ .wb :is(a,button):is(:focus-visible,:hover)>.mw-shelf path:last-child{transform:rotate(11deg)}
+ .wb :is(a,button):is(:focus-visible,:hover)>.mw-folder path:last-child{transform:skewX(-13deg) scaleY(.63);fill:var(--db-clay-soft)}
+ .wb .branch.mw-open .mw-folder path:last-child{animation:mw-unfold .28s ease-out}
+ .wb .wb-nav a[aria-current=page] .mw-glyph,.wb .branch[aria-current=true] .mw-glyph{animation:mw-settle .28s ease-out}
+ .wb .wb-nav a:hover .mw-search,.wb .wb-quick:focus-within .wb-i{transform:rotate(-12deg) scale(1.1)}
+ .wb :is(a,button):is(:hover,:focus-visible)>.mw-glyph:is(.mw-guide,.mw-progress,.mw-doc,.mw-note,.mw-search,.mw-translate,.mw-cite) path:last-child,.wb .mw-save path:last-child,.wb .side-tabs [aria-pressed=true] .mw-glyph path:last-child{animation:mw-trace .42s ease-out}
+ .wb .wb-brand:is(:hover,:focus-visible) svg g{transform:rotate(90deg)}
+ .wb .db-index a:hover .db-ic,.wb .parts a:is(:hover,:focus-visible),.wb #backup:hover .mw-export path:last-child{transform:translateY(-2px)}
+ .wb .branch:hover .mw-music,.wb .wb-theme:hover{transform:rotate(-10deg)}
+ .wb .record .cover{transition:transform .26s cubic-bezier(.22,.85,.38,1.2),box-shadow .26s}
+ .wb .record:is(:hover,:focus-visible) .cover{transform:perspective(360px) rotateY(-13deg) rotate(-2deg) translateY(-2px);box-shadow:4px 6px 10px #142b4a30}
+ .wb .record:active .cover{transform:scale(.97)}
+ .wb .record:is(:hover,:focus-visible) .arrow,.wb .turn button:hover:not(:disabled) .mw-next{transform:translateX(2px)}
+ .wb #quickread a:hover small{transform:translate(2px,-1px)}
+ .wb .turn button:hover:not(:disabled) .mw-prev{transform:translateX(-2px)}
+ .wb .turn button:not(:disabled):active,.wb .side-tabs button:active,.wb .parts a:active{transform:scale(.96)}
+ .wb .reader[data-mw-page] .turn b,.wb .reader[data-mw-page] .turn input{animation:mw-page .32s ease-out}
+ .wb .reader[data-mw-page=next] .mw-next,.wb .reader[data-mw-page=prev] .mw-prev{animation:mw-settle .32s ease-out}
+ .wb .reader[data-mw-page] .strip::after{animation:mw-progress .32s ease-out}
+ .wb .side-scroll>.typeset,.wb .memo.chosen,.wb .inkpop,.wb .attachment[open]>.typeset,.wb .transcript{animation:mw-reveal .19s ease-out}
+ .wb .mw-writing .db-ic,.wb .read-area:has(.mw-writing) .mw-pen path:last-child,.wb .add-note:hover .mw-pen path:last-child,.wb .db-index [data-jump=jot-sec]:hover .db-ic{animation:mw-write .42s ease-in-out}
+ .wb .mw-writing .mw-save{visibility:hidden}
+ .wb .ink:hover{transform:translateY(-1px) scale(1.06)}
+ .wb .ink.picked{animation:mw-settle .22s ease-out}
+ .wb .plane .overlay,.wb .typeset .anchor{transition:opacity .16s,outline-color .16s,box-shadow .16s}
+ .wb .plane .overlay.hit,.wb .typeset .anchor.hit{animation:mw-mark .36s ease-out}
+ .wb .memo:hover .memo-top b{transform:translateX(2px)}
+ @keyframes mw-trace{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+ @keyframes mw-write{0%,100%{transform:none}28%{transform:translate(-1px,-1.5px) rotate(-11deg)}55%{transform:translate(1px,0) rotate(5deg)}78%{transform:translate(2.5px,-1.5px) rotate(-6deg)}}
+ @keyframes mw-reveal{from{opacity:.6}to{opacity:1}}
+ @keyframes mw-page{from{background:var(--db-clay-soft);box-shadow:0 0 0 3px var(--db-clay-soft)}to{box-shadow:0 0 0 0 transparent}}
+ @keyframes mw-progress{from{transform:scaleX(.92)}to{transform:none}}
+ @keyframes mw-mark{from{box-shadow:0 0 0 3px #eab33466}to{box-shadow:0 0 0 transparent}}
+ @keyframes mw-settle{from{transform:scale(.83)}65%{transform:scale(1.075)}to{transform:scale(1)}}
+ @keyframes mw-unfold{from{transform:none}to{transform:skewX(-10deg) scaleY(.77)}}
+}
+@media(prefers-reduced-motion:reduce){
+ .wb .record:hover .cover{transform:none}
+ .wb :is(.mw-glyph,.mw-glyph path,.wb-nav a,.record .cover,.wb-quick .wb-i,.wb-in,.inkpop,.side-tabs button,.db-index .db-ic){animation:none!important;transition:none!important}
+}
+
