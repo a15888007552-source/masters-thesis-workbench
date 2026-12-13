@@ -792,7 +792,7 @@ async function prompt18(){
     const wrapping=await wrapping18(value,lock,bot);
     try{root=new Uint8Array(await open18(wrapping,bytes18(bot?lock.assistant:lock.reader),bot?'assistant':'reader'))}catch{throw Error('denied')}
    }
-   access=access||await key18(root);const remote=remote18(access);
+   access=access||await key18(root);outlineKey19=access;outlineData19=null;const remote=remote18(access);
    const idx=await remote.load(lock.catalog);
    if(lock.shelf)idx.shelf=JSON.parse(decode18(await unpack(await open18(access,bytes18(lock.shelf),'shelf'))));
    try{
@@ -997,10 +997,76 @@ function viewChapters(r){
  return root
 }
 const readMarks=['已读','待读','阅读中','已用','未读'];
+let outlineKey19=null,outlineData19=null,outlineRaw19='';
+async function loadOutline19(){
+ if(!outlineKey19)return null;
+ try{
+  const r=await fetch('outline/outline.bin?t='+Date.now(),{cache:'no-store',credentials:'omit',redirect:'error'});
+  if(!r.ok)return outlineData19;
+  const text=decode18(await unpack(new Uint8Array(await open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),'outline'))));
+  if(text!==outlineRaw19){outlineRaw19=text;outlineData19=JSON.parse(text);return outlineData19}
+ }catch{}
+ return outlineData19
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash.startsWith('#/chapters')&&!location.hash.includes('edit=1')){const old=outlineRaw19;loadOutline19().then(()=>{if(outlineRaw19!==old)route()})}});
+const statusName19={set:'已定',talk:'讨论中',check:'待核',todo:'待读'};
+function shortName19(d,fallback){
+ if(!d)return fallback||'文献';
+ if(['总谱','手稿','缩谱','台本','日记','书信'].includes(d.kind)||/[一-鿿]/.test(d.author||''))return d.title.replace(/^【[^】]*】/,'').replace(/[《》]/g,'').slice(0,12)+(d.year?' '+d.year:'');
+ const last=String(d.author||'').split(/[\s,]+/).filter(Boolean).pop()||d.title.slice(0,12);
+ return last+' '+(d.year||'')
+}
+function outlineView19(s,sec,data){
+ const part=data?.parts?.[s.id];
+ const box=h('div',{class:'ol'});
+ if(!data){box.append(h('p',{class:'ol-wait'},'正在载入思维脉络…'));return box}
+ if(!part){box.append(h('p',{class:'ol-wait'},'这一章还没有谈过。'));return box}
+ const keys=s.sections?.length?(sec?[String(sec)]:s.sections.map((_,i)=>String(i+1))):['0'];
+ const all=keys.flatMap(k=>part.sections?.[k]?.nodes||[]);
+ const count=k=>all.filter(n=>n.s===k).length,done=count('set');
+ const bar=h('div',{class:'ol-meter'},h('div',{class:'ol-meter-bar'},h('i',{style:'--w:'+(all.length?Math.round(done/all.length*100):0)+'%'})),
+  h('div',{class:'ol-legend'},Object.entries(statusName19).map(([k,v])=>h('span',{class:'ol-st ol-'+k},v+' '+count(k)))));
+ box.append(bar);
+ if(part.next)box.append(h('p',{class:'ol-next'},h('b',{},'下一步'),part.next));
+ const grid=h('div',{class:'ol-cards'});box.append(grid);
+ keys.forEach((k,si)=>{
+  const nodes=part.sections?.[k]?.nodes||[];
+  const title=s.sections?.length?s.sections[+k-1]:null;
+  const sd=nodes.filter(n=>n.s==='set').length;
+  const card=h('section',{class:'ol-sec'},title&&!sec?h('h2',{},h('a',{href:'#/chapters?id='+encodeURIComponent(s.id)+'&s='+k},title),h('small',{},nodes.length?sd+' / '+nodes.length+' 已定':'未谈')):null);
+  if(!nodes.length){card.append(h('p',{class:'ol-wait'},'这一节还没有谈过。'));grid.append(card);return}
+  const list=h('ol',{class:'ol-thread'});
+  nodes.forEach((n,i)=>{
+   const chips=(n.src||[]).map(([id,v,p,label])=>{
+    const d=byId(id),last=d?resumeLink(d):{},mine=d?read(code(id,v),[]).filter(x=>+x.page===+p).length:0;
+    const here=last.p&&last.v===v+1;
+    return h('a',{class:'ol-src'+(d?'':' missing'),href:slug(id,{v:v+1,p}),title:d?d.title:'书库里没有这份文献'},
+     h('b',{},shortName19(d,id)),label?h('span',{},label):null,
+     here?h('em',{class:'ol-live',title:'你上次读到这里'},'读到 '+last.p):null,
+     mine?h('em',{class:'ol-live'},'笔记 '+mine):null)
+   });
+   list.append(h('li',{class:'ol-node ol-'+n.s+(n.now?' is-now':'')+(n.star?' is-star':''),style:'--i:'+(i+si*2)},
+    h('div',{class:'ol-line'},n.t),
+    h('div',{class:'ol-tags'},h('span',{class:'ol-st ol-'+n.s},statusName19[n.s]||n.s),n.who==='mine'?h('span',{class:'ol-who'},'你的判断'):n.who==='lead'?h('span',{class:'ol-who lead'},'我提的线索'):null,n.star?h('span',{class:'ol-who star'},'你标的重点'):null,n.now?h('span',{class:'ol-who now'},'正在谈'):null),
+    chips.length?h('div',{class:'ol-srcs'},chips):null))
+  });
+  card.append(list);grid.append(card)
+ });
+ if(data.updated)box.append(h('p',{class:'ol-stamp'},'脉络更新于 '+data.updated+'　·　我们读到新东西，我就改这里；你刷新或切回页面就会变'));
+ return box
+}
 function cleanChapter(s,data,sec,url){
  const base=url(s.id),here=base+(sec?'&s='+sec:'');
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
- const head=h('div',{class:'ch-heading'},h('h1',{},s.title),link('整理文献',here+'&edit=1','ch-edit'));
+ const mode=read('thesis:chapterMode','outline')==='table'?'table':'outline';
+ const seg=h('div',{class:'ol-seg',role:'tablist'},[['outline','思维脉络'],['table','文献表']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
+ const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,link('整理文献',here+'&edit=1','ch-edit')));
+ if(mode==='outline'){
+  const holder=h('div',{class:'ol-holder'},outlineView19(s,sec,outlineData19));
+  const was=outlineRaw19;
+  loadOutline19().then(d=>{if(outlineRaw19!==was||!holder.dataset.done){holder.dataset.done='1';if(outlineRaw19!==was||!was)holder.replaceChildren(outlineView19(s,sec,d))}});
+  return h('main',{class:'ch-main ch-clean-main'},head,tabs,holder)
+ }
  const groups=sec?[[sec,null]]:[[0,s.sections?.length?'全章通用':null],...(s.sections||[]).map((t,i)=>[i+1,t])];
  const body=h('div',{class:'ch-clean'});
  for(const [n,title] of groups){
