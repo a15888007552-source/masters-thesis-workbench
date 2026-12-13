@@ -381,7 +381,7 @@ function warmStatic(){
  if(location.hostname==='127.0.0.1')return;
  const path=new URL('./',document.baseURI);
  if(!path.pathname.endsWith('/masters-thesis-workbench/'))return;
- navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).catch(()=>{})
+ navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).then(reg=>{const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!sessionStorage.getItem('wb-sw-reloaded')){sessionStorage.setItem('wb-sw-reloaded','1');location.reload()}});reg.update?.().catch(()=>{})}).catch(()=>{})
 }
 function autoScale(){
  const saved=+read('thesis:scale',0);
