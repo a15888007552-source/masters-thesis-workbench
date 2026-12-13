@@ -1183,7 +1183,7 @@ function cleanChapter(s,data,sec,url){
   if(!cards.length&&n===0&&!sec)continue;
   const box=h('section',{class:'ch-sec'},title?h('h2',{},title,h('small',{},new Set(cards.map(c=>c.doc)).size+' 份')):null);
   if(!cards.length){box.append(h('p',{class:'ch-none'},'这一节还没有放文献。'));body.append(box);continue}
-  const cols=['标题','作者','年份','出处','类型','本节用到','状态','笔记'];
+  const cols=['标题','作者','年份','出处','类型','本节用到','阅读记录'];
   const table=h('div',{class:'ch-table',role:'table'},h('div',{class:'ch-row ch-thead',role:'row'},cols.map(t=>h('span',{role:'columnheader'},t))));
   const byDoc=new Map();for(const c of cards){if(!byDoc.has(c.doc))byDoc.set(c.doc,[]);byDoc.get(c.doc).push(c)}
   const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
@@ -1206,8 +1206,7 @@ function cleanChapter(s,data,sec,url){
     h('span',{class:'ch-c-muted ch-c-where',title:where},where),
     h('span',{class:'ch-c-kind'},d?h('i',{class:'ch-kind'+(d.level==='一手'?' first':'')},d.kind):null),
     uses,
-    h('span',{},best?h('i',{class:'ch-mark'+(best==='待读'||best==='未读'?' todo':'')},best):null),
-    h('span',{class:'ch-c-notes'},notes||''));
+    h('span',{class:'ch-c-rec'},notes?h('i',{class:'ch-mark'},'笔记 '+notes):null,(()=>{const r=d?resumeLink(d):{};return r.p?h('i',{class:'ch-mark todo'},'读到第 '+r.p+' 页'):null})(),!notes&&!(d&&resumeLink(d).p)?h('small',{class:'ch-nonote'},'没有笔记'):null));
    table.append(row)
   }
   box.append(stagger(table));

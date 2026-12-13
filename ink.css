@@ -777,3 +777,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--db-clay)!important;bo
 .mm-claim{width:clamp(300px,24vw,560px);font-size:15px}
 .mm-src{max-width:340px;font-size:13.5px}
 .mm-root{width:clamp(170px,11vw,230px)}.mm-sec{width:clamp(190px,12vw,250px)}
+.ch-table{--cols:minmax(260px,2.6fr) minmax(110px,1fr) 56px minmax(150px,1.4fr) 82px minmax(230px,2.2fr) 120px}
+@media(max-width:1300px){.ch-table{--cols:minmax(220px,2.4fr) minmax(100px,1fr) 52px 76px minmax(200px,2fr) 110px}}
+.ch-c-rec{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.ch-nonote{font-size:13px;color:var(--db-ink-3)}
