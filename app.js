@@ -1731,6 +1731,59 @@ function viewDoc(r){
  return root
 }
 // Page text is immutable. Return a UTF-16 offset into it, shared with the annotation renderer.
+// Each piece retains its exact original indices, including spaces and line endings.
+function paper49(text,box,end,pg){
+ box.classList.add('paper49');
+ const spans=[],body=text.slice(0,end);
+ const isByline=s=>s.length<70&&/^[\p{Script=Han}·・.\s-]{2,25}（[\p{Script=Latin} .·’'–-]+）[*＊]?$/u.test(s);
+ const blocks=[];
+ let at=0;
+ for(const m of body.matchAll(/\r?\n(?:[ \t　]*\r?\n)*/g)){
+  const line=body.slice(at,m.index),after=body.slice(m.index+m[0].length);
+  const soft=line.split('\n').at(-1).trim();
+  const para=m[0].trim()===''&&(m[0].split('\n').length>2||!after.length||(
+   soft.length>=35&&/[。？！][”」』）]?(?:\[\d+[a-z]?\])?$/i.test(soft)&&after.split('\n',1)[0].trim().length>=35));
+  if(!para)continue;
+  blocks.push({at,stop:m.index,next:m.index+m[0].length,str:line.trim()});at=m.index+m[0].length
+ }
+ if(at<body.length)blocks.push({at,stop:end,next:end,str:body.slice(at).trim()});
+ const runs=(i,j,el)=>{if(j>i)spans.push({i,j,el})};
+ for(const [idx,b] of blocks.entries()){
+  const s=b.str,prev=blocks[idx-1]?.str||'',next=blocks[idx+1]?.str||'';
+  let kind='para';
+  if(!s)kind='empty';
+  else if(/^(?:图版|图表|插图|图|表|谱例|例谱)\s*[一二三四五六七八九十0-9A-Z]/u.test(s))kind='cap';
+  else if(/^【[^】]{1,22}】$/.test(s)||/^.{1,12}，\d{4}年(?:\d{1,2}月)?(?:\d{1,2}日)?$/.test(s))kind='meta';
+  else if(pg===1&&idx<3&&isByline(s))kind='author';
+  else if(pg===1&&idx<3&&s.length<=90&&!s.includes('\n')&&(isByline(next)||isByline(prev))&&!/^[“「]/.test(s))kind='title';
+  else if(pg===1&&!idx&&/doi\s*[:：]|卷.{0,10}期|Music & Letters/i.test(s))kind='meta';
+  else if(!s.includes('\n')&&s.length<=38&&/\p{Script=Han}/u.test(s)&&!/[。；？！，…“”【】\[\]]/.test(s)&&!/[：:]$/.test(s)&&
+    (/^(?:第[一二三四五六七八九十0-9]+[章节篇]|[一二三四五六七八九十]+、|\d+(?:\.\d+)*[.、 ]|摘要|关键词|前言|尾声|引言|绪论|结论|结语)/.test(s)||s.length<=24&&next.length>24))kind='head';
+  else if(/^[“「]/.test(s)&&(s.includes('\n')||/[：:]$/.test(prev)))kind='quote';
+  else if(s.includes('\n'))kind='verse';
+  else if(/^【承/.test(s))kind='cont';
+  const el=h('span',{class:'line49 '+kind+'49',...(['head','title'].includes(kind)?{role:'heading','aria-level':kind==='title'?1:2}:{})});
+  box.append(el);
+  let from=b.at;
+  for(const m of text.slice(b.at,b.stop).matchAll(/[\[［]\d{1,3}[a-z]?[\]］]|【(?:承|接|续)[^】\n]{1,22}】/gi)){
+   const pos=b.at+m.index;
+   runs(from,pos,el);
+   const token=h('span',{class:m[0][0]==='【'?'carry49':'ref49'});
+   runs(pos,pos+m[0].length,token);from=pos+m[0].length
+  }
+  runs(from,b.stop,el);
+  if(b.next>b.stop)runs(b.stop,b.next,h('span',{class:'gap49'}));
+  for(let i=spans.length-1;i>=0&&spans[i].i>=b.at;i--)spans[i].p=el
+ }
+ let cursor=0;
+ return {edges:spans.map(r=>r.j),target(offset){
+  while(cursor<spans.length&&spans[cursor].j<=offset)cursor++;
+  const run=spans[cursor];if(!run)return box;
+  if(run.el!==run.p&&!run.el.parentNode)run.p.append(run.el);
+  return run.el
+ }}
+}
+
 function noteBoundary47(text,lang,translation){
  const findBlock=s=>{
   if(!s||!s.includes('\n'))return null;
@@ -2073,14 +2126,15 @@ function reader(root,r,d,iv,v,a,rev){
   const box=h('div',{class:'typeset',lang:lang==='translation'?'zh-CN':''});
   const cut47=noteBoundary47(text,lang,page.zh);
   const notes47=cut47>0?h('span',{class:'fn47',role:'doc-endnotes','aria-label':'脚注'}):null;
+  const layout49=lang==='translation'?paper49(text,box,notes47?cut47:text.length,pg):null;
   let ranges=all.flatMap((n,i)=>{
    if(n.page!==pg||!precise(n))return [];
    return links48(n,lang,text).map(r=>({...r,n,i}))
-  }),stops=vals([text.length,...(notes47?[cut47]:[]),...ranges.flatMap(x=>[x.start,x.end])]).sort((a,b)=>a-b);
+  }),stops=vals([text.length,...(layout49?.edges||[]),...(notes47?[cut47]:[]),...ranges.flatMap(x=>[x.start,x.end])]).sort((a,b)=>a-b);
   let start=0;for(let end of stops){
    let match=ranges.filter(z=>start>=z.start&&end<=z.end),s=text.slice(start,end);
    if(notes47&&start===cut47)box.append(notes47);
-   (notes47&&start>=cut47?notes47:box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor','data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(!linking&&getSelection().isCollapsed)showNote(match.map(m=>m.n),lang==='translation')}},s):marked(s,terms(r.P.get('q')||'')));start=end
+   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor','data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(!linking&&getSelection().isCollapsed)showNote(match.map(m=>m.n),lang==='translation')}},s):marked(s,terms(r.P.get('q')||'')));start=end
   }
   box.addEventListener('pointerup',()=>setTimeout(()=>{
    let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return;
