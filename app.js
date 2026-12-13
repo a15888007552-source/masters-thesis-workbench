@@ -109,12 +109,13 @@ let lastShelf='',pack=null, docs=[];
 const byId=id=>docs.find(x=>x.id===id);
 const versions=x=>x.versions||[];
 const vals=x=>[...new Set(x.filter(Boolean))];
-function blob(key){return pack?.cloud?.source(key)||null}
+function blob(key){return (pack?.cloud||pack?.view)?.source(key)||null}
 async function content(v){if(v.inline)return v.inline;if(v.publicText)return window.EDITION;if(!v.content)return {pages:[],notes:[]};let b=blob(v.content);if(!b)return {pages:[],notes:[]};return JSON.parse(await b.text())}
 const selectFile=()=>{let f=$('#localfile');f.value='';f.click()};
 const choose=()=>cloudDialog();
 async function detach(){
  let c=pack?.cloud;
+ if(pack?.view){pack.view.close();await forgetView()}
  if(c){await c.flush();if(c.dirty&&!read(pendingKey,null)){message('请先导出尚未保存的笔记。');return}c.close()}
  document.body.classList.remove('syncing');pack=null;lastShelf='';$('#localfile').value='';$('#wb-quick input').value='';$('#jot').value=read('thesis:v1:jot','');
  $('.jot-status').textContent='仅存于当前浏览器';setLibrary();location.hash='#/';route()
@@ -128,9 +129,9 @@ function desk(){
  ],chapters:[],next:['✱ 对读原典中的表演论述和总谱，再回到亲笔手稿核对。']};
  renderDashboard(dash,{progress:p});dash.classList.toggle('public-mode',!personal);
  $('#publicList')?.remove();$('.db-updated').hidden=!p.updated;$('#article').textContent=p.paper||'单篇论文与学位论文分开记录。连接私有书库后可查看已有记录。';
- $('#open').replaceChildren(icon('db-i-import'),personal?'管理私有书库':'连接私有书库');
- $('#mount').textContent=pack?'私有书库':'连接私有书库';
- $('#scope').textContent=pack?'私有书库 · '+pack.index.docs.length+' 组'+(pack.index.pending?' · 原件归档中':''):'文献与研究笔记';
+ $('#open').replaceChildren(icon('db-i-import'),pack?.view?'连接完整书库':personal?'管理私有书库':'连接私有书库');
+ $('#mount').textContent=pack?.view?'连接完整书库':pack?'私有书库':'连接私有书库';
+ $('#scope').textContent=pack?.view?'当前阅读 · '+pack.index.docs.length+' 组':pack?'私有书库 · '+pack.index.docs.length+' 组'+(pack.index.pending?' · 原件归档中':''):'文献与研究笔记';
  $('#db-h-ch').lastChild.textContent=personal?'分章进度':'原典阅读';
  $('#chapters .db-hint').textContent=personal?'只计学位论文。未确认的章节保留原状态。':'点封面或题名，直接翻阅原件。';
  $('#chapters .db-empty').hidden=!personal;
@@ -179,11 +180,12 @@ async function start(){
  bindDashboardJumps(dash);
  $('#localfile').onchange=async e=>{
   let file=e.target.files[0];if(!file)return;
-  try{if(file.size>50000000)throw Error();let j=JSON.parse(await file.text());if(j.format!=='thesis-notes-v1')throw Error();importNotes(j);$('dialog.cloud')?.close()}catch{message('请选择工作台导出的笔记 JSON。')}
+  try{if(file.size>50000000)throw Error();let raw=await file.arrayBuffer(),j=JSON.parse(decoded(raw));if(j.format==='wb-session-1'){$('dialog.cloud')?.close();return await loadView(j,raw)}if(j.format!=='thesis-notes-v1')throw Error();importNotes(j);$('dialog.cloud')?.close()}catch{message('请选择有效的工作台笔记或阅读资料。')}
  };
  $('#mount').onclick=choose;$('#open').onclick=choose;$('#backup').onclick=backup;
  $('#jot').value=read('thesis:v1:jot','');
  $('#jot').oninput=e=>{$('.jot-status').textContent=save('thesis:v1:jot',e.target.value)?cloudStatus():'未保存'};
+ await reopenView();if(pack?.view)return;
  setLibrary();route();
  if(read(personalKey,null)){ $('#mount').textContent='解锁书库'; if(!byId(parse().id)&&parse().name==='doc'||parse().name==='home'||byId(parse().id)?.locked)choose() }
 }
@@ -207,11 +209,11 @@ async function protect(pin,raw=null,sealed=null){
  if(sealed)return decoded(await crypto.subtle.decrypt(alg,aes,un64(sealed.body)));
  return {salt:base64of(salt),iv:base64of(iv),body:base64of(new Uint8Array(await crypto.subtle.encrypt(alg,aes,encoded(raw))))}
 }
-function cloudSession(key,sync){
+function cloudSession(key,sync,view=null){
  let cache=new Map(),mem=0,ended=false;
  const controller=new AbortController();
  async function req(path,raw=false,data=null,mayMiss=false){
-  if(ended)throw Error('连接已结束。');
+  if(ended||view)throw Error('连接已结束。');
   let r;
   try{r=await fetch(endPoint+path,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',method:data?'PUT':'GET',
    signal:AbortSignal.any([controller.signal,AbortSignal.timeout(data?75000:120000)]),
@@ -232,7 +234,7 @@ function cloudSession(key,sync){
   const item={len:0};
   item.run=(async()=>{
    let [size,z]=session.index.blocks[id],raw;
-   for(let i=0;i<2;i++){try{raw=await req('/git/blobs/'+id,true);break}catch(e){if(i||ended)throw e}}
+   if(view)raw=un64(view[id]);else for(let i=0;i<2;i++){try{raw=await req('/git/blobs/'+id,true);break}catch(e){if(i||ended)throw e}}
    if(raw.length!==size)throw Error('文件不完整');
    let header=encoded('blob '+size+'\0'),buf=new Uint8Array(header.length+size);
    buf.set(header);buf.set(raw,header.length);
@@ -349,7 +351,7 @@ function cloudDialog(){
     h('label',{class:'choice'},write,'同步新增批注和随手记到私有仓库'),
     useStored?null:h('section',{},auth,h('p',{},'选择 Only select repositories，只勾选 ',h('strong',{},'masters-thesis-library'),'。',helper),h('p',{},'点 Generate token，复制后粘贴到下方。请勿发送到聊天。')),
     useStored?null:pwd,useStored?null:h('label',{class:'choice'},remember,'在这台设备上加密记住授权'),pin,
-    useStored?btn('改用新授权',()=>form(false)):null,sealed?btn('忘记此设备的授权',()=>{localStorage.removeItem(personalKey);form(false)}):null,line,end].filter(Boolean));
+    btn('导入阅读资料',selectFile),useStored?btn('改用新授权',()=>form(false)):null,sealed?btn('忘记此设备的授权',()=>{localStorage.removeItem(personalKey);form(false)}):null,line,end].filter(Boolean));
    async function submit(){
     if(go.disabled)return;
     const secret=pin.value;
@@ -363,7 +365,7 @@ function cloudDialog(){
      if(!d.open||!go.isConnected){c.close();return}
      if(!useStored&&remember.checked){let encrypted=await protect(secret,token);if(!saveDevice(personalKey,{...encrypted,sync:write.checked}))throw Error('无法保存，请取消记住授权。')}
      if(!d.open||!go.isConnected){c.close();return}
-     pin.value=pwd.value=token='';pack={index,cloud:c};lastShelf='';d.close();setLibrary();route();
+     pin.value=pwd.value=token='';pack?.view?.close();forgetView();pack={index,cloud:c};lastShelf='';d.close();setLibrary();route();
      $('#jot').value=read('thesis:v1:jot','');
      c.label(c.conflict?'有新版本，请合并草稿':c.dirty?'有待同步的浏览器草稿':c.sync?'已连接私有仓库':'新增笔记仅在此浏览器保存');
      if(c.dirty&&c.sync&&!c.conflict)c.flush();
@@ -391,6 +393,69 @@ const photos=new IntersectionObserver(entries=>{for(let {isIntersecting,target:e
 
 
 
+// A bounded reading session. The private index and pages never enter the deployed bundle.
+const handoffKey='thesis:session:k1';
+function sessionDB(action,id,payload){
+ return new Promise((ok,fail)=>{
+  const r=indexedDB.open('wb-reading-session',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('views');
+  r.onerror=()=>fail(r.error);
+  r.onsuccess=()=>{
+   let db=r.result;
+   try{
+    const tx=db.transaction('views',action==='get'?'readonly':'readwrite'),s=tx.objectStore('views');
+    let q=action==='get'?s.get(id):action==='put'?s.put(payload,id):s.delete(id);
+    tx.oncomplete=()=>ok(q.result);tx.onerror=tx.onabort=()=>fail(tx.error)
+   }catch(e){fail(e)}finally{db.close()}
+  }
+ })
+}
+async function forgetView(){
+ try{
+  let e=JSON.parse(sessionStorage.getItem(handoffKey));sessionStorage.removeItem(handoffKey);
+  if(e?.id)await sessionDB('del',e.id)
+ }catch{}
+}
+async function keepView(bytes){
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+ const iv=crypto.getRandomValues(new Uint8Array(12)),id=crypto.randomUUID();
+ const b=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);
+ await forgetView();
+ await sessionDB('put',id,b);
+ try{sessionStorage.setItem(handoffKey,JSON.stringify({id,key:base64of(new Uint8Array(await crypto.subtle.exportKey('raw',key))),iv:base64of(iv)}))}catch(e){await sessionDB('del',id);throw e}
+}
+async function reopenView(){
+ try{
+  let e=JSON.parse(sessionStorage.getItem(handoffKey));if(!e?.id)return;
+  let b=await sessionDB('get',e.id);if(!b)throw Error();
+  let key=await crypto.subtle.importKey('raw',un64(e.key),'AES-GCM',false,['decrypt']);
+  let a=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(e.iv)},key,b);
+  if(!pack)await loadView(JSON.parse(decoded(a)))
+ }catch{await forgetView()}
+}
+async function loadView(view,raw=null){
+ if(pack?.cloud||view.format!=='wb-session-1'||window.top!==window.self)throw Error();
+ const index=JSON.parse(decoded(await unpack(un64(view.index))));
+ if(index.format!=='wb-cloud-1'||!Array.isArray(index.docs)||!index.blocks||!view.blobs)throw Error();
+ for(let d of index.docs){
+  delete d.ref;delete d.publicCover;
+  if(!/^[\w-]+$/.test(d.id)||!Array.isArray(d.versions))throw Error();
+  for(let v of d.versions)if(!index.files[v.content])throw Error()
+ }
+ for(let [id,[length]] of Object.entries(index.blocks)){
+  if(!/^[a-f0-9]{40}$/.test(id)||typeof view.blobs[id]!=='string'||!Number.isSafeInteger(length)||length<0)throw Error()
+ }
+ const m=cloudSession('',false,view.blobs);m.index=index;
+ if(pack?.cloud)return;
+ pack?.view?.close();pack={index,view:m};lastShelf='';
+ $('#localfile').value='';setLibrary();route();
+ if(raw){
+  try{await keepView(raw);message('已载入本次阅读，刷新后可继续。')}catch{message('本次阅读已打开，刷新前请先保存笔记。')}
+ }
+}
+
+
+
 const ordered=(xs,fields)=>vals(xs).sort((a,b)=>(fields.indexOf(a)+1||100)-(fields.indexOf(b)+1||100));
 function publine(d){
  let issue=d.volume?(d.volume+(d.issue?'('+d.issue+')':'')):(d.issue?'第 '+d.issue+' 期':'');
@@ -412,7 +477,7 @@ function tile(d,p={},hit=''){
  const n=d.versions.reduce((n,v)=>n+(+v.notes||0),0);
  let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
- h('div',{class:'badges'},vals([d.kind,many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',locked?'连接书库后阅读':v?.waiting?'原件归档中':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
+ h('div',{class:'badges'},vals([d.kind,many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',locked?'连接书库后阅读':v?.waiting?(pack?.view?(v?.text?'已载入文字':'连接书库读原件'):'原件归档中'):d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
  if(d.id==='a298'&&!hit&&d.versions.length===11){
   const book=h('div',{class:'folio-set'},rec,h('nav',{class:'parts','aria-label':'手稿分册'},d.versions.map((x,i)=>link('第 '+(i+1)+' 册',slug(d.id,{v:i+1})))));
   return book
@@ -519,11 +584,11 @@ function viewHelp(){
  h('div',{class:'wb-help'},h('div',{},
  h('h2',{},'连接私有书库'),h('p',{},'点右上角“连接私有书库”。前往 GitHub，只授权 masters-thesis-library 一个仓库。只读可浏览全部资料。若要跨设备保存新笔记，请勾选同步，并给 Contents 读写权限。'),
  h('p',{},'授权只发给 GitHub。关闭页面后需要重新连接。可自选设备密码加密保存授权，今后只需解锁。不要在共用电脑上记住授权。原件按需读取，关闭页面会释放工作台的内存缓存。'),
- h('h2',{},'对读与批注'),h('p',{},'按 ← → 翻页。在左栏切换“原页”和“文字”。有文字层时直接划选。扫描图先点“框选”，拖出需要的区域。点击黄色原句，右栏显示对应笔记。蓝色底纹是检索命中。没有唯一匹配的句子只列待核。印页和 PDF 页分开显示。译文按已有覆盖范围呈现。'),
+ h('p',{},'如果已在此标签页载入阅读资料，可以直接打开已载入的原件和文字。刷新保留本次阅读。点“关闭本次阅读”可清除阅读缓存，新增笔记保留在浏览器。'),h('h2',{},'对读与批注'),h('p',{},'按 ← → 翻页。在左栏切换“原页”和“文字”。有文字层时直接划选。扫描图先点“框选”，拖出需要的区域。点击黄色原句，右栏显示对应笔记。蓝色底纹是检索命中。没有唯一匹配的句子只列待核。印页和 PDF 页分开显示。译文按已有覆盖范围呈现。'),
  h('p',{},'选完后点颜色即可高亮，也可以点“写笔记”。公开阅读和只读连接时，新增笔记只保存在这个浏览器。打开同步后，等待“已同步到私有仓库”再关闭。云端与本机笔记分开，可通过导出、导入合并。私库的版本历史会保留旧笔记。清理站点数据前请导出未同步的草稿。'),
  h('h2',{},'文献检索'),h('p',{},'按 Ctrl K 或 / 快速检索。空格表示同时出现，竖线表示任选，减号排除，标题: 限题名。文献检索页可按字段、年份、文献类型及批注状态筛选。'),
  h('h2',{},'公开原件与来源'),h('p',{},'1918 年总谱据 IMSLP 公版扫描，扫描者 Konrad Stein。1916 年增订本据 Wikimedia Commons 公版影印，原文节录与中译、编者注单列。手稿据柏林国立图书馆 Mus.Nachl. F. Busoni A, 298（Public Domain Mark 1.0）。十一册为阅读分段。'),
- window.CATALOG.map(d=>h('p',{},link(d.title+' ↗',d.ref)))),h('aside',{class:'wb-panel'},h('h3',{},'我的书库'),btn(pack?'管理私有书库':'连接私有书库',choose),btn('导入笔记备份',selectFile),btn('导出新增笔记',backup),pack?btn('断开私有书库',detach):null)))
+ window.CATALOG.map(d=>h('p',{},link(d.title+' ↗',d.ref)))),h('aside',{class:'wb-panel'},h('h3',{},'我的书库'),btn(pack?'管理私有书库':'连接私有书库',choose),btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),pack?btn(pack.view?'关闭本次阅读':'断开私有书库',detach):null)))
 }
 
 
@@ -553,7 +618,7 @@ async function pdfFile(v,file,key){
 }
 function viewDoc(r){
  let d=byId(r.id),back=link('‹ 返回书库','#/nav','back');
- if(!d||d.locked)return h('div',{class:'denied'},back,h('h1',{},d?.title||'此文献需要私有书库'),h('p',{},d?publine(d):''),h('p',{},d?.reason||'连接私有书库即可在这里阅读。'),btn('连接私有书库',choose,{class:'wb-btn'}),d?link('出版来源 ↗',d.ref):null);
+ if(!d||d.locked)return h('div',{class:'denied'},back,h('h1',{},d?.title||'打开我的文献'),h('p',{},d?publine(d):''),h('p',{},d?.reason||'连接私有书库，在这里阅读原文和笔记。'),btn('打开我的原文',choose,{class:'wb-btn'}),btn('导入阅读资料',selectFile));
  document.body.classList.add('reading');
  const iv=Math.max(0,Math.min(d.versions.length-1,parseInt(r.P.get('v')||1)-1||0)),v=d.versions[iv];
  let root=h('article',{class:'reader'},h('p',{class:'loading'},'正在打开原件…')),rev=revision;
@@ -581,14 +646,14 @@ function reader(root,r,d,iv,v,a,rev){
  let source=h('div',{class:'read-source'}),plane=h('div',{class:'plane'}),side=h('div',{class:'read-side'}),detail=h('div',{class:'side-scroll'}),sideTop=h('div',{class:'side-tabs'}),bar=h('div',{class:'strip'}),title=h('div',{class:'rd-title'});
  const param=(n,more={})=>slug(d.id,{v:iv+1,p:n,...(mode==='text'?{mode}:{}),...more});
  const go=(n,more={})=>{if(n<min||n>max)return;location.hash=param(n,more)};
- const titleMeta=h('div',{class:'rd-meta'},publine(d),v.waiting?'　·　原件归档中':'',d.zotero?'　·　Zotero':'');
+ const titleMeta=h('div',{class:'rd-meta'},publine(d),v.waiting?(pack?.view?'　·　当前为文字阅读':'　·　原件归档中'):'',d.zotero?'　·　Zotero':'');
  const titleEl=h('div',{class:'rd-heading'},h('h1',{title:d.title},d.title),titleMeta);
  const vers=h('div',{class:'wb-vers'},h('span',{class:'wb-vers-main',title:v.title},h('i'),v.title),d.versions.length>1?h('details',{},h('summary',{},(isMs?'切换分册':'其他版本')+' · '+(isMs?d.versions.length:d.versions.length-1)),h('ul',{},d.versions.map((w,j)=>j!==iv?h('li',{},link(w.title,slug(d.id,{v:j+1}))):null))):null);
  const cite=()=>{let dialog=h('dialog',{class:'cite'},h('h2',{},'引用与版本'),h('p',{},v.citation||[d.title,publine(d)].join(' · ')),h('p',{},label(pg)+(isPDF?'　/　PDF '+pg:'')),v.catalogNote?h('p',{},v.catalogNote):null,d.ref?link('查看公开来源 ↗',d.ref):null);
   dialog.append(h('div',{},btn('复制引用',async()=>{try{await navigator.clipboard.writeText(dialog.querySelector('p').innerText+'　'+label(pg));message('已复制引用')}catch{message('请选中文字复制')}}),btn('关闭',()=>dialog.close())));document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()};
  const back=link('‹ 返回书库',lastShelf||'#/nav','back');
  const parts=isMs?h('select',{'aria-label':'手稿分册',onchange:e=>location.hash=slug(d.id,{v:e.target.value})},d.versions.map((w,j)=>h('option',{value:j+1,selected:iv===j},'第 '+(j+1)+' 册'))):vers;
- title.append(back,titleEl,parts,btn('引用',cite),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
+ title.append(back,titleEl,parts,...(v.waiting&&pack?.view?[btn('连接原件',choose)]:[]),btn('引用',cite),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
  const input=h('input',{type:'number',min,max,value:pg,'aria-label':'跳至页序',onchange:e=>go(+e.target.value),onkeydown:e=>{if(e.key==='Enter')go(+e.target.value)}});
  const turn=h('div',{class:'turn'},btn('上一页',()=>go(pg-1),{disabled:pg===min,'aria-label':'上一页'}),input,h('small',{},'/ '+max),btn('下一页',()=>go(pg+1),{disabled:pg===max,'aria-label':'下一页'}),h('b',{},label(pg)));
  const switchBtn=btn('原页',()=>setMode('scan'),{disabled:!scan});
@@ -709,7 +774,7 @@ function reader(root,r,d,iv,v,a,rev){
   }
  }
  function repaint(){
-  if(mode==='text'||!scan){source.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原文文字层'),page.text?selectable(page.text,'original'):h('p',{},v.waiting?'原件正在归档，稍后请重连书库。':'本条没有可读的文字层。请查看附件或原页。')))}
+  if(mode==='text'||!scan){source.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原文文字层'),page.text?selectable(page.text,'original'):h('p',{},v.waiting&&pack?.view?'连接完整书库即可打开这份原件。':v.waiting?'原件正在归档，稍后请重连书库。':'本条没有可读的文字层。请查看附件或原页。')))}
   else {if(!source.contains(plane))source.replaceChildren(plane);overlays()}
  }
  function setMode(m){
