@@ -540,7 +540,9 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 .wb .source-parts details{margin:3px 6px}.wb .source-parts details a{margin-left:12px}
 @media(max-width:650px){.wb .family-list{margin:0 8px 12px 12px}.wb .source-parts{padding-left:6px}.wb .source-parts a{flex-wrap:wrap;gap:4px}}
 /* 论文章节：按节列文献 */
-.ch-clean-main{max-width:1080px}
+.ch-clean-main{max-width:none}
+.ch-clean{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,620px),1fr));gap:0 56px;align-items:start}
+.ch-clean .ch-sec{margin-top:26px}
 .ch-clean-main .ch-heading{justify-content:space-between;margin-bottom:18px}
 .ch-edit,.ch-done{font-size:15px;color:var(--db-ink-3);text-decoration:none;border:1px solid var(--db-line-2);border-radius:5px;padding:5px 12px}
 .ch-edit:hover,.ch-done:hover{color:var(--db-clay-ink);border-color:var(--db-clay)}
