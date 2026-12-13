@@ -1167,6 +1167,7 @@ function outlineView19(s,sec,data){
  return box
 }
 function extraNotes19(id,iv){return outlineData19?.notes?.[id+':'+iv]||[]}
+function cardPage19(c){const off=outlineData19?.pageOffset?.[c.doc];if(off==null||+c.p>1)return c.p;const t=String(c.label||'')+' '+String(c.title||''),fix=(outlineData19?.pageFix?.[c.doc]||[]).find(([k])=>t.includes(k));if(fix)return fix[1];const m=t.match(/印页\s*(\d+)/);return m?+m[1]+off:c.p}
 function cleanChapter(s,data,sec,url){
  const base=url(s.id),here=base+(sec?'&s='+sec:'');
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
@@ -1193,7 +1194,7 @@ function cleanChapter(s,data,sec,url){
   const byDoc=new Map();for(const c of cards){if(!byDoc.has(c.doc))byDoc.set(c.doc,[]);byDoc.get(c.doc).push(c)}
   const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
   for(const [docId,list] of byDoc){
-   const d=byId(docId),to=c=>slug(c.doc,{v:(c.v||0)+1,p:c.p});
+   const d=byId(docId),to=c=>slug(c.doc,{v:(c.v||0)+1,p:cardPage19(c)});
    const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length+extraNotes19(d.id,i).length,0):0;
    let best='';
    const uses=h('div',{class:'ch-uses2'},list.map(c=>{
