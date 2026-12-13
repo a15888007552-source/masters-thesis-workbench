@@ -579,7 +579,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=19',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -606,7 +606,7 @@ function remote18(key){
  }
  async function jsonBlock(folder,k){return JSON.parse(decode18(await unpack(await payload(folder,k))))}
  async function load(hash){
-  const ready=fetch('vault/ready.json',{cache:'no-store',credentials:'omit'}).then(r=>r.ok?r.json():true).catch(()=>true);
+  const ready=fetch('vault/ready.json?v='+Math.floor(Date.now()/60000),{cache:'no-store',credentials:'omit'}).then(r=>r.ok?r.json():true).catch(()=>true);
   book=await jsonBlock('c',hash);
   const list=await ready;
   if(Array.isArray(list)){
@@ -653,10 +653,17 @@ function remote18(key){
  }
  return {load,source,prime,read:async(k)=>(await textBlock(k))[k],scanKey:()=>null,close:()=>{closed=true;reads.clear();sheets.clear();sources.clear();covers=book=key=null}}
 }
+const device19='thesis:reader:v19';
+const lockChannel19=typeof BroadcastChannel==='function'?new BroadcastChannel('workbench:lock19'):null;
+if(lockChannel19)lockChannel19.onmessage=()=>{try{sessionStorage.removeItem(session18)}catch{}if(online18)location.reload()};
+async function leave19(){
+  try{sessionStorage.removeItem(session18)}catch{}
+  try{await sessionDB('del',device19)}catch{message('锁定失败，请重试。');return}
+  lockChannel19?.postMessage('lock');location.reload()
+}
 function doorControl18(){
  let b=$('#online-control');if(!b){b=btn('',()=>{if(online18){
-    try{sessionStorage.removeItem(session18)}catch{}
-    location.reload()
+    leave19()
    }else prompt18()},{id:'online-control'});$('#mount').before(b)}
  b.textContent=online18?'锁定':'进入完整书库';
  b.setAttribute('aria-label',online18?'锁定工作台':'进入完整书库');
@@ -666,6 +673,7 @@ async function prompt18(){
  const full=location.hash.match(/^#access=([0-9A-Za-z_-]{43})$/);
  if(full)history.replaceState(null,'',location.pathname+location.search+'#/nav');
  let cached;try{cached=sessionStorage.getItem(session18)}catch{}
+ let device;try{device=await sessionDB('get',device19)}catch{}
  const panel=h('dialog',{class:'library-door','aria-labelledby':'key-title'});door18=panel;
  const input=h('input',{type:'password',id:'wb-pass',autocapitalize:'none',autocomplete:'current-password',required:true,placeholder:'输入密码或 AI 密钥','aria-label':'工作台密码'});
  const see=btn('显示',()=>{let hidden=input.type==='password';input.type=hidden?'text':'password';see.textContent=hidden?'隐藏':'显示';input.focus()});
@@ -673,35 +681,40 @@ async function prompt18(){
  const line=h('div',{role:'status',class:'door-message'},'');
  const other=btn('浏览公开原典',()=>{panel.close();panel.remove();door18=null;setLibrary();route()});
  const form=h('form',{method:'dialog'},h('div',{class:'door-top'},icon('db-i-books'),'文献与研究笔记'),h('h1',{id:'key-title'},'硕士论文工作台'),h('p',{},'文献书库　／　原文对读　／　论文章节'),h('label',{for:'wb-pass'},'访问密码'),h('div',{class:'secret-field'},input,see),line,go,other);
- panel.append(form);document.body.append(panel);panel.oncancel=e=>e.preventDefault();panel.showModal();
+ panel.append(form);document.body.append(panel);panel.oncancel=e=>e.preventDefault();if(!full&&!device&&!cached)panel.showModal();
  let busy=false;
  async function enter(value,viaSession=false){
   if(busy||!value)return;busy=true;go.disabled=other.disabled=see.disabled=true;input.disabled=true;input.type='password';see.textContent='显示';
   line.textContent='正在打开书库…';
   try{
    const lock=await lockInfo18();
-   let root;
-   if(viaSession)root=bytes18(value);
+   let root,access;
+   if(viaSession==='stored')access=value;
+   else if(viaSession)root=bytes18(value);
    else{
     const bot=/^[A-Za-z0-9_-]{43}$/.test(value);
     const wrapping=await wrapping18(value,lock,bot);
     try{root=new Uint8Array(await open18(wrapping,bytes18(bot?lock.assistant:lock.reader),bot?'assistant':'reader'))}catch{throw Error('denied')}
    }
-   const remote=remote18(await key18(root));
+   access=access||await key18(root);const remote=remote18(access);
    const idx=await remote.load(lock.catalog);
-   try{sessionStorage.setItem(session18,btoa(String.fromCharCode(...root)))}catch{}
-   input.value='';root.fill(0);panel.close();panel.remove();door18=null;
+   try{
+    if(viaSession!=='stored')await sessionDB('put',device19,access);
+    try{sessionStorage.removeItem(session18)}catch{}
+   }catch{if(root)try{sessionStorage.setItem(session18,btoa(String.fromCharCode(...root)))}catch{}}
+   
+   input.value='';root?.fill(0);if(panel.open)panel.close();panel.remove();door18=null;
    pack?.view?.close();pack={index:idx,view:remote,online:true};online18=true;lastShelf='';assetsWindow.clear();
    setLibrary();route();doorControl18()
   }catch(e){
-   if(viaSession){try{sessionStorage.removeItem(session18)}catch{}}
+   if(!panel.open)panel.showModal();if(viaSession){try{sessionStorage.removeItem(session18)}catch{}}
    busy=false;go.disabled=other.disabled=see.disabled=input.disabled=false;
    line.textContent=e.message==='denied'?'密码或密钥不正确，请重新输入。':'书库暂时连接不上，请重试。';
    input.focus();input.select()
   }
  }
  form.onsubmit=e=>{e.preventDefault();const v=input.value.trim();enter(v.match(/#access=([0-9A-Za-z_-]{43})$/)?.[1]||v)};
- if(full)await enter(full[1]);else if(cached)await enter(cached,true);else input.focus()
+ if(full)await enter(full[1]);else if(device)await enter(device,'stored');else if(cached)await enter(cached,true);else input.focus()
 }
 
 
