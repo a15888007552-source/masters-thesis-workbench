@@ -1,0 +1,215 @@
+/* PDF.js 5.4 text selection. Native ranges stay in the browser. */
+;(function () {
+  'use strict';
+  const views = new WeakMap();
+  const turn = {
+    0: '',
+    90: 'rotate(90deg) translateY(-100%)',
+    180: 'rotate(180deg) translate(-100%,-100%)',
+    270: 'rotate(270deg) translateX(-100%)'
+  };
+
+  function clear(wrapper) {
+    const view = views.get(wrapper);
+    if (!view) return;
+    views.delete(wrapper);
+    clearTimeout(view.timer);
+    view.observer?.disconnect();
+    view.layer.remove();
+    if (view.pending) view.job?.cancel();
+  }
+
+  function align(view, viewport) {
+    const { canvas, layer } = view;
+    const rotated = viewport.rotation % 180 !== 0;
+    const w = rotated ? viewport.height : viewport.width;
+    const h = rotated ? viewport.width : viewport.height;
+    // Keep the PDF.js glyph metrics at the original render scale.
+    // Scaling the entire layer avoids drift on resize and canvas downsampling.
+    layer.style.width = w + 'px';
+    layer.style.height = h + 'px';
+    layer.style.setProperty('--total-scale-factor', w / viewport.rawDims.pageWidth);
+    function fit() {
+      const style = getComputedStyle(canvas);
+      const width = parseFloat(style.width) || canvas.clientWidth;
+      const height = parseFloat(style.height) || canvas.clientHeight;
+      layer.style.left = canvas.offsetLeft + 'px';
+      layer.style.top = canvas.offsetTop + 'px';
+      layer.style.transform = 'scale(' + width / viewport.width + ',' +
+        height / viewport.height + ') ' + turn[viewport.rotation];
+    }
+    fit();
+    view.observer = new ResizeObserver(fit);
+    view.observer.observe(canvas);
+    view.observer.observe(layer.parentElement);
+  }
+
+  // On a Chinese desktop the default sans-serif can have very different
+  // advances from a PDF's Latin fallback. Fit each run to its PDF advance.
+  function calibrate(view, content, viewport) {
+    const spans = view.job.textDivs;
+    const runs = content.items.filter(item => typeof item.str === 'string');
+    const fallback = {
+      'sans-serif': 'Arial, sans-serif', serif: '"Times New Roman", serif',
+      monospace: '"Courier New", monospace'
+    };
+    for (const span of spans) {
+      const family = span.style.fontFamily;
+      if (Object.hasOwn(fallback, family)) span.style.fontFamily = fallback[family];
+    }
+    const axis = viewport.rotation % 180 ? 'height' : 'width';
+    const factor = view.canvas.getBoundingClientRect()[axis] / viewport.rawDims.pageWidth;
+    if (!factor) return;
+    const corrections = [];
+    spans.forEach((span, i) => {
+      const run = runs[i];
+      if (!run?.width || !run.str.trim() || span.style.getPropertyValue('--rotate')) return;
+      const width = span.getBoundingClientRect()[axis];
+      if (!width) return;
+      const adjustment = run.width * factor / width;
+      if (Math.abs(adjustment - 1) < .0005) return;
+      const scale = parseFloat(span.style.getPropertyValue('--scale-x')) || 1;
+      corrections.push([span, adjustment * scale]);
+    });
+    for (const [span, scale] of corrections) span.style.setProperty('--scale-x', scale);
+  }
+
+  // Read text nodes only. A full span can otherwise produce both its own
+  // bounding box and a second, slightly taller box for its text child.
+  function extract(layer, range, canvas) {
+    const area = canvas.getBoundingClientRect();
+    if (!area.width || !area.height) return null;
+    const pieces = [], rects = [];
+    const nodeRange = document.createRange();
+    const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (node.tagName === 'BR' && range.intersectsNode(node)) pieces.push('\n');
+        continue;
+      }
+      if (!range.intersectsNode(node)) continue;
+      const start = node === range.startContainer ? range.startOffset : 0;
+      const end = node === range.endContainer ? range.endOffset : node.length;
+      if (start >= end) continue;
+      const text = node.data.slice(start, end);
+      pieces.push(text);
+      if (!text.trim()) continue;
+      nodeRange.setStart(node, start + text.length - text.trimStart().length);
+      nodeRange.setEnd(node, start + text.trimEnd().length);
+      const span = node.parentElement.getBoundingClientRect();
+      for (const r of nodeRange.getClientRects()) {
+        const left = Math.max(area.left, span.left, r.left);
+        const right = Math.min(area.right, span.right, r.right);
+        const top = Math.max(area.top, span.top, r.top);
+        const bottom = Math.min(area.bottom, span.bottom, r.bottom);
+        if (left >= right || top >= bottom) continue;
+        const last = rects.at(-1);
+        const tol = (bottom - top) * 0.15;
+        if (last && Math.abs(last.top - top) < tol && Math.abs(last.bottom - bottom) < tol &&
+            left <= last.right + tol * 2 && right >= last.left - tol * 2) {
+          last.left = Math.min(last.left, left);
+          last.right = Math.max(last.right, right);
+          last.top = Math.min(last.top, top);
+          last.bottom = Math.max(last.bottom, bottom);
+        } else {
+          rects.push({ left, top, right, bottom });
+        }
+      }
+    }
+    const quote = pieces.join('').trim();
+    if (!quote || !rects.length) return null;
+    const pct = ratio => Math.max(0, Math.min(1000000, Math.round(ratio * 1000000)));
+    const boxes = rects.map(r => {
+      const left = pct((r.left - area.left) / area.width);
+      const top = pct((r.top - area.top) / area.height);
+      return [left, top, pct((r.right - area.left) / area.width) - left,
+        pct((r.bottom - area.top) / area.height) - top].map(n => n / 10000);
+    }).filter(b => b[2] > 0 && b[3] > 0);
+    if (!boxes.length) return null;
+    const anchor = rects.find(r => r.bottom > 0 && r.top < innerHeight &&
+      r.right > 0 && r.left < innerWidth) || rects[0];
+    return { quote, boxes,
+      x: Math.max(0, Math.min(innerWidth, (anchor.left + anchor.right) / 2)),
+      y: Math.max(0, Math.min(innerHeight, anchor.top)) };
+  }
+
+  function activeView() {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+    const node = selection.getRangeAt(0).commonAncestorContainer;
+    const layer = (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)
+      ?.closest('.pdfTextLayer');
+    const wrapper = layer?.parentElement;
+    if (!wrapper || wrapper.closest('.pdfBoxMode')) return null;
+    const view = views.get(wrapper);
+    return view?.layer === layer ? view : null;
+  }
+
+  let dragging = false;
+  function schedule(delay) {
+    const view = activeView();
+    if (!view || dragging) return;
+    clearTimeout(view.timer);
+    view.timer = setTimeout(() => {
+      if (dragging || activeView() !== view || !view.layer.isConnected) return;
+      const result = extract(view.layer, window.getSelection().getRangeAt(0), view.canvas);
+      if (!result) return;
+      const key = JSON.stringify([result.quote, result.boxes]);
+      if (view.lastKey === key) return;
+      view.lastKey = key;
+      view.select(result);
+    }, delay);
+  }
+  // The document listeners do not retain page objects when the reader changes pages.
+  document.addEventListener('pointerdown', event => {
+    const wrapper = event.target.closest?.('.pdfTextLayer')?.parentElement;
+    const view = wrapper && views.get(wrapper);
+    dragging = !!view;
+    if (view) view.lastKey = null;
+  }, true);
+  document.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    schedule(0);
+  }, true);
+  document.addEventListener('pointercancel', () => { dragging = false; }, true);
+  window.addEventListener('blur', () => { dragging = false; });
+  document.addEventListener('selectionchange', () => schedule(160));
+
+  async function pdfSelection(lib, page, viewport, wrapper, select) {
+    clear(wrapper);
+    const canvas = wrapper.querySelector('canvas');
+    if (!canvas || !lib?.TextLayer || typeof select !== 'function') return false;
+    const layer = document.createElement('div');
+    layer.className = 'pdfTextLayer';
+    const view = { layer, canvas, select, pending: true };
+    views.set(wrapper, view);
+    try {
+      const content = await page.getTextContent({ disableNormalization: true });
+      if (views.get(wrapper) !== view) return false;
+      if (!content.items.some(item => item.str?.trim())) {
+        clear(wrapper);
+        return false;
+      }
+      layer.lang = content.lang || '';
+      wrapper.append(layer);
+      view.job = new lib.TextLayer({ textContentSource: content, container: layer, viewport });
+      align(view, viewport);
+      await view.job.render();
+      view.pending = false;
+      if (views.get(wrapper) !== view) return false;
+      calibrate(view, content, viewport);
+      view.job = null;
+      return views.get(wrapper) === view;
+    } catch (error) {
+      if (views.get(wrapper) !== view) return false;
+      view.pending = false;
+      clear(wrapper);
+      console.warn('此页文字层不可用，可改用区域标记。', error?.name);
+      return false;
+    }
+  }
+  pdfSelection.clear = clear;
+  window.pdfSelection = pdfSelection;
+})();
