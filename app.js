@@ -1950,16 +1950,56 @@ function reader(root,r,d,iv,v,a,rev){
   if(!ref?.quote)return [];
   return (ref.items?.length?ref.items.map(quote=>({quote})):[ref]).map(t=>at48(text,t,true)).filter(Boolean)
  }
- function restoreLink48(){linking=null;plane.classList.remove('link48')}
+ function waitLink50(){
+  const pending=linking;
+  if(!pending)return;
+  const cancel=btn('取消关联',()=>{restoreLink48();showNote([pending.n],false)},{class:'cancel50',title:'取消这次选择（Esc）'});
+  const add=sideTop.querySelector('.add-note');
+  if(add){add.hidden=true;add.after(cancel)}
+ }
+ function cancelLink50(){
+  const old=linking;restoreLink48();
+  if(old&&all.includes(old.n))showNote([old.n],false)
+ }
+ function useExisting50(n,lang){
+  if(!linking||!n||!getSelection().isCollapsed)return;
+  if(lang!==linking.to)return;
+  if(lang==='translation'){
+   const ref=other48(n);
+   if(ref?.quote)applyLink48({lang,quote:ref.quote,at:ref.at});
+   return
+  }
+  const ref=n.lang==='translation'?n.origin||translationRef(v,a,page,n):n;
+  if(!ref)return;
+  const boxes=ref.boxes?.length?ref.boxes:ref.rectangles?.length&&viewport?pdfBoxes(ref.rectangles):phraseBoxes(plane,ref.quote);
+  const range=at48(page.text,ref,true);
+  if(mode==='text'&&range){
+   applyLink48({lang:'original',quote:page.text.slice(range.start,range.end),at:range.start,boxes});return
+  }
+  if(boxes.length)applyLink48({lang:ref.quote?'pdf':'area',quote:ref.quote||'',boxes})
+ }
+ plane.addEventListener('click',e=>{
+  if(!linking||linking.to!=='original'||rectMode||!getSelection().isCollapsed)return;
+  const hit=Array.from(plane.querySelectorAll('.overlay[data-note]')).reverse().find(el=>{
+   const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
+  });
+  if(hit)useExisting50(all[Number(hit.dataset.note)],'original')
+ });
+
+ function restoreLink48(){
+  linking=null;plane.classList.remove('link48');
+  sideTop.querySelector('.cancel50')?.remove();
+  const add=sideTop.querySelector('.add-note');if(add)add.hidden=false
+ }
  function armChinese48(n){
   if(n.page!==pg||!page.zh)return;
   restoreLink48();linking={n,to:'translation'};
   tab='中译';paintSide();
-  message('请在右侧划选对应的中译。按 Esc 取消。')
+  waitLink50();message('划选右侧中译，或点击已有高亮。')
  }
  function applyLink48(mark){
   const {n,to}=linking;
-  if(n.page!==pg||!all.includes(n)||!precise(n)){restoreLink48();message('选区已改变，请重新选择。');return}
+  if(n.page!==pg||!all.includes(n)||(n.lang!=='page'&&!precise(n))){restoreLink48();message('选区已改变，请重新选择。');return}
   if(JSON.stringify(read(key,[]))!==JSON.stringify(own)){restoreLink48();message('笔记刚有更新，已保留原记录。');return}
   if(to==='translation'&&!at48(page.zh,mark))return;
   const before=structuredClone(own),prior=stack.forward.slice();
@@ -1975,7 +2015,17 @@ function reader(root,r,d,iv,v,a,rev){
    }
    own.push(t)
   }
-  if(to==='translation'){
+  if(t.lang==='page'||(t.wasPage50&&t.lang!=='translation'&&to==='original')){
+   t.wasPage50=true;t.lang=mark.lang;t.matched=true;
+   t.quote=mark.quote||'';delete t.at;delete t.boxes;delete t.rectangles;
+   if(Number.isInteger(mark.at))t.at=mark.at;
+   if(mark.boxes?.length)t.boxes=structuredClone(mark.boxes);
+   else if(mark.lang==='original')t.boxes=phraseBoxes(plane,mark.quote);
+   if(mark.lang==='translation')t.origin=translationRef(v,a,page,t)
+  }else if(to==='translation'){
+   if(t.wasPage50&&t.lang==='translation'){
+    t.quote=mark.quote;t.at=mark.at;t.matched=true;
+   }
    t.translation48={quote:mark.quote,at:mark.at,manual:true};
    if(t.pairQuote)t.pairQuote=mark.quote
   }else{
@@ -2013,7 +2063,7 @@ function reader(root,r,d,iv,v,a,rev){
  function armLink(n){
   restoreLink48();linking={n,to:'original'};plane.classList.add('link48');
   if(scan&&mode!=='text')setMode('scan');
-  message('请划选左边的原句，也可以点“框选”圈出原句。')
+  waitLink50();message('划选左侧原句、点击已有高亮，或用“框选”圈出原文。')
  }
  const ocrKey='ocr-v2/'+key+'/'+pg;
  const ocrStatus=h('span',{class:'ocr-state',role:'status'}),ocrLang=h('select',{'aria-label':'OCR 语言',title:'OCR 语言'},[['eng','英语'],['deu','德语'],['ita','意语'],['chi_sim','中文']].map(([k,t])=>h('option',{value:k,selected:k===read('thesis:lang:'+d.id,v.publicText||isMs?'deu':d.region==='国内'?'chi_sim':isScore?'ita':'eng')},t)));
@@ -2134,7 +2184,7 @@ function reader(root,r,d,iv,v,a,rev){
   let start=0;for(let end of stops){
    let match=ranges.filter(z=>start>=z.start&&end<=z.end),s=text.slice(start,end);
    if(notes47&&start===cut47)box.append(notes47);
-   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor','data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(!linking&&getSelection().isCollapsed)showNote(match.map(m=>m.n),lang==='translation')}},s):marked(s,terms(r.P.get('q')||'')));start=end
+   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor','data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(linking){useExisting50(match[0].n,lang);return}if(getSelection().isCollapsed)showNote(match.map(m=>m.n),lang==='translation')}},s):marked(s,terms(r.P.get('q')||'')));start=end
   }
   box.addEventListener('pointerup',()=>setTimeout(()=>{
    let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return;
@@ -2239,6 +2289,10 @@ function reader(root,r,d,iv,v,a,rev){
     box.append(h('div',{class:'edit-controls'},editOld,delOld))
    }
   }
+  if(expanded&&n.page===pg&&(n.lang==='page'||(n.wasPage50&&n.lang!=='translation'))){
+   box.append(btn(n.lang==='page'?'关联原句':'重新关联原句',()=>armLink(n),{class:'sync48'}));
+   if(n.lang==='page'&&page.zh)box.append(btn('关联中译',()=>armChinese48(n),{class:'sync48'}))
+  }
   if(expanded&&n.lang==='translation'){
    const ref=n.origin||translationRef(v,a,findPage(n.page),n);
    if(ref?.quote)box.append(h('blockquote',{class:'original-quote',onclick:jump},ref.quote));
@@ -2246,7 +2300,7 @@ function reader(root,r,d,iv,v,a,rev){
   }
   if(expanded&&ok&&n.page===pg&&page.zh&&['original','pdf','area','translation'].includes(n.lang)){
    const bound=other48(n);
-   if(n.lang!=='translation'||n.origin?.manual){
+   if(n.lang!=='translation'||n.origin?.manual||n.wasPage50){
     if(n.lang!=='translation'&&bound?.quote&&!n.pairQuote&&!pair19(n))box.append(h('blockquote',{class:'pair-zh',onclick:jump},bound.quote));
     box.append(btn(bound?'重新关联中译':'关联中译',()=>armChinese48(n),{class:'sync48'}))
    }
@@ -2343,7 +2397,7 @@ function reader(root,r,d,iv,v,a,rev){
  }
  const esc=e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('textarea,input,[contenteditable]')&&!document.querySelector('dialog[open]')){e.preventDefault();restoreEdit(e.shiftKey?1:-1);return}
-  if(e.key==='Escape'){restoreLink48();$('.inkpop')?.remove();root.classList.remove('focus');if(rectMode)rectBtn.click()}if(e.target.matches('textarea,input,select,[contenteditable]')||e.target.closest?.('[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft')go(pg-1);if(e.key==='ArrowRight')go(pg+1)};
+  if(e.key==='Escape'){cancelLink50();$('.inkpop')?.remove();root.classList.remove('focus');if(rectMode)rectBtn.click()}if(e.target.matches('textarea,input,select,[contenteditable]')||e.target.closest?.('[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft')go(pg-1);if(e.key==='ArrowRight')go(pg+1)};
  const away=e=>{if(!e.target.closest('.inkpop'))$('.inkpop')?.remove()};
  document.addEventListener('keydown',esc);document.addEventListener('pointerdown',away);
  setMode(mode);scale(zoom);if(chosen&&chosen.page===pg)showNote([chosen],mode==='text');else paintSide();render();
