@@ -457,6 +457,14 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 @media(min-width:801px) and (max-width:1100px){:root body.wb{--density:min(.80,var(--desk-density,.67))}}
 @media(max-width:800px){.size-select{display:none!important}}
 
+.wb .ocr-tools{display:flex;gap:5px;align-items:center;min-width:0}.ocr-tools select{width:74px}.ocr-state{font-size:14px;color:var(--db-clay-ink)}
+.wb .strip .wb-ghost:disabled{opacity:.4}.wb .strip .wb-ghost[aria-pressed=true]{background:var(--db-clay-soft);color:var(--db-clay-ink)}
+.wb .strip{gap:5px;justify-content:flex-start}.wb .strip .controls{margin-left:auto}
+.wb .plane .scanText{inset:0;overflow:hidden}.wb .plane .scanText span{line-height:1.02}
+.wb .memo .original-quote{border-left:3px solid var(--db-clay);font-size:17px;cursor:pointer}
+.wb .read-source .transcript .typeset{font-size:max(19px,var(--txt,19px))}
+@media(max-width:800px){.wb .strip .controls{margin:0;flex-wrap:wrap}.wb .ocr-tools{margin-left:0}}
+
 .wb-data,.ch-main{padding:30px 3%;color:var(--db-ink);min-width:0;overflow:auto}
 .wb-data{max-width:960px;margin:0 auto}
 .wb-data h1,.ch-heading h1{font-size:27px;font-weight:650;margin:0}

@@ -210,6 +210,37 @@
       return false;
     }
   }
+  function placeOCR(wrapper,words,select){
+    clear(wrapper);
+    const canvas=wrapper.querySelector('canvas,img');
+    if(!canvas||!words?.length)return false;
+    const layer=document.createElement('div');layer.className='pdfTextLayer scanText';
+    const view={layer,canvas,select,pending:false};views.set(wrapper,view);
+    const W=canvas.naturalWidth||canvas.width,H=canvas.naturalHeight||canvas.height;
+    layer.style.width=W+'px';layer.style.height=H+'px';
+    const ctx=document.createElement('canvas').getContext('2d');
+    let last=null;
+    for(const [x,y,w,h,t] of words){
+      if(!t||!(w>0&&h>0))continue;
+      let span=document.createElement('span'),sz=Math.max(1,H*h*.01);
+      if(last){
+       if(x<last[0]-1||y>last[1]+Math.max(h,last[3])*.85)layer.append(document.createElement('br'));
+       else last[4].textContent+=' ';
+      }
+      ctx.font=sz+'px "Times New Roman",serif';
+      const fit=w*W*.01/Math.max(1,ctx.measureText(t).width);
+      span.style.cssText='left:'+x+'%;top:'+y+'%;height:'+h+'%;font-size:'+sz+'px;font-family:"Times New Roman",serif;transform:scaleX('+fit+')';
+      span.textContent=t;layer.append(span);last=[x,y,w,h,span]
+    }
+    wrapper.append(layer);
+    const size=()=>{const st=getComputedStyle(canvas);
+      layer.style.transform='scale('+(parseFloat(st.width)||canvas.clientWidth)/W+','+(parseFloat(st.height)||canvas.clientHeight)/H+')'
+    };
+    size();view.observer=new ResizeObserver(size);view.observer.observe(canvas);
+    return true
+  }
+  pdfSelection.words=placeOCR;
+
   pdfSelection.clear = clear;
   window.pdfSelection = pdfSelection;
 })();
