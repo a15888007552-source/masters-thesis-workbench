@@ -55,7 +55,7 @@ function movePill(key, instant) {
 }
 let first = true;
 function route() {
-  clearReader(); const r = parse();
+  clearReader(); const r = parse();if(['nav','search'].includes(r.name))lastShelf=location.hash;
   movePill(r.key, first);
   const show = r.name === 'home' ? views.home : views.other;
   const hide = show === views.home ? views.other : views.home;
@@ -99,8 +99,8 @@ const code=(id,v)=>'thesis:v1:'+id+':'+v;
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 function save(k,x){try{localStorage.setItem(k,JSON.stringify(x));return true}catch{message('浏览器无法保存，请先导出备份。');return false}}
 let msgTimer;
-function message(t){$('#msg').hidden=false;$('#msg').textContent=t;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('#msg').hidden=true,5000)}
-let pack=null, docs=[], activeHandle=null;
+function message(t){$('#msg').hidden=false;$('#msg').textContent=t;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('#msg').hidden=true,2400)}
+let lastShelf='',pack=null, docs=[], activeHandle=null;
 const byId=id=>docs.find(x=>x.id===id);
 const versions=x=>x.versions||[];
 const vals=x=>[...new Set(x.filter(Boolean))];
@@ -146,7 +146,7 @@ async function choose(){
  }catch(e){if(e.name!=='AbortError'){message('请选择可读的论文资料包。');selectFile()}}
 }
 async function detach(){
- await stash('remove').catch(()=>{}); activeHandle=pack=null;$('#localfile').value='';$('#wb-quick input').value='';setLibrary();location.hash='#/';route()
+ await stash('remove').catch(()=>{}); activeHandle=pack=null;lastShelf='';$('#localfile').value='';$('#wb-quick input').value='';setLibrary();location.hash='#/';route()
 }
 function desk(){
  const personal=pack?.index.progress;
@@ -156,7 +156,7 @@ function desk(){
  '创作与版本　比较亲笔总谱与 1918 年印本，同一场景在两个版本里有哪些差异？'
  ],chapters:[],next:['✱ 对读原典中的表演论述和总谱，再回到亲笔手稿核对。']};
  renderDashboard(dash,{progress:p});dash.classList.toggle('public-mode',!personal);
- $('.db-updated').hidden=!p.updated;$('#article').textContent=p.paper||'单篇论文与学位论文分开记录。打开本机资料后可查看已有记录。';
+ $('#publicList')?.remove();$('.db-updated').hidden=!p.updated;$('#article').textContent=p.paper||'单篇论文与学位论文分开记录。打开本机资料后可查看已有记录。';
  $('#open').replaceChildren(icon('db-i-import'),personal?'更换本机资料':'打开本机论文资料');
  $('#mount').textContent=pack?'断开本机资料':'打开本机资料';
  $('#scope').textContent=pack?'本机资料 · '+pack.index.docs.length+' 条':'文献与研究笔记';
@@ -203,6 +203,13 @@ async function start(){
  $('#localfile').onchange=e=>{let f=e.target.files[0];if(f)mount(f).catch(()=>message('读取失败，请确认资料包完整。'))};
  $('#mount').onclick=()=>pack?detach():choose();$('#open').onclick=choose;$('#backup').onclick=backup;
  $('#jot').value=read('thesis:v1:jot','');
+ window.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
+ window.addEventListener('drop',async e=>{
+  if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();
+  const f=e.dataTransfer.files[0],item=e.dataTransfer.items[0];if(!f||!/\.(thesis|json)$/i.test(f.name))return message('请选择论文资料包或新增笔记备份。');
+  let handle=null;try{handle=await item.getAsFileSystemHandle?.()}catch{}
+  try{await mount(f,handle)}catch{message('读取失败，请确认文件完整。')}
+ });
  $('#jot').oninput=e=>{$('.jot-status').textContent=save('thesis:v1:jot',e.target.value)?'已在此浏览器保存':'未保存'};
  setLibrary();route();
  try{const handle=await stash('get');if(handle&&!pack&&await handle.queryPermission({mode:'read'})==='granted')await mount(await handle.getFile(),handle,true);
@@ -225,32 +232,56 @@ function tile(d,p={},hit=''){
  const v=d.versions[+p.v-1||0],many=d.versions.length;
  let locked=d.locked;
  const n=d.versions.reduce((n,v)=>n+(+v.notes||0),0);
- return h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},d.title),
+ let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
- h('div',{class:'badges'},vals([d.kind,many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'有中译':'',locked?'需本机资料':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},'↗'))
-}
-function filters(params){
- let src=docs,navbox=h('div',{class:'filters'});
- const options=[['level','资料性质',['一手','二手','工作区']],['region','地域',['国内','国外','待核']],['kind','类型',['著作','论文','学位论文','总谱','缩谱','手稿','台本','书信','日记','笔记','待核']]];
- for(let [i,[key,title,order]] of options.entries()){
-  let a=ordered(src.map(d=>d[key]),order),sel=params.get(key);
-  const row=h('div',{class:'choices'},h('b',{},title));
-  for(const t of ['',...a]){
-   let q=new URLSearchParams(params);for(const [k] of options.slice(i))q.delete(k);if(t)q.set(key,t);
-   row.append(h('a',{href:'#/nav?'+q,'aria-current':(sel||'')===t?'true':null},t||'全部',h('small',{},t?src.filter(d=>d[key]===t).length:src.length)))
-  }
-  navbox.append(row);if(sel)src=src.filter(d=>d[key]===sel)
+ h('div',{class:'badges'},vals([d.kind,many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',locked?'打开资料包后阅读':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'本机':'阅读 ›'));
+ if(d.id==='a298'&&!hit&&d.versions.length===11){
+  const book=h('div',{class:'folio-set'},rec,h('nav',{class:'parts','aria-label':'手稿分册'},d.versions.map((x,i)=>link('第 '+(i+1)+' 册',slug(d.id,{v:i+1})))));
+  return book
  }
- return [navbox,src]
+ return rec
 }
+
 function viewNav(r){
- let [bar,rows]=filters(r.P),out=h('div',{class:'shelf'});
- const groups=new Map;
- for(let d of rows){let name=[d.level+(d.level==='工作区'?'':'文献'),d.region,d.kind].join('　/　');if(!groups.has(name))groups.set(name,[]);groups.get(name).push(d)}
- let sort=(s)=>s.startsWith('一手')?0:s.startsWith('二手')?1:2;
- let imp=d=>['1918','a298','entwurf','knyt','schwarz','1917'].indexOf(d.id);
- for(let [key,a] of [...groups].sort(([k,v],[l,w])=>sort(k)-sort(l)||Math.min(...v.map(x=>imp(x)<0?20:imp(x)))-Math.min(...w.map(x=>imp(x)<0?20:imp(x)))))out.append(h('section',{},h('h2',{},key,h('small',{},'　'+a.length)),h('div',{class:'records'},a.map(d=>tile(d)))));
- return h('div',{},pageHead([['工作台','#/'],['文献导航']],'文献导航',pack?'按文献性质、地域和类型浏览。同一著作的不同扫描本可在阅读区切换。':'公开原件可直接翻阅。打开本机资料后，可查看私人文献、译文与 Zotero 笔记。'),bar,out)
+ const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
+ const kinds=['著作','论文','学位论文','总谱','缩谱','手稿','台本','书信','日记','笔记','待核'];
+ const url=values=>'#/nav?'+new URLSearchParams(values);
+ const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},'我的书库'));
+ const row=(name,count,values,depth,on)=>h('a',{class:'branch t'+depth,href:url(values),'aria-current':on?'true':null},h('span',{},name),h('small',{},count));
+ const primary=docs.filter(x=>x.level!=='工作区');
+ tree.append(row('全部文献',primary.length,{},0,!level&&!filter));
+ for(const L of ['一手','二手']){
+  let group=docs.filter(d=>d.level===L);if(!group.length)continue;
+  tree.append(row(L+'文献',group.length,{level:L},0,level===L&&!region));
+  for(let R of ['国内','国外','待核']){
+   let list=group.filter(d=>d.region===R);if(!list.length)continue;
+   let open=level===L&&region===R;
+   tree.append(row(R,list.length,{level:L,region:R},1,open&&!kind));
+   if(open||level===L&&!region||!pack)for(const K of ordered(list.map(d=>d.kind),kinds))
+    tree.append(row(K,list.filter(d=>d.kind===K).length,{level:L,region:R,kind:K},2,open&&kind===K))
+  }
+ }
+ let work=docs.filter(x=>x.level==='工作区');
+ if(work.length){
+  tree.append(row('工作资料',work.length,{level:'工作区'},0,level==='工作区'&&!kind));
+  if(level==='工作区')for(let K of ordered(work.map(x=>x.kind),kinds))tree.append(row(K,work.filter(d=>d.kind===K).length,{level,kind:K},1,kind===K))
+ }
+ const shelves={'有中译':d=>d.versions.some(v=>v.translated),'有批注':d=>d.versions.some(v=>v.notes||read(code(d.id,d.versions.indexOf(v)),[]).length),'Zotero':d=>d.zotero,'我的笔记':d=>d.versions.some((v,i)=>read(code(d.id,i),[]).length)};
+ tree.append(h('h2',{},'常用'));
+ for(let [f,test] of Object.entries(shelves)){let n=docs.filter(test).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
+ const src=filter&&Object.hasOwn(shelves,filter)?docs.filter(shelves[filter]):(level?docs:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
+ const box=h('div',{class:'records'}),num=h('small'),q=h('input',{type:'search',placeholder:'在当前分类找题名、作者…','aria-label':'在当前分类查找'});
+ const sort=h('select',{'aria-label':'排序'},['常用优先','年份从新到旧','年份从旧到新','按题名'].map(s=>h('option',{},s)));
+ function refresh(){
+  let list=src.filter(d=>norm(d.title+' '+publine(d)).includes(norm(q.value)));
+  if(sort.selectedIndex===3)list.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
+  else if(sort.selectedIndex)list.sort((a,b)=>(sort.selectedIndex===1?-1:1)*((parseInt(a.year)||0)-(parseInt(b.year)||0)));
+  num.textContent=list.length+' 条';box.replaceChildren(...list.map(d=>tile(d)));
+  if(!list.length)box.append(h('p',{class:'empty'},'这一分类下没有符合条件的文献。'))
+ }
+ const caption=filter||[level?(level==='工作区'?'工作资料':level+'文献'):'全部文献',region,kind].filter(Boolean).join(' / ');
+ q.oninput=sort.onchange=refresh;refresh();
+ return h('div',{class:'library'},tree,h('section',{class:'lib-list'},h('div',{class:'lib-tools'},h('b',{},caption),num,q,sort),box))
 }
 function viewAdv(){
  let rows=h('div',{}),form=h('form',{class:'query'});
@@ -308,10 +339,10 @@ function viewSearch(r){
 function viewHelp(){
  return h('div',{},pageHead([['工作台','#/'],['使用说明']],'使用说明','公开文献可直接阅读。私人资料由本机浏览器读取。'),
  h('div',{class:'wb-help'},h('div',{},
- h('h2',{},'打开论文资料'),h('p',{},'在自己的设备点“打开本机资料”，选取 .thesis 文件。Chrome 或 Edge 可记住文件句柄，权限到期后点“重连本机资料”。普通文件选择只在本页有效。断开后，原文件仍在本机。'),
+ h('h2',{},'打开论文资料'),h('p',{},'把 .thesis 文件拖到网页上，或点“打开本机资料”选取文件。Chrome 或 Edge 可记住文件句柄，权限到期后点“重连本机资料”。普通文件选择只在当前页面有效。断开后，原文件仍在本机。'),
  h('p',{},'资料包里有私人原件，请勿分享。工作台不会把文件发到服务器。旧工作台的 JSON 可用于查看文字，原件和双语定位请用完整资料包。'),
- h('h2',{},'对读与批注'),h('p',{},'按 ← → 翻页。在左栏切换原页和文字。点击黄色原句，右栏显示对应笔记。蓝色底纹是检索命中。没有唯一匹配的句子只列待核。印页和 PDF 页分开显示。译文按已有覆盖范围呈现。'),
- h('p',{},'划选文字后点“记笔记”。随手记和新增批注仅保存在当前浏览器，清理站点数据前请导出。换设备后可从“导入笔记备份”合并。避免在公共设备使用，同一 GitHub Pages 账号下的项目共享浏览器来源。'),
+ h('h2',{},'对读与批注'),h('p',{},'按 ← → 翻页。在左栏切换“原页”和“文字”。有文字层时直接划选。扫描图先点“框选”，拖出需要的区域。点击黄色原句，右栏显示对应笔记。蓝色底纹是检索命中。没有唯一匹配的句子只列待核。印页和 PDF 页分开显示。译文按已有覆盖范围呈现。'),
+ h('p',{},'选完后点颜色即可高亮，也可以点“写笔记”。随手记和新增批注仅保存在当前浏览器，清理站点数据前请导出。换设备后可从“导入笔记备份”合并。避免在公共设备使用，同一 GitHub Pages 账号下的项目共享浏览器来源。'),
  h('h2',{},'文献检索'),h('p',{},'按 Ctrl K 或 / 快速检索。空格表示同时出现，竖线表示任选，减号排除，标题: 限题名。文献检索页可按字段、年份、文献类型及批注状态筛选。'),
  h('h2',{},'公开原件与来源'),h('p',{},'1918 年总谱据 IMSLP 公版扫描，扫描者 Konrad Stein。1916 年增订本据 Wikimedia Commons 公版影印，原文节录与中译、编者注单列。手稿据柏林国立图书馆 Mus.Nachl. F. Busoni A, 298（Public Domain Mark 1.0）。十一册为阅读分段。'),
  window.CATALOG.map(d=>h('p',{},link(d.title+' ↗',d.ref)))),h('aside',{class:'wb-panel'},h('h3',{},'本机资料'),btn('选择资料包',choose),btn('导入笔记备份',selectFile),btn('导出新增笔记',backup),pack?btn('断开本机资料',detach):null)))
@@ -343,7 +374,7 @@ async function pdfFile(v,file,key){
  loader=lib.getDocument(options);return [lib,await loader.promise]
 }
 function viewDoc(r){
- let d=byId(r.id),back=link('‹ 文献导航','#/nav','back');
+ let d=byId(r.id),back=link('‹ 返回书库','#/nav','back');
  if(!d||d.locked)return h('div',{class:'denied'},back,h('h1',{},d?.title||'此文献需要本机资料'),h('p',{},d?publine(d):''),h('p',{},d?.reason||'请在自己的设备上选择论文资料包。'),btn('打开本机资料',choose,{class:'wb-btn'}),d?link('出版来源 ↗',d.ref):null);
  document.body.classList.add('reading');
  const iv=Math.max(0,Math.min(d.versions.length-1,parseInt(r.P.get('v')||1)-1||0)),v=d.versions[iv];
@@ -368,7 +399,7 @@ function reader(root,r,d,iv,v,a,rev){
  const idx=Number(r.P.get('n'))-1,chosen=all[idx];
  let mode=r.P.get('mode')==='text'&&page.text?'text':scan?'scan':'text';
  if(chosen?.lang==='original'&&chosen.matched&&!chosen.rectangles?.length&&!chosen.boxes?.length&&page.text)mode='text';
- let tab=chosen?'笔记':page.zh?'对译':'笔记',rectMode=false,viewport=null,task=null,disposeLayer=()=>{},disposed=false,lastInk=read('thesis:ink',0),filter='',query='',active=null;
+ let tab=chosen?'笔记':page.zh?'中译':'笔记',rectMode=false,viewport=null,task=null,disposeLayer=()=>{},disposed=false,lastInk=read('thesis:ink',0),filter='',query='',active=null;
  let source=h('div',{class:'read-source'}),plane=h('div',{class:'plane'}),side=h('div',{class:'read-side'}),detail=h('div',{class:'side-scroll'}),sideTop=h('div',{class:'side-tabs'}),bar=h('div',{class:'strip'}),title=h('div',{class:'rd-title'});
  const param=(n,more={})=>slug(d.id,{v:iv+1,p:n,...(mode==='text'?{mode}:{}),...more});
  const go=(n,more={})=>{if(n<min||n>max)return;location.hash=param(n,more)};
@@ -377,12 +408,13 @@ function reader(root,r,d,iv,v,a,rev){
  const vers=h('div',{class:'wb-vers'},h('span',{class:'wb-vers-main',title:v.title},h('i'),v.title),d.versions.length>1?h('details',{},h('summary',{},(isMs?'切换分册':'其他版本')+' · '+(isMs?d.versions.length:d.versions.length-1)),h('ul',{},d.versions.map((w,j)=>j!==iv?h('li',{},link(w.title,slug(d.id,{v:j+1}))):null))):null);
  const cite=()=>{let dialog=h('dialog',{class:'cite'},h('h2',{},'引用与版本'),h('p',{},v.citation||[d.title,publine(d)].join(' · ')),h('p',{},label(pg)+(isPDF?'　/　PDF '+pg:'')),v.catalogNote?h('p',{},v.catalogNote):null,d.ref?link('查看公开来源 ↗',d.ref):null);
   dialog.append(h('div',{},btn('复制引用',async()=>{try{await navigator.clipboard.writeText(dialog.querySelector('p').innerText+'　'+label(pg));message('已复制引用')}catch{message('请选中文字复制')}}),btn('关闭',()=>dialog.close())));document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()};
- const back=link('‹ 文献导航','#/nav','back');
- title.append(back,titleEl,vers,btn('引用',cite),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
+ const back=link('‹ 返回书库',lastShelf||'#/nav','back');
+ const parts=isMs?h('select',{'aria-label':'手稿分册',onchange:e=>location.hash=slug(d.id,{v:e.target.value})},d.versions.map((w,j)=>h('option',{value:j+1,selected:iv===j},'第 '+(j+1)+' 册'))):vers;
+ title.append(back,titleEl,parts,btn('引用',cite),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
  const input=h('input',{type:'number',min,max,value:pg,'aria-label':'跳至页序',onchange:e=>go(+e.target.value),onkeydown:e=>{if(e.key==='Enter')go(+e.target.value)}});
- const turn=h('div',{class:'turn'},btn('‹',()=>go(pg-1),{disabled:pg===min,'aria-label':'上一页'}),input,h('small',{},'/ '+max),btn('›',()=>go(pg+1),{disabled:pg===max,'aria-label':'下一页'}),h('b',{},label(pg)));
+ const turn=h('div',{class:'turn'},btn('上一页',()=>go(pg-1),{disabled:pg===min,'aria-label':'上一页'}),input,h('small',{},'/ '+max),btn('下一页',()=>go(pg+1),{disabled:pg===max,'aria-label':'下一页'}),h('b',{},label(pg)));
  const switchBtn=btn('原页',()=>setMode('scan'),{disabled:!scan});
- const textBtn=btn('原文',()=>setMode('text'),{disabled:!page.text});
+ const textBtn=btn('文字',()=>setMode('text'),{disabled:!page.text});
  const rectBtn=btn('框选',()=>{rectMode=!rectMode;plane.classList.toggle('pdfBoxMode',rectMode);rectBtn.setAttribute('aria-pressed',String(rectMode));if(rectMode)message('拖动框选谱面或扫描区，松开后选颜色或写笔记。')});
  const mag=btn(zoom+'%',()=>scale(100),{title:'恢复适宽'});
  function scale(n){zoom=Math.max(65,Math.min(240,n));mag.textContent=zoom+'%';plane.style.width=zoom+'%';source.style.setProperty('--txt',18*zoom/100+'px')}
@@ -439,7 +471,7 @@ function reader(root,r,d,iv,v,a,rev){
  }
  function noteCard(n,expanded=false){
   let mine=own.includes(n),ok=precise(n),pending=!ok&&n.lang!=='page';
-  let t=n.page?label(n.page):'页码待核';
+  let t=n.page?(n.label&&d.id!=='knyt'&&!isMs&&!isScore&&n.source==='Zotero'?'标注页 '+n.label+' · PDF '+n.page:label(n.page)):'页码待核';
   const jump=()=>{if(!n.page||n.page<min||n.page>max)return showNote([n],false);
    if(n.page!==pg)return go(n.page,{n:all.indexOf(n)+1,...(n.lang==='area'||n.lang==='pdf'?{mode:'scan'}:{})});
    if(ok&&n.lang==='original'&&page.text&&!(n.rectangles?.length||n.boxes?.length))setMode('text');
@@ -457,9 +489,9 @@ function reader(root,r,d,iv,v,a,rev){
   return box
  }
  function paintSide(ns=[]){
-  sideTop.replaceChildren(...['对译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{tab=t;active=null;paintSide()},{'aria-pressed':String(t===tab)})),btn('＋ 页注',()=>create({lang:'page'},lastInk,true),{class:'add-note'}));
+  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{tab=t;active=null;paintSide()},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>create({lang:'page'},lastInk,true),{class:'add-note'}));
   detail.replaceChildren();detail.scrollTop=0;
-  if(tab==='对译'){
+  if(tab==='中译'){
    detail.append(h('div',{class:'side-caption'},label(pg),'　/　中译',v.translated?'　·　有译文 '+v.translated+' 页':''));
    if(page.zh)detail.append(selectable(page.zh,'translation'));
    else detail.append(h('p',{class:'empty'},'此页暂无对照译文。'),...(a.pages||[]).filter(p=>p.zh).slice(0,12).map(p=>link(label(p.page),param(p.page),'jump')));
@@ -473,7 +505,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(ns.length){
    detail.append(btn('‹ 全部笔记',()=>{active=null;paintSide()}),...ns.map(n=>noteCard(n,true)));
    if(ns[0]?.lang==='translation'&&page.zh)detail.append(selectable(page.zh,'translation'));
-   else if(page.zh)detail.append(h('details',{class:'attachment'},h('summary',{},'本页中译'),selectable(page.zh,'translation')));
+   else if(page.zh)detail.append(h('details',{class:'attachment',open:true},h('summary',{},'本页中译'),selectable(page.zh,'translation')));
    return
   }
   let search=h('input',{type:'search',placeholder:'查找原句和笔记',value:query,'aria-label':'筛选笔记'}),list=h('div',{class:'memo-list'});
@@ -531,13 +563,13 @@ function reader(root,r,d,iv,v,a,rev){
     }else{url=URL.createObjectURL(file);urls.push(url)}
     let im=h('img',{src:url,referrerpolicy:'no-referrer',alt:d.title+' · '+label(pg),draggable:'false'});await im.decode();if(disposed)return;plane.replaceChildren(im);overlays()
    }
-   if(chosen&&precise(chosen)&&mode==='scan')plane.querySelector('.hit')?.scrollIntoView({block:'center'});
+   if(chosen&&precise(chosen)&&mode==='scan'&&active===chosen)plane.querySelector('.hit')?.scrollIntoView({block:'center'});
   }catch(err){if(!disposed){console.error(err.name,err.message?.slice(0,120));plane.replaceChildren(h('div',{class:'empty'},'原页未能载入。',btn('重新载入',()=>{loader=null;render()}),v.scan==='ms'?btn('打开本机资料',choose):null))}}
  }
  const esc=e=>{if(e.key==='Escape'){$('.inkpop')?.remove();root.classList.remove('focus');if(rectMode)rectBtn.click()}if(e.target.matches('textarea,input,select')||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;if(e.key==='ArrowLeft')go(pg-1);if(e.key==='ArrowRight')go(pg+1)};
  const away=e=>{if(!e.target.closest('.inkpop'))$('.inkpop')?.remove()};
  document.addEventListener('keydown',esc);document.addEventListener('pointerdown',away);
- setMode(mode);scale(zoom);paintSide();if(chosen&&chosen.page===pg)showNote([chosen],false);render();
+ setMode(mode);scale(zoom);paintSide();if(chosen&&chosen.page===pg)showNote([chosen],mode==='text');render();
  return {dispose(){disposed=true;task?.cancel();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away)}}
 }
 
