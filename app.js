@@ -1278,7 +1278,7 @@ function cleanChapter(s,data,sec,url){
   const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
   for(const [docId,list] of byDoc){
    const d=byId(docId),to=(c,write=false)=>slug(c.doc,{...(c.added34&&d&&resumeLink(d).p?resumeLink(d):{v:(c.v||0)+1,p:c.added34?c.p:cardPage19(c)}),ch:s.id,sec:n,...(write?{write:1}:{})});
-   const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length+extraNotes19(d.id,i).length,0):0;
+   const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).filter(x=>!x.hidden).length+extraNotes19(d.id,i).length,0):0;
    let best='';
    const uses=h('div',{class:'ch-uses2'},list.map(c=>{
     const parts=String(c.label||'').split(' · '),mark=readMarks.includes(parts[0])?parts.shift():'';
@@ -1686,7 +1686,10 @@ function reader(root,r,d,iv,v,a,rev){
  a.enriched=true;
  if(!a.extra19){a.extra19=1;const ex=extraNotes19(d.id,iv);if(ex.length)a.notes=(a.notes||[]).concat(ex.map(n=>({...n})))}
  const page=findPage(pg), label=n=>isMs?'扫描 '+((v.offset??[0,46,93,140,186,231,276,323,370,414,459][iv])+n)+' · 册内 '+n:isScore?(n<=7?'前置页 '+n:'印页 '+(n-7)):(d.id==='knyt'?'预发本第 '+n+' 页':findPage(n).label?'原页 '+findPage(n).label:(isPDF?'PDF 第 '+n+' 页':'第 '+n+' 页'));
- let own=read(key,[]),fixed=a.notes||[],all=fixed.concat(own);
+ let own=read(key,[]),fixed=a.notes||[];
+ const sig19=n=>n.created?'c'+n.created+'|'+(n.page||'')+'|'+(n.lang||''):'p'+n.page+'|'+(n.lang||'')+'|'+(n.quote||'').slice(0,40)+'|'+(n.body||'').slice(0,40);
+ const view19=()=>{const sh=new Set(own.filter(n=>n.from).map(n=>n.from));return fixed.filter(n=>!sh.has(sig19(n))).concat(own.filter(n=>!n.hidden))};
+ let all=view19();
  const idx=r.P.get('created')?all.findIndex(t=>t.created===+r.P.get('created')):Number(r.P.get('n'))-1,chosen=all[idx];
  let mode=r.P.get('mode')==='text'&&page.text?'text':scan?'scan':'text';
  if(chosen?.lang==='original'&&chosen.matched&&!chosen.rectangles?.length&&!chosen.boxes?.length&&page.text)mode='text';
@@ -1816,7 +1819,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(reveal)root.querySelector('[data-note].hit')?.scrollIntoView({block:'center',inline:'nearest'});
   if(matchMedia('(max-width:800px)').matches)side.scrollIntoView({block:'start'})
  }
- function storeNote(){all=fixed.concat(own);return save(key,own)}
+ function storeNote(){all=view19();return save(key,own)}
  function create(mark,ink,focus){
   $('.inkpop')?.remove();getSelection()?.removeAllRanges();
   const note={...mark,page:pg,label:label(pg),body:'',source:'我的笔记',ink,created:Date.now(),matched:mark.lang!=='page'};
@@ -1877,13 +1880,20 @@ function reader(root,r,d,iv,v,a,rev){
    showNote([n])};
   const box=h('article',{class:'memo'+(expanded?' chosen':''),style:'--ink:'+colors[n.ink||0]},
    h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
-   n.quote?h('blockquote',{onclick:jump},n.quote):null,pair19(n)?.quote?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n).quote):null);
+   n.quote?h('blockquote',{onclick:jump},n.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
   if(mine&&expanded){
    let saved=h('small',{'data-note-sync':'1'},cloudStatus()),edit=h('textarea',{placeholder:'写下想法，或记录这段材料如何支撑论点…','aria-label':'编辑笔记'},n.body);
    edit.onblur=()=>lastWrite=null;edit.oninput=()=>{rememberEdit(n);n.body=edit.value;saved.textContent=storeNote()?cloudStatus():'未保存'};
    const del=btn('删除',()=>{if(del.textContent==='删除'){del.textContent='确认删除';return}rememberEdit();own=own.filter(x=>x!==n);active=null;storeNote();repaint();paintSide()});
    box.append(edit,h('div',{class:'edit-controls'},palette(i=>{rememberEdit();n.ink=i;storeNote();repaint();showNote([n],false)},n.ink),saved,del))
-  }else box.append(h('p',{onclick:jump},noteBody(n,mine)));
+  }else{box.append(h('p',{onclick:jump},noteBody(n,mine)));
+   if(expanded&&!mine){
+    const tomb=x=>({from:sig19(x),hidden:true,page:x.page,created:Date.now()});
+    const editOld=btn('修改',()=>{rememberEdit();const pr=pair19(n),c=structuredClone(n);delete c.notes;c.from=sig19(n);c.created=Date.now();c.edited=true;c.source=String(n.source||'笔记').replace(/·已改$/,'')+'·已改';if(pr){c.pairQuote=pr.quote;own.push(tomb(pr))}own.push(c);storeNote();repaint();showNote([c],false);setTimeout(()=>detail.querySelector('.memo.chosen textarea')?.focus(),60)});
+    const delOld=btn('删除',()=>{if(delOld.textContent==='删除'){delOld.textContent='确认删除';return}rememberEdit();const pr=pair19(n);if(pr)own.push(tomb(pr));own.push(tomb(n));active=null;storeNote();repaint();paintSide()});
+    box.append(h('div',{class:'edit-controls'},editOld,delOld))
+   }
+  }
   if(expanded&&n.lang==='translation'){
    const ref=n.origin||translationRef(v,a,findPage(n.page),n);
    if(ref?.quote)box.append(h('blockquote',{class:'original-quote',onclick:jump},ref.quote));
