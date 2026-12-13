@@ -1877,7 +1877,7 @@ function reader(root,r,d,iv,v,a,rev){
    showNote([n])};
   const box=h('article',{class:'memo'+(expanded?' chosen':''),style:'--ink:'+colors[n.ink||0]},
    h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
-   n.quote?h('blockquote',{onclick:jump},n.quote):null);
+   n.quote?h('blockquote',{onclick:jump},n.quote):null,pair19(n)?.quote?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n).quote):null);
   if(mine&&expanded){
    let saved=h('small',{'data-note-sync':'1'},cloudStatus()),edit=h('textarea',{placeholder:'写下想法，或记录这段材料如何支撑论点…','aria-label':'编辑笔记'},n.body);
    edit.onblur=()=>lastWrite=null;edit.oninput=()=>{rememberEdit(n);n.body=edit.value;saved.textContent=storeNote()?cloudStatus():'未保存'};
@@ -1892,8 +1892,11 @@ function reader(root,r,d,iv,v,a,rev){
   if(expanded)box.append(btn('归入章节',()=>assignChapter(d,iv,n.page||pg,n,all.indexOf(n)+1)));
   return box
  }
+ function isCard19(n){return String(n.source||'').startsWith('Drive 阅读卡')}
+ function dupe19(n){return n.lang==='translation'&&!own.includes(n)&&all.some(o=>o!==n&&o.lang==='original'&&o.page===n.page&&o.source===n.source&&(o.body||'')===(n.body||''))}
+ function pair19(n){return n.lang==='original'?all.find(o=>o!==n&&o.lang==='translation'&&o.page===n.page&&o.source===n.source&&(o.body||'')===(n.body||'')):null}
  function paintSide(ns=[]){
-  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{tab=t;active=null;paintSide()},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>create({lang:'page'},lastInk,true),{class:'add-note'}));
+  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{tab=t;active=null;paintSide()},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>create({lang:'page'},lastInk,true),{class:'add-note'}));
   detail.replaceChildren();detail.scrollTop=0;
   if(tab==='中译'){
    detail.append(h('div',{class:'side-caption'},label(pg),'　/　中译',v.translated?'　·　有译文 '+v.translated+' 页':''));
@@ -1917,8 +1920,10 @@ function reader(root,r,d,iv,v,a,rev){
    return
   }
   let search=h('input',{type:'search',placeholder:'查找原句和笔记',value:query,'aria-label':'筛选笔记'}),list=h('div',{class:'memo-list'});
-  let select=h('select',{'aria-label':'笔记范围'},['全部','本页','我的','Zotero','待核'].map(t=>h('option',{selected:t===filter},t)));
-  let fill=()=>{list.replaceChildren();let shown=all.filter(n=>(!query||norm(n.body+' '+n.quote).includes(norm(query)))&&(!filter||filter==='全部'||filter==='本页'&&n.page===pg||filter==='我的'&&own.includes(n)||filter==='Zotero'&&n.source==='Zotero'||filter==='待核'&&!precise(n)&&n.lang!=='page'));
+  const fsel=filter||'本页';
+  let select=h('select',{'aria-label':'笔记范围'},['本页','全部','我的','对话笔记','阅读卡','待核','Zotero'].map(t=>h('option',{selected:t===fsel},t)));
+  let fill=()=>{list.replaceChildren();const f=filter||'本页';let shown=all.filter(n=>!dupe19(n)&&(f==='阅读卡'?isCard19(n):!isCard19(n))&&(!query||norm(n.body+' '+n.quote).includes(norm(query)))&&(f==='全部'||f==='阅读卡'||f==='本页'&&n.page===pg||f==='我的'&&own.includes(n)||f==='对话笔记'&&String(n.source||'').startsWith('对话笔记')||f==='Zotero'&&n.source==='Zotero'||f==='待核'&&!precise(n)&&n.lang!=='page'));
+   if(f==='本页'&&!shown.length){const rest=all.filter(n=>!dupe19(n)&&!isCard19(n)).length;list.append(h('p',{class:'empty'},'这一页还没有笔记。'),rest?btn('看全部笔记（'+rest+' 条）',()=>{filter='全部';paintSide()},{class:'jump'}):null);return}
    let groups=[['本页',shown.filter(n=>n.page===pg)],['其他页',shown.filter(n=>n.page!==pg)]];
    if(!shown.length)list.append(h('p',{class:'empty'},'这里还没有笔记。选中文字即可高亮，扫描页可用“框选”。也可以直接写页注。'));
    for(const [title,m] of groups)if(m.length)list.append(h('div',{class:'side-caption'},title+' · '+m.length),...m.map(n=>noteCard(n)))};
