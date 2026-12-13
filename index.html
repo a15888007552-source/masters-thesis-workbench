@@ -72,6 +72,39 @@ body.partner-seat .wb-nav-pill{display:none}
  body.wb dialog.drawer42 .top42{font-size:15px}
  body.wb dialog.drawer42 h2{font-size:22px}
 }
+</style><style id="line46">/* One line per work. Long labels remain accessible by their native title. */
+.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden]){
+ box-sizing:border-box;min-height:56px;height:56px;max-height:56px;align-items:center;white-space:nowrap;padding-block:7px;grid-template-rows:minmax(0,1fr);row-gap:0
+}
+.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>*{min-width:0;white-space:nowrap;grid-row:1}
+.wb .ch-clean-main .ch-table .ch-row :is(.ch-c-title a,.ch-c-muted,.ch-kind,.ch-mark,.ch-nonote,.ch-uses2 a span){
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:0
+}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-title a{display:block;width:fit-content;max-width:100%}
+.wb .ch-clean-main .ch-table .ch-row .ch-kind{display:inline-block;max-width:100%;box-sizing:border-box;vertical-align:middle}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-rec{flex-flow:row nowrap;gap:5px}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-rec .book42{flex:none}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-rec .ch-mark{flex:0 1 auto}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2{display:flex;flex-flow:row nowrap;align-items:center;gap:8px;margin:0}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2>a:first-child{min-width:0;flex:1 1 0;margin:0;padding:0;align-items:center}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2 .cb-write{flex:none;align-self:center;margin:0;padding:3px 5px;white-space:nowrap}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2 select.more46{font-size:13px;min-width:0;width:54px;flex:none;white-space:nowrap;border:0;padding:2px 0;background:transparent;color:var(--db-clay-ink)}
+@container (max-width:899px){
+ .wb .ch-clean-main .ch-table .ch-row.ch-thead{display:none}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.45fr) minmax(0,1fr) minmax(0,213px);column-gap:10px;padding-inline:12px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>:is(.ch-c-title,.ch-c-muted,.ch-uses2,.ch-c-rec){grid-column:auto;grid-row:1;margin:0;padding:0}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-title,.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-muted:nth-child(2){display:block}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>:is(.ch-c-year,.ch-c-where,.ch-c-kind){display:none}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-rec{display:flex}
+}
+@container (max-width:700px){
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden]){grid-template-columns:minmax(0,1fr) auto auto;padding-inline:8px;column-gap:6px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-muted:nth-child(2),.wb .ch-clean-main .ch-table .ch-row .ch-uses2>a:first-child:not(.cb-write),.wb .ch-clean-main .ch-table .ch-row .ch-c-rec :is(.ch-mark,.ch-nonote){display:none}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead) .ch-uses2{gap:2px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead) .ch-uses2 .cb-write{font-size:14px;padding:4px 2px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead) .ch-c-rec .book42{font-size:14px;padding:4px 6px}
+}
+.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden])>*{grid-row:1!important;grid-column:auto!important}
 </style></head>
 <body class="wb">
 <div class="wb-svg-defs">
@@ -201,4 +234,4 @@ body.partner-seat .wb-nav-pill{display:none}
 <div class="wb-view" id="v-other" hidden></div>
 </main>
 <footer class="wb-foot"><span>硕士论文工作台　／　文献引用以原件为准</span><a href="#/data">资料管理</a><button id="backup">导出新增笔记</button></footer>
-<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=21"></script><script src="pdf-selection.js?v=21"></script><script src="sync24.js?v=single39"></script><script src="app.js?v=scale44"></script></body></html>
+<script src="t2s.js"></script><script src="dashboard.js"></script><script src="catalog.js?v=21"></script><script src="pdf-selection.js?v=21"></script><script src="sync24.js?v=single39"></script><script src="app.js?v=line46"></script></body></html>

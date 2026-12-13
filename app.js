@@ -1319,21 +1319,28 @@ function cleanChapter(s,data,sec,url){
     const parts=String(c.label||'').split(' · '),mark=readMarks.includes(parts[0])?parts.shift():'';
     if(mark&&(!best||rank(mark)<rank(best)))best=mark;
     const what=c.added34?(d&&resumeLink(d).p?'继续阅读 · 第 '+resumeLink(d).p+' 页':'打开原文'):parts.join(' · ')||(d?.versions[c.v]?.title&&d.versions.length>1?d.versions[c.v].title:'第 '+c.p+' 页');
-    return h('a',{href:to(c),title:'打开这一页'},h('span',{},what),h('b',{'aria-hidden':'true'},'›'))
+    return h('a',{href:to(c),title:what},h('span',{},what),h('b',{'aria-hidden':'true'},'›'))
    }));
    const linked=list.find(x=>x.added34)||list[0];
-   if(linked.text)uses.append(h('div',{class:'cb-excerpt',title:linked.text},linked.text));
+   if(uses.children.length>1){
+    const links=Array.from(uses.children);
+    const other=h('select',{class:'more46',title:'本节引用的其他页码','aria-label':'选择引用页码',onclick:e=>e.stopPropagation(),onchange:e=>{const dest=e.target.value;e.target.selectedIndex=0;if(dest)location.hash=dest}},
+      h('option',{value:'',selected:true,disabled:true},'+'+(links.length-1)),links.map(a=>h('option',{value:a.hash},a.title)));
+    uses.replaceChildren(links[0],other)
+   }
    uses.append(link(linked.text?'继续写笔记':'写笔记',to(linked,true),'cb-write'));
    const issue=d?.volume?d.volume+(d.issue?'('+d.issue+')':''):'';
    const where=d?vals([d.journal||d.publisher,issue,d.pages]).join(' · '):'';
    const row=h('div',{class:'ch-row'+(!notes&&!(d&&resumeLink(d).p)?' unread':''),role:'row',onclick:e=>{if(!e.target.closest('a'))location.hash=to(list[0])}},
-    h('span',{class:'ch-c-title'},h('a',{href:to(list[0])},d?.title||list[0].title||'文献'),d?.subtitle?h('small',{},d.subtitle):null),
+    h('span',{class:'ch-c-title'},h('a',{href:to(list[0]),title:[d?.title||list[0].title||'文献',d?.subtitle].filter(Boolean).join('\n')},d?.title||list[0].title||'文献')),
     h('span',{class:'ch-c-muted'},d?.author||''),
     h('span',{class:'ch-c-muted ch-c-year'},d?.year||''),
     h('span',{class:'ch-c-muted ch-c-where',title:where},where),
     h('span',{class:'ch-c-kind'},d?h('i',{class:'ch-kind'+(d.level==='一手'?' first':'')},d.kind):null),
     uses,
     h('span',{class:'ch-c-rec'},d?bigButton42(d):null,notes?h('i',{class:'ch-mark'},'笔记 '+notes):null,(()=>{const r=d?resumeLink(d):{};return r.p?h('i',{class:'ch-mark todo'},'读到第 '+r.p+' 页'):null})(),!notes&&!(d&&resumeLink(d).p)?h('small',{class:'ch-nonote'},'还没读'):null));
+   for(const el of row.querySelectorAll('.ch-c-muted,.ch-kind,.ch-mark'))if(!el.title)el.title=el.textContent;
+   if(linked.text)uses.querySelector('.cb-write').title=linked.text;
    table.append(row)
   }
   box.append(stagger(table));
