@@ -1199,14 +1199,14 @@ function cleanChapter(s,data,sec,url){
    }));
    const issue=d?.volume?d.volume+(d.issue?'('+d.issue+')':''):'';
    const where=d?vals([d.journal||d.publisher,issue,d.pages]).join(' · '):'';
-   const row=h('div',{class:'ch-row',role:'row',onclick:e=>{if(!e.target.closest('a'))location.hash=to(list[0])}},
+   const row=h('div',{class:'ch-row'+(!notes&&!(d&&resumeLink(d).p)?' unread':''),role:'row',onclick:e=>{if(!e.target.closest('a'))location.hash=to(list[0])}},
     h('span',{class:'ch-c-title'},h('a',{href:to(list[0])},d?.title||list[0].title||'文献'),d?.subtitle?h('small',{},d.subtitle):null),
     h('span',{class:'ch-c-muted'},d?.author||''),
     h('span',{class:'ch-c-muted ch-c-year'},d?.year||''),
     h('span',{class:'ch-c-muted ch-c-where',title:where},where),
     h('span',{class:'ch-c-kind'},d?h('i',{class:'ch-kind'+(d.level==='一手'?' first':'')},d.kind):null),
     uses,
-    h('span',{class:'ch-c-rec'},notes?h('i',{class:'ch-mark'},'笔记 '+notes):null,(()=>{const r=d?resumeLink(d):{};return r.p?h('i',{class:'ch-mark todo'},'读到第 '+r.p+' 页'):null})(),!notes&&!(d&&resumeLink(d).p)?h('small',{class:'ch-nonote'},'没有笔记'):null));
+    h('span',{class:'ch-c-rec'},notes?h('i',{class:'ch-mark'},'笔记 '+notes):null,(()=>{const r=d?resumeLink(d):{};return r.p?h('i',{class:'ch-mark todo'},'读到第 '+r.p+' 页'):null})(),!notes&&!(d&&resumeLink(d).p)?h('small',{class:'ch-nonote'},'还没读'):null));
    table.append(row)
   }
   box.append(stagger(table));
