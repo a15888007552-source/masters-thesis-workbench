@@ -1730,6 +1730,42 @@ function viewDoc(r){
  pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);Promise.all([content(v),loadOutline19().catch(()=>null)]).then(([a])=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'此版本的数据无法读取。请重新打开文章。'))});
  return root
 }
+// Page text is immutable. Return a UTF-16 offset into it, shared with the annotation renderer.
+function noteBoundary47(text,lang,translation){
+ const findBlock=s=>{
+  if(!s||!s.includes('\n'))return null;
+  const entries=[...s.matchAll(/^[ \t　]*(?:[\[［【](\d{1,3}[a-z]?)[\]］】]|原注[ \t]*(\d{1,3}[a-z]?)[：:]|[脚註]注[ \t]*(\d{1,3}[a-z]?)[：:])[ \t　]*(?=\S)/gim)];
+  const label=m=>m[1]||m[2]||m[3];
+  for(let i=0;i<entries.length;i++){
+   const m=entries[i],num=label(m),before=s.slice(0,m.index);
+   if(!before.trim())continue;
+   const paired=new RegExp('[\\[［【]'+num+'[\\]］】]','i').test(before);
+   const seq=entries[i+1]&&parseInt(label(entries[i+1]),10)===parseInt(num,10)+1;
+   const gap=/\n[ \t　]*\r?\n$/.test(before);
+   if(!m[2]&&!m[3]&&!paired&&!(seq&&gap&&(/【接[^】\n]{1,16}】|[\[［]\d{1,3}[a-z]?[\]］]/i.test(before))))continue;
+   const author=before.match(/^[ 　　\t]*[*＊][ \t　]*(?:作者|译者|本文|通讯作者|The author|Author\b)/im);
+   const at=author?.index>0?author.index:m.index;
+   return {at,num,author:at!==m.index}
+  }
+  return null
+ };
+ const own=findBlock(text);
+ if(own)return own.at;
+ if(lang!=='original'||!text.includes('\n'))return -1;
+ const ref=findBlock(translation);
+ if(!ref)return -1;
+ if(ref.author){
+  const credit=text.match(/^[ \t]*(?:[*＊†][ \t]*(?=\S)|[^\n]{1,130}\bE-?mail\s*:)/im);
+  if(credit?.index>0)return credit.index
+ }
+ const n=ref.num.replace(/[a-z]$/i,c=>'['+c+'’′\'ʹ]');
+ const expected=new RegExp('^[ \\t　]*'+n+'[.)]?[ \\t　]+(?=\\S)','gim');
+ const starts=[...text.matchAll(expected)].filter(m=>m.index>0);
+ if(starts.length)return starts.at(-1).index;
+ const ibid=text.match(/^[ \t]*[•*][ \t]+(?:Ebda\.|Ibid\.)/im);
+ return ibid?.index>0?ibid.index:-1
+}
+
 function reader(root,r,d,iv,v,a,rev){
  const key=code(d.id,iv), isMs=d.id==='a298',isScore=d.id==='1918'&&iv===0,
  min=+v.start||1,max=min+(+v.count||1)-1,
@@ -1903,6 +1939,8 @@ function reader(root,r,d,iv,v,a,rev){
  }
  function selectable(text,lang){
   const box=h('div',{class:'typeset',lang:lang==='translation'?'zh-CN':''});
+  const cut47=noteBoundary47(text,lang,page.zh);
+  const notes47=cut47>0?h('span',{class:'fn47',role:'doc-endnotes','aria-label':'脚注'}):null;
   let ranges=all.flatMap((n,i)=>{
    if(n.page!==pg||!precise(n))return [];
    if(n.lang==='translation'&&lang==='original'){
@@ -1912,10 +1950,11 @@ function reader(root,r,d,iv,v,a,rev){
    }
    if(n.lang!==lang)return [];
    const start=n.at??text.indexOf(n.quote);return [{start,end:start+n.quote.length,n,i}]
-  }),stops=vals([text.length,...ranges.flatMap(x=>[x.start,x.end])]).sort((a,b)=>a-b);
+  }),stops=vals([text.length,...(notes47?[cut47]:[]),...ranges.flatMap(x=>[x.start,x.end])]).sort((a,b)=>a-b);
   let start=0;for(let end of stops){
    let match=ranges.filter(z=>start>=z.start&&end<=z.end),s=text.slice(start,end);
-   box.append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor','data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(getSelection().isCollapsed)showNote(match.map(m=>m.n),false)}},s):marked(s,terms(r.P.get('q')||'')));start=end
+   if(notes47&&start===cut47)box.append(notes47);
+   (notes47&&start>=cut47?notes47:box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor','data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(getSelection().isCollapsed)showNote(match.map(m=>m.n),false)}},s):marked(s,terms(r.P.get('q')||'')));start=end
   }
   box.addEventListener('pointerup',()=>setTimeout(()=>{
    let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return;
