@@ -539,3 +539,26 @@ body > canvas.hiddenCanvasElement { position: absolute; visibility: hidden; poin
 .wb .source-parts small{white-space:nowrap;color:var(--db-muted);font-size:13px}
 .wb .source-parts details{margin:3px 6px}.wb .source-parts details a{margin-left:12px}
 @media(max-width:650px){.wb .family-list{margin:0 8px 12px 12px}.wb .source-parts{padding-left:6px}.wb .source-parts a{flex-wrap:wrap;gap:4px}}
+/* 论文章节：按节列文献 */
+.ch-clean-main{max-width:1080px}
+.ch-clean-main .ch-heading{justify-content:space-between;margin-bottom:18px}
+.ch-edit,.ch-done{font-size:15px;color:var(--db-ink-3);text-decoration:none;border:1px solid var(--db-line-2);border-radius:5px;padding:5px 12px}
+.ch-edit:hover,.ch-done:hover{color:var(--db-clay-ink);border-color:var(--db-clay)}
+.ch-sec{margin:30px 0 8px}
+.ch-sec>h2{font-size:21px;font-weight:650;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--db-clay);color:var(--db-ink)}
+.ch-none{color:var(--db-ink-3);font-size:16px;margin:12px 0}
+.ch-doc{padding:16px 0 12px;border-bottom:1px solid var(--db-line)}
+.ch-doc-top{display:flex;gap:16px;align-items:baseline;justify-content:space-between}
+.ch-doc-title{font-size:19px;font-weight:650;color:var(--db-clay-ink);text-decoration:none;line-height:1.5;overflow-wrap:anywhere}
+.ch-doc-title:hover{text-decoration:underline}
+.ch-notes{flex-shrink:0;font-size:14px;color:var(--db-ink-3)}
+.ch-by{display:block;font-size:15px;color:var(--db-ink-3);margin:2px 0 6px}
+.ch-uses{list-style:none;margin:0;padding:0}
+.ch-uses a{display:flex;gap:12px;align-items:baseline;padding:7px 10px;margin:0 -10px;border-radius:5px;color:var(--db-ink-2);text-decoration:none;font-size:17px;line-height:1.6}
+.ch-uses a:hover{background:var(--db-clay-soft);color:var(--db-ink)}
+.ch-uses span{flex:1;min-width:0}
+.ch-uses b{flex-shrink:0;font-weight:500;font-size:15px;color:var(--db-clay-ink);opacity:.75}
+.ch-uses a:hover b{opacity:1}
+.ch-mark{flex-shrink:0;font-style:normal;font-size:13px;padding:1px 7px;border-radius:3px;background:var(--db-clay-soft);color:var(--db-clay-ink)}
+.ch-mark.todo{background:var(--db-bg-2);color:var(--db-ink-3)}
+.ch-mine{white-space:pre-wrap;line-height:1.9;font-size:17px}
