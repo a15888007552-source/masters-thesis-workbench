@@ -1619,7 +1619,8 @@ function reader(root,r,d,iv,v,a,rev){
  const back=link(lastShelf.startsWith('#/chapters')?'‹ 返回章节':'‹ 返回书库',lastShelf||'#/nav','back');
  const parts=isMs?h('select',{'aria-label':'手稿分册',onchange:e=>location.hash=slug(d.id,{v:e.target.value})},d.versions.map((w,j)=>h('option',{value:j+1,selected:iv===j},'第 '+(j+1)+' 册'))):vers;
  title.append(back,titleEl,parts,btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
- const input=h('input',{type:'number',min,max,value:pg,'aria-label':'跳至页序',onchange:e=>go(+e.target.value),onkeydown:e=>{if(e.key==='Enter')go(+e.target.value)}});
+ const jumpTo=raw=>{let n=parseInt(String(raw).replace(/[^\d]+/g,''));if(!n)return;if(n<min||n>max){const row=(a.pages||[]).find(x=>x.label!=null&&String(x.label).trim()===String(n));const off=outlineData19?.pageOffset?.[d.id];if(row)n=row.page;else if(off!=null&&n+off>=min&&n+off<=max)n+=off;else n=Math.max(min,Math.min(max,n))}if(n===pg){input.value=pg;return}go(n)};
+ const input=h('input',{type:'number',min,max,value:pg,title:'输入 PDF 页序；超出范围时按原书页码跳转','aria-label':'跳至页序',onchange:e=>jumpTo(e.target.value),onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();jumpTo(e.target.value)}}});
  const turn=h('div',{class:'turn'},btn('上一页',()=>go(pg-1),{disabled:pg===min,'aria-label':'上一页'}),input,h('small',{},'/ '+max),btn('下一页',()=>go(pg+1),{disabled:pg===max,'aria-label':'下一页'}),h('b',{},label(pg)));
  const undoBtn=btn('↶ 撤回',()=>restoreEdit(-1),{title:'撤回上一步批注（Ctrl+Z）'});
  const redoBtn=btn('↷',()=>restoreEdit(1),{'aria-label':'重做',title:'重做（Ctrl+Shift+Z）'});
