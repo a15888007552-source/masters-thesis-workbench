@@ -115,7 +115,7 @@ const selectFile=()=>{let f=$('#localfile');f.value='';f.click()};
 async function detach(){
  if(!confirm('清除这个浏览器中的阅读缓存？私人仓库和新增笔记会保留。'))return;
  pack?.view?.close();await removeExtras();await forgetView();
- pack=null;lastShelf='';$('#localfile').value='';$('#wb-quick input').value='';$('#jot').value=read('thesis:v1:jot','');
+ for(const k of Object.keys(localStorage))if(k.startsWith('thesis:resume:'))localStorage.removeItem(k);pack=null;lastShelf='';$('#localfile').value='';$('#wb-quick input').value='';$('#jot').value=read('thesis:v1:jot','');
  $('.jot-status').textContent='仅存于当前浏览器';setLibrary();location.hash='#/';route()
 }
 function desk(){
@@ -139,7 +139,7 @@ function desk(){
  $('#quickread').replaceChildren(...[
  ['1918','1918','印行总谱','分曲与附录'],['a298','A,298','亲笔总谱','十一册'],['entwurf','1916','新音乐美学构想','原文与中译'],
  ...(personal?[['knyt','2018','Knyt','阅读笔记'],['schwarz','1984','Schwarz-Danuser','文集论文']]:[])
- ].filter(a=>byId(a[0])).map(([id,n,t,z])=>h('a',{href:slug(id,id==='entwurf'?{p:20}:{} )},h('i',{},n),h('b',{},t),h('small',{},z+'　↗'))));
+ ].filter(a=>byId(a[0])).map(([id,n,t,z])=>h('a',{'data-book':id,href:slug(id,resumeLink(byId(id)))},h('i',{},n),h('b',{},t),h('small',{},z+'　↗'))));
  $('#proof').replaceChildren(...[
  ['1918','1918 年总谱','据莱比锡印本核对分曲次序及附录。',{p:8,n:1}],
  ['a298','亲笔手稿 A,298','柏林国立图书馆藏，504 幅图像，分十一册阅读。',{v:1,p:5}],
@@ -188,6 +188,13 @@ async function start(){
  await reopenView();if(!pack){setLibrary();route()}
 }
 
+window.addEventListener('hashchange',()=>{
+ if(views.home.hidden)return;
+ for(const a of $$('#quickread a[data-book]')){
+  let d=byId(a.dataset.book);if(d)a.href=slug(d.id,resumeLink(d))
+ }
+});
+
 const decoded=bytes=>new TextDecoder().decode(bytes);
 const encoded=s=>new TextEncoder().encode(s);
 const un64=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
@@ -234,6 +241,18 @@ async function installReading(file){
   }
   if(ptr!==file.size)throw Error();
   const prior=await sessionDB('get','desk');
+  if(info.partial===true&&prior?.version===1){
+   const entries=new Map(Object.entries(prior.map));
+   for(const [id,x]of Object.entries(info.map)){
+    const row={...entries.get(id),...x};
+    if(x.file)row.copy=!!x.copy;
+    entries.set(id,row)
+   }
+   const used=new Set([...entries.values()].flatMap(x=>[x.file,x.cover]).filter(Boolean));
+   info.map=Object.fromEntries(entries);
+   info.keys=[...used];
+   info.index=Object.fromEntries(info.keys.map(k=>[k,info.index[k]||prior.index[k]]));
+  }
   await sessionDB('put','desk',info);
   if(prior?.keys)for(const k of prior.keys)if(!info.index[k])await sessionDB('del','asset/'+k);
   await reopenView();
@@ -380,13 +399,26 @@ function cover(d,v){
  }
  return root
 }
+function resumeLink(d){
+ const last=read('thesis:resume:'+d.id,null);
+ if(!last||!Number.isInteger(last.v)||!Number.isInteger(last.p))return {};
+ const v=d.versions[last.v-1],start=+v?.start||1;
+ if(!v||last.p<start||last.p>=start+(+v.count||1))return {};
+ return {v:last.v,p:last.p}
+}
+function myNotesLink(d){
+ const last=d.versions.flatMap((v,i)=>read(code(d.id,i),[]).map(n=>({v:i+1,p:n.page||v.start||1,date:n.created||0}))).sort((a,b)=>b.date-a.date)[0];
+ return last?{v:last.v,p:last.p,notes:'mine'}:resumeLink(d)
+}
 function tile(d,p={},hit=''){
+ const resume=!Object.keys(p).length?resumeLink(d):{};
+ if(resume.v)p=resume;
  const v=d.versions[+p.v-1||0],many=d.versions.length;
  let locked=d.locked;
- const n=d.versions.reduce((n,v)=>n+(+v.notes||0),0);
+ const n=d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).length,0);
  let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
- h('div',{class:'badges'},vals([d.kind,many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
+ h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
  if(d.id==='a298'&&!hit&&d.versions.length===11){
   const book=h('div',{class:'folio-set'},rec,h('nav',{class:'parts','aria-label':'手稿分册'},d.versions.map((x,i)=>link('第 '+(i+1)+' 册',slug(d.id,{v:i+1})))));
   return book
@@ -428,7 +460,7 @@ function viewNav(r){
   let list=src.filter(d=>norm(d.title+' '+publine(d)).includes(norm(q.value)));
   if(sort.selectedIndex===3)list.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
   else if(sort.selectedIndex)list.sort((a,b)=>(sort.selectedIndex===1?-1:1)*((parseInt(a.year)||0)-(parseInt(b.year)||0)));
-  num.textContent=list.length+' 条';box.replaceChildren(...list.map(d=>tile(d)));
+  num.textContent=list.length+' 条';box.replaceChildren(...list.map(d=>tile(d,filter==='我的笔记'?myNotesLink(d):{})));
   if(!list.length)box.append(h('p',{class:'empty'},'这一分类下没有符合条件的文献。'))
  }
  const caption=filter||[level?(level==='工作区'?'工作资料':level+'文献'):'全部文献',region,kind].filter(Boolean).join(' / ');
@@ -468,7 +500,7 @@ function viewSearch(r){
  sort.onchange=draw;
  const match=(s,t)=>t.split('|').some(v=>v&&s.includes(norm(v)));
  (async()=>{
-  let list=docs.filter(d=>(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some(v=>P.get('source')==='有批注'?v.notes:v.translated))));
+  let list=docs.filter(d=>(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
   let errors=0;
   for(let [i,d] of list.entries()){
    if(rev!==revision)return;
@@ -476,10 +508,10 @@ function viewSearch(r){
    let m=norm(d.title+' '+publine(d)),tags=cond.map(([op,key,t])=>key==='题名'?match(norm(d.title),t):key==='作者'?match(norm(d.author),t):key==='全字段'&&match(m,t)),p={},hit='',rank=tags.filter(Boolean).length;
    if(cond.some((c,i)=>!tags[i]&&!['题名','作者'].includes(c[1])))for(const [iv,v] of d.versions.entries()){
     let a;try{a=await content(v)}catch{errors++;continue}
-    let lines=[...(a.pages||[]).flatMap(pg=>[['原文',pg.text,pg.page],['中译',pg.zh,pg.page]]),...(a.notes||[]).concat(read(code(d.id,iv),[]),a.attachments||[]).map(n=>['笔记',(n.body||'')+' '+(n.quote||''),n.page])];
-    for(let [key,s,n] of lines){if(!s)continue;let txt=norm(s);
+    let lines=[...(a.pages||[]).flatMap(pg=>[['原文',pg.text,pg.page],['中译',pg.zh,pg.page]]),...(a.notes||[]).concat(read(code(d.id,iv),[]),a.attachments||[]).map((n,j)=>['笔记',(n.source==='Zotero'?(n.body||'').replace(/<\/?b>/gi,''):(n.body||''))+' '+(n.quote||''),n.page,j<(a.notes||[]).length+read(code(d.id,iv),[]).length?j+1:0])];
+    for(let [key,s,n,note] of lines){if(!s)continue;let txt=norm(s);
      cond.forEach(([op,field,t],i)=>{if(!tags[i]&&(key===field||field==='全字段')&&match(txt,t)){tags[i]=true;
-      if(!hit&&op!=='非'){p={v:iv+1,p:n||v.start||1,q:t};let j=Math.max(0,txt.indexOf(norm(t.split('|')[0]))-28);hit=key+' · '+s.slice(j,j+115)}}})
+      if(!hit&&op!=='非'){p={v:iv+1,p:n||v.start||1,q:t,...(note?{n:note}:{}),...(key==='原文'?{mode:'text'}:{})};let j=Math.max(0,txt.indexOf(norm(t.split('|')[0]))-28);hit=key+' · '+s.slice(j,j+115)}}})
     }if(tags.every(Boolean))break
    }
    if(tags.reduce((a,v,i)=>cond[i][0]==='非'?a&&!v:i&&cond[i][0]==='或'?a||v:a&&v,true))hits.push({d,p,hit,rank})
@@ -491,7 +523,7 @@ function viewSearch(r){
 function viewHelp(){
  return h('div',{},pageHead([['工作台','#/'],['使用说明']],'使用说明','在书库里点题名或封面即可阅读。'),
  h('div',{class:'wb-help'},h('div',{},
- h('h2',{},'直接阅读'),h('p',{},'本浏览器会保留载入的文章和书页。打开文献后，可以切换版本、翻页、选择原句并写下笔记。带“阅读版”标记的页面经过压缩，完整原件保留在私人仓库。'),h('h2',{},'对读与批注'),h('p',{},'按 ← → 翻页。在左栏切换“原页”和“文字”。有文字层时直接划选。扫描图先点“框选”，拖出需要的区域。点击黄色原句，右栏显示对应笔记。蓝色底纹是检索命中。没有唯一匹配的句子只列待核。印页和 PDF 页分开显示。译文按已有覆盖范围呈现。'),
+ h('h2',{},'直接阅读'),h('p',{},'本浏览器会保留载入的文章和书页。书库中带“续读”的题名会回到上次阅读的页码。“我的笔记”会打开最近批注的版本和页码。打开文献后，可以切换版本、翻页、选择原句并写下笔记。带“阅读版”标记的页面经过压缩，完整原件保留在私人仓库。'),h('h2',{},'对读与批注'),h('p',{},'按 ← → 翻页。在左栏切换“原页”和“文字”。有文字层时直接划选。扫描图先点“框选”，拖出需要的区域。点击黄色原句，右栏显示对应笔记。蓝色底纹是检索命中。没有唯一匹配的句子只列待核。印页和 PDF 页分开显示。译文按已有覆盖范围呈现。'),
  h('p',{},'选完后点颜色即可高亮，也可以点“写笔记”。新增的笔记、高亮和随手记保存在这个浏览器。清理站点数据或换设备前请导出笔记。此处清除阅读缓存后，新写的笔记仍会保留。'),
  h('h2',{},'文献检索'),h('p',{},'按 Ctrl K 或 / 快速检索。空格表示同时出现，竖线表示任选，减号排除，标题: 限题名。文献检索页可按字段、年份、文献类型及批注状态筛选。'),
  h('h2',{},'公开原件与来源'),h('p',{},'1918 年总谱据 IMSLP 公版扫描，扫描者 Konrad Stein。1916 年增订本据 Wikimedia Commons 公版影印，原文节录与中译、编者注单列。手稿据柏林国立图书馆 Mus.Nachl. F. Busoni A, 298（Public Domain Mark 1.0）。十一册为阅读分段。'),
@@ -521,7 +553,7 @@ async function pdfFile(v,file,key){
   options.range=new LocalRange(file.size,new Uint8Array(await file.slice(0,131072).arrayBuffer()));
   Object.assign(options,{length:file.size,rangeChunkSize:131072,disableAutoFetch:true,disableStream:true})
  }
- loader=lib.getDocument(options);const job=loader;if(options.range)options.range.broken=()=>{if(loader===job){loader=null;job.destroy().catch(()=>{});const dst=$('.reader .plane');if(dst)dst.replaceChildren(btn('连接中断，重试',route))}};return [lib,await job.promise]
+ loader=lib.getDocument(options);const job=loader;if(options.range)options.range.broken=()=>{if(loader===job){loader=null;job.destroy().catch(()=>{});const dst=$('.reader .plane');if(dst)dst.replaceChildren(btn('重新载入',route))}};return [lib,await job.promise]
 }
 function viewDoc(r){
  let d=byId(r.id),back=link('‹ 返回书库','#/nav','back');
@@ -549,9 +581,11 @@ function reader(root,r,d,iv,v,a,rev){
  const idx=Number(r.P.get('n'))-1,chosen=all[idx];
  let mode=r.P.get('mode')==='text'&&page.text?'text':scan?'scan':'text';
  if(chosen?.lang==='original'&&chosen.matched&&!chosen.rectangles?.length&&!chosen.boxes?.length&&page.text)mode='text';
- let tab=chosen?'笔记':page.zh?'中译':'笔记',rectMode=false,viewport=null,task=null,disposeLayer=()=>{},disposed=false,lastInk=read('thesis:ink',0),filter='',query='',active=null;
+ const mineOnly=r.P.get('notes')==='mine',wantNotes=mineOnly||r.P.get('notes')==='all';
+ try{localStorage.setItem('thesis:resume:'+d.id,JSON.stringify({v:iv+1,p:pg}))}catch{}
+ let tab=chosen||wantNotes?'笔记':page.zh?'中译':'笔记',rectMode=false,viewport=null,task=null,disposeLayer=()=>{},disposed=false,lastInk=read('thesis:ink',0),filter=mineOnly?'我的':'',query='',active=null;
  let source=h('div',{class:'read-source'}),plane=h('div',{class:'plane'}),side=h('div',{class:'read-side'}),detail=h('div',{class:'side-scroll'}),sideTop=h('div',{class:'side-tabs'}),bar=h('div',{class:'strip'}),title=h('div',{class:'rd-title'});
- const param=(n,more={})=>slug(d.id,{v:iv+1,p:n,...(mode==='text'?{mode}:{}),...more});
+ const param=(n,more={})=>slug(d.id,{v:iv+1,p:n,...(mineOnly?{notes:'mine'}:{}),...(mode==='text'?{mode}:{}),...more});
  const go=(n,more={})=>{if(n<min||n>max)return;location.hash=param(n,more)};
  const titleMeta=h('div',{class:'rd-meta'},publine(d),v.readingCopy?'　·　阅读版':v.waiting?'　·　文字版':'',d.zotero?'　·　Zotero':'');
  const titleEl=h('div',{class:'rd-heading'},h('h1',{title:d.title},d.title),titleMeta);
@@ -587,7 +621,7 @@ function reader(root,r,d,iv,v,a,rev){
   return Number.isInteger(n.at)?text.slice(n.at,n.at+q.length)===q:text.indexOf(q)>=0&&text.indexOf(q)===text.lastIndexOf(q)
  }
  function showNote(ns,reveal=true){
-  let n=ns[0];active=n;tab='笔记';filter='';query='';paintSide(ns);root.querySelectorAll('[data-note]').forEach(el=>el.classList.toggle('hit',el.dataset.note.split(',').includes(String(all.indexOf(n)))));
+  let n=ns[0];active=n;tab='笔记';filter=mineOnly?'我的':'';query='';paintSide(ns);root.querySelectorAll('[data-note]').forEach(el=>el.classList.toggle('hit',el.dataset.note.split(',').includes(String(all.indexOf(n)))));
   if(reveal)root.querySelector('[data-note].hit')?.scrollIntoView({block:'center',inline:'nearest'});
   if(matchMedia('(max-width:800px)').matches)side.scrollIntoView({block:'start'})
  }
@@ -619,6 +653,11 @@ function reader(root,r,d,iv,v,a,rev){
    let b=rg.getBoundingClientRect();pop({lang,at,quote,x:b.left+b.width/2,y:b.top})
   },10));return box
  }
+ function noteBody(n,mine){
+  const t=n.body||'仅高亮';
+  if(mine||n.source!=='Zotero')return t;
+  return t.split(/(<b>[\s\S]*?<\/b>)/i).map((s,i)=>i%2?h('strong',{},s.slice(3,-4)):s)
+ }
  function noteCard(n,expanded=false){
   let mine=own.includes(n),ok=precise(n),pending=!ok&&n.lang!=='page';
   let t=n.page?(n.label&&d.id!=='knyt'&&!isMs&&!isScore&&n.source==='Zotero'?'标注页 '+n.label+' · PDF '+n.page:label(n.page)):'页码待核';
@@ -635,7 +674,7 @@ function reader(root,r,d,iv,v,a,rev){
    edit.oninput=()=>{n.body=edit.value;saved.textContent=storeNote()?cloudStatus():'未保存'};
    const del=btn('删除',()=>{if(del.textContent==='删除'){del.textContent='确认删除';return}own=own.filter(x=>x!==n);active=null;storeNote();repaint();paintSide()});
    box.append(edit,h('div',{class:'edit-controls'},palette(i=>{n.ink=i;storeNote();repaint();showNote([n],false)},n.ink),saved,del))
-  }else box.append(h('p',{onclick:jump},n.body||'仅高亮'));
+  }else box.append(h('p',{onclick:jump},noteBody(n,mine)));
   return box
  }
  function paintSide(ns=[]){
