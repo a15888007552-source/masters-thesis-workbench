@@ -735,7 +735,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=53',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=54',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -791,7 +791,7 @@ function remote18(key){
   const f={size,type,online:true,slice:(a,b)=>({arrayBuffer:()=>range(a,b)}),native:async()=>new Blob([await range()],{type})};
   sources.set(k,f);return f
  }
- function prime(v){
+ function prime(v){if(v.segments54)return;
   const row=book.files[v.file];
   if(!row)return;
   const [,type,parts]=row;
@@ -852,6 +852,9 @@ async function prompt18(){
      if(info.inline&&location.hostname==='127.0.0.1')v.inline=info.inline;
      else if(/^[a-f0-9]{64}$/.test(info.hash))idx.texts[v.content]=info.hash;
      else continue;
+     if(info.segments&&location.hostname!=='127.0.0.1'){
+      v.segments54=info.segments.map((row,i)=>{const id='part54/'+row[2][0];idx.files[id]=row;return id})
+     }
      v.translated=info.pages;v.text=true;v.ocrLanguage=info.language
     }
    }
@@ -1761,13 +1764,23 @@ function forgetPDF52(file,key,item){
  if(!item||activePDF24.get(id)!==item)return;
  activePDF24.delete(id);item.closed=true;item.job?.destroy().catch(()=>{})
 }
+async function section54(v,f,key,pg){
+ const off=Math.floor((pg-1)/8)*8,id=v.segments54?.[off/8];
+ if(id){
+  try{
+   const chunk=blob(id),[lib,pdf,item]=await pdfFile({file:id},chunk,key);
+   return [lib,pdf,item,pg-off]
+  }catch(e){if(!pack?.online)throw e}
+ }
+ return [...await pdfFile(v,f,key),pg]
+}
 function ahead24(d,iv,v,r,rev){
  priorityUntil24=Date.now()+3400;
  const f=v.file?blob(v.file):null;
  const min=+v.start||1,max=min+(+v.count||1)-1;
  const pg=Math.min(max,Math.max(min,parseInt(r.P.get('p'))||v.default||(d.id==='1918'&&iv===0?8:d.id==='a298'?[5,1,2,2,2,1,2,2,1,1,2][iv]:min)));
  if(f?.type==='application/pdf'&&!v.publicText){
-  pdfFile(v,f,code(d.id,iv)).then(([,pdf])=>{if(rev===revision)return paintPage(pdf,pg)}).catch(()=>{})
+  section54(v,f,code(d.id,iv),pg).then(([,pdf,,n])=>{if(rev===revision)return paintPage(pdf,n)}).catch(()=>{})
  }else if(v.publicText||v.scan||f?.type?.startsWith('image/')){
   scanImage(v,pg,d.title).catch(()=>{})
  }
@@ -2431,12 +2444,12 @@ function reader(root,r,d,iv,v,a,rev){
   if(isPDF&&page.text)setTimeout(()=>{if(!disposed&&!media&&plane.querySelector('.loading'))plane.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原页载入中'),selectable(page.text,'original')))},280);
   try{
    if(isPDF&&!v.publicText){
-    let [lib,pdf,item]=await pdfFile(v,file,key);if(disposed)return;
+    let [lib,pdf,item,n54]=await section54(v,file,key,pg);if(disposed)return;
     let cached;
-    try{cached=await paintPage(pdf,pg)}catch(e){if(!disposed)forgetPDF52(file,key,item);throw e}
+    try{cached=await paintPage(pdf,n54)}catch(e){if(!disposed)forgetPDF52(file,key,item);throw e}
     if(disposed)return;
     const {p,canvas}=cached;viewport=cached.viewport;canvas.setAttribute('aria-label','原件 · '+label(pg));
-    setTimeout(()=>{if(!disposed&&pg<max&&pdf===lastPDF)paintPage(pdf,pg+1).catch(()=>{})},60);
+    setTimeout(()=>{if(!disposed&&pg<max&&n54<pdf.numPages&&pdf===lastPDF)paintPage(pdf,n54+1).catch(()=>{})},60);
     media=canvas;plane.replaceChildren(canvas);overlays();
     if(window.pdfSelection){window.pdfSelection(lib,p,viewport,plane,sel=>pop({...sel,lang:'pdf'})).then(ok=>onSource(ok,p)).catch(()=>onSource(false,p));disposeLayer=()=>window.pdfSelection.clear?.(plane)}
    }else{
