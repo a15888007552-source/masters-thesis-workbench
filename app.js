@@ -40,6 +40,7 @@ function parse() {
   if (seg[0] === 'nav') return { name: 'nav', key: 'nav', P };
   if (seg[0] === 'doc' && seg[1]) return { name: 'doc', key: 'nav', id: decodeURIComponent(seg[1]), P };
   if (seg[0] === 'help'||seg[0]==='data') return { name: 'data', key: 'chapters', P };
+  if(seg[0]==='opera')return {name:'opera',key:'opera',P};
   if(seg[0]==='roundtable')return {name:'roundtable',key:'roundtable',P};
   if(seg[0]==='chapters')return {name:'chapters',key:'chapters',P};
   return { name: '404', key: '' };
@@ -73,14 +74,14 @@ function routeNow() {
   const hide = show === views.home ? views.other : views.home;
   if (show === views.home) views.other.replaceChildren();
   if (show === views.other) {
-    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, roundtable:viewRT, data:viewData }[r.name] || view404;
+    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, opera:viewStage76, roundtable:viewRT, data:viewData }[r.name] || view404;
     views.other.replaceChildren(fn(r));
   }
   hide.hidden = true; show.hidden = false;
   show.classList.toggle('wb-in',r.name!=='doc'&&r.name!=='nav');
   if (show === views.home && !first && window.dashboardEnter) window.dashboardEnter(dash);
   if (!first) window.scrollTo({ top: 0, behavior: 'instant' });
-  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', roundtable:'伙伴交流台', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
+  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', opera:'歌剧分场', roundtable:'伙伴交流台', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
   first = false;
 }
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#access=')){if(door18){door18.close();door18.remove();door18=null}prompt18();return}route()});
@@ -1865,7 +1866,7 @@ function background24(index,stop){
   const present=new Set((await c.keys()).map(r=>r.url.split('/').pop().split('.')[0]));
   const worker=async()=>{
    while(q.length&&!stop()){
-    if(document.hidden||location.hash.startsWith('#/doc/')||Date.now()<priorityUntil24||!navigator.onLine){await new Promise(ok=>setTimeout(ok,900));continue}
+    if(document.hidden||location.hash.startsWith('#/doc/')||location.hash.startsWith('#/opera')||Date.now()<priorityUntil24||!navigator.onLine){await new Promise(ok=>setTimeout(ok,900));continue}
     const [hash,f]=q.shift();
     if(present.has(hash))continue;
     try{await encrypted24(f,hash,'low')}catch{if(!navigator.onLine)return}
@@ -2819,6 +2820,18 @@ function reader(root,r,d,iv,v,a,rev){
  return {dispose(){pruneBlankPageNote();clear41();notice41?.remove();document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away)}}
 }
 
+
+function viewStage76(r){
+ if(!online18||!outlineKey19)return h('div',{class:'denied'},h('h1',{},'歌剧分场'),btn('解锁书库观看',()=>prompt18()));
+ const area=h('section',{class:'stage76','aria-label':'歌剧分场'},h('p',{role:'status'},'正在读取分场目录…'));
+ const life=new AbortController(),key=outlineKey19;
+ current={dispose(){life.abort()}};
+ import('./stage76/player.js?v=1').then(m=>{
+  if(life.signal.aborted)return;
+  return m.mount(area,r.P,life.signal,h,async data=>JSON.parse(decode18(await unpack(await open18(key,data,'stage-index76')))),data=>open18(key,data,'stage76'))
+ }).catch(()=>{if(!life.signal.aborted)area.replaceChildren(h('p',{},'分场目录暂时无法载入。'),btn('重试',routeNow))});
+ return area
+}
 
 function view404() { return h('div', { class: 'wb-empty' }, '没有这个页面。', h('a', { href: '#/' }, '回到工作台')); }
 
