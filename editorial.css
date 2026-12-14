@@ -1943,14 +1943,63 @@ body.wb .memo-top .flag51.doubt55 {
   background: rgba(182, 193, 209, 0.18) !important;
 }
 
+body.wb .scope-chips56 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--db-line);
+}
+
+body.wb .scope-chip56 {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px 1px 7px;
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--tag-c, var(--db-ink-2));
+  background: color-mix(in srgb, var(--tag-bg, var(--db-bg-2)) 42%, transparent);
+  border: 0;
+}
+
+:root[data-theme="dark"] body.wb .scope-chip56 {
+  color: var(--tag-bg, var(--db-ink)) !important;
+  background: color-mix(in srgb, var(--tag-bg, var(--db-bg-2)) 18%, transparent) !important;
+}
+
+body.wb .scope-chip56 .chip-x56 {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 2px !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  font-size: 13px !important;
+  line-height: 1 !important;
+  color: inherit !important;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+body.wb .scope-chip56 .chip-x56:hover {
+  opacity: 1;
+}
+
+body.wb .scope-empty56 {
+  font-size: 11.5px;
+  color: var(--db-ink-3);
+}
+
 body.wb .scope-row55 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--db-line);
+  margin-top: 6px;
 }
 
 body.wb .scope-row55 select {

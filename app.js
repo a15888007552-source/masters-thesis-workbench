@@ -264,7 +264,7 @@ function setLibrary(){
   for(let i of [0,1]){
    const pub=window.CATALOG[i],d=local.find(t=>t.id===pub.id);if(!d)continue;
    d.publicCover=pub.publicCover;
-   pub.versions.forEach((v,k)=>{if(d.versions[k]?.waiting)d.versions[k]=v})
+   pub.versions.forEach((v,k)=>{const orig=d.versions[k];if(orig?.waiting)d.versions[k]=orig.translated&&orig.content?{...v,content:orig.content,translated:orig.translated,text:orig.text,ocrLanguage:orig.ocrLanguage,inline:null}:v})
   }
  }
  let alt=local.find(d=>d.id==='z-674x5mwj');
@@ -735,7 +735,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=54',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=55',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -1116,12 +1116,14 @@ function addCard(id,card){
 }
 function assignChapter(d,v,p,n=null,j=0){
  const chapters=chapterList();
- const defCh=n?.scope?.kind==='chapter'&&chapters.some(s=>s.id===n.scope.id)?n.scope.id:read('thesis:lastChapter','part0');
+ const firstCh55=noteScopes55(n||{},true).find(s=>s.kind==='chapter');
+ const defCh=firstCh55&&chapters.some(s=>s.id===firstCh55.id)?firstCh55.id:read('thesis:lastChapter','part0');
  const choice=selectChapter(chapters,defCh);
  const part=h('select',{'aria-label':'选择小节'});
  const setPart=()=>{const list=chapters.find(s=>s.id===choice.value)?.sections||[];part.hidden=!list.length;
   part.replaceChildren(h('option',{value:0},'全章'),...list.map((s,i)=>h('option',{value:i+1},s)));
-  const wanted=n?.scope?.kind==='chapter'&&choice.value===n.scope.id?String(n.scope.sec||0):String(read('thesis:section:'+choice.value,0));
+  const matchedSc=noteScopes55(n||{},true).find(s=>s.kind==='chapter'&&s.id===choice.value);
+  const wanted=matchedSc?String(matchedSc.sec||0):String(read('thesis:section:'+choice.value,0));
   part.value=wanted;if(!part.value)part.value='0'};
  choice.onchange=setPart;setPart();
  const text=h('textarea',{placeholder:'这段材料能说明什么？','aria-label':'章节笔记',rows:5});
@@ -1632,8 +1634,43 @@ const inkTokens55=['一','二','三','四','论','绪','通','?','!'];
 const inkLabels51=['第一章（黄）','第二章（绿）','第三章（蓝）','第四章（粉）','小论文（紫）','绪论 / 结语（橙）','通用（青）','灰色 · 存疑','红色 · 错误'];
 const doubtInk55=7;
 const errorInk51=8;
-const isDoubt55=n=>n.ink===doubtInk55;
-const isError51=n=>n.ink===errorInk51;
+const isDoubt55=n=>!!n?.doubt||n?.ink===doubtInk55;
+const isError51=n=>!!n?.error||n?.ink===errorInk51;
+function scopeKey55(sc){
+ if(!sc)return '';
+ if(sc.kind==='paper')return 'paper';
+ if(sc.kind==='common')return 'common';
+ if(sc.kind==='chapter')return 'ch:'+sc.id+':'+(sc.sec||0);
+ return ''
+}
+function parseScopeKey55(v){
+ if(!v)return null;
+ if(v==='paper')return {kind:'paper'};
+ if(v==='common')return {kind:'common'};
+ if(v.startsWith('ch:')){const [,cid,csec]=v.split(':');return {kind:'chapter',id:cid,sec:+csec||0}}
+ return null
+}
+function dedupeScopes55(list){
+ const out=[],seen=new Set();
+ for(const sc of list||[]){const k=scopeKey55(sc);if(k&&!seen.has(k)){seen.add(k);out.push(sc)}}
+ return out
+}
+function noteScopes55(n,mine){
+ if(!n)return [];
+ if(Array.isArray(n.scopes))return dedupeScopes55(n.scopes);
+ if(n.scope)return dedupeScopes55([n.scope]);
+ if(mine&&(n.ink??-1)>=0&&n.ink<=6){const d=defaultScopeForInk55(n.ink);return d?[d]:[]}
+ return []
+}
+function syncNoteScopes55(n,list){
+ const next=dedupeScopes55(list);
+ if(next.length){n.scopes=next;n.scope=next[0]}
+ else{n.scopes=[];delete n.scope}
+ if(isError51(n))n.ink=errorInk51;
+ else if(isDoubt55(n))n.ink=doubtInk55;
+ else if(next.length)n.ink=scopeInk55(next[0]);
+ else if(n.ink===doubtInk55||n.ink===errorInk51)n.ink=0
+}
 function chapterInk55(id){
  if(id==='part1')return 0;if(id==='part2')return 1;if(id==='part3')return 2;if(id==='part4')return 3;
  if(id==='part0'||id==='part5')return 5;
@@ -1675,9 +1712,7 @@ function defaultScopeForInk55(i){
  return null
 }
 function noteScopeDisplay55(n,mine){
- if(n.scope)return shortScopeLabel55(n.scope);
- if(mine&&(n.ink??-1)>=0&&n.ink<=6)return shortScopeLabel55(defaultScopeForInk55(n.ink));
- return ''
+ return noteScopes55(n,mine).map(shortScopeLabel55).filter(Boolean).join(' ')
 }
 const NC19=['#c0392b','#1f5fbf','#2e8b57','#d9822b'],NCN19=['红','蓝','绿','橙'];
 function rich19(t){const out=[],re=/\{([1-4])\|([\s\S]*?)\}|\*\*([\s\S]+?)\*\*/g;let i=0,m;t=String(t||'');while((m=re.exec(t))){if(m.index>i)out.push(t.slice(i,m.index));if(m[1])out.push(h('span',{class:'nc nc-'+m[1],'data-nc':m[1],style:'color:'+NC19[m[1]-1]},...rich19(m[2])));else out.push(h('strong',{},...rich19(m[3])));i=re.lastIndex}if(i<t.length)out.push(t.slice(i));return out}
@@ -2019,10 +2054,10 @@ function reader(root,r,d,iv,v,a,rev){
  const file=v.file?blob(v.file):null,isPDF=v.publicText||file?.type==='application/pdf',scan=!!(isPDF||v.scan||file?.type.startsWith('image/'));
  const findPage=n=>{let row=(a.pages||[]).find(x=>x.page===n);if(!row){row={page:n};(a.pages||=[]).push(row)}return row};
  if(isMs&&iv===0&&!v.scan&&!a.enriched){let t=window.CATALOG[1].versions[0].inline;if(!findPage(5).text)Object.assign(findPage(5),t.pages[0]);a.notes=(a.notes||[]).concat(t.notes)}
- if(isScore&&!v.scan&&!a.enriched){
+ if(isScore&&!a.enriched){
   let publ=window.CATALOG[0].versions[0].inline;
   for(let pt of publ.pages){let item=findPage(pt.page);if(!item.text)Object.assign(item,pt)}
-  a.notes=(a.notes||[]).concat(publ.notes||[])
+  if(!(a.notes||[]).some(n=>n.source==='本站编者注'))a.notes=(a.notes||[]).concat(publ.notes||[])
  }
  a.enriched=true;
  if(!a.extra19){a.extra19=1;const ex=extraNotes19(d.id,iv);if(ex.length)a.notes=(a.notes||[]).concat(ex.map(n=>({...n})))}
@@ -2334,13 +2369,17 @@ function reader(root,r,d,iv,v,a,rev){
  root.replaceChildren(title,area);
  area.style.setProperty('--col',read('thesis:width',60)+'%');
  grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);grip.onpointermove=p=>{let b=area.getBoundingClientRect(),width=Math.max(32,Math.min(76,100*(p.clientX-b.left)/b.width));area.style.setProperty('--col',width+'%')};grip.onlostpointercapture=()=>{grip.onpointermove=null;save('thesis:width',parseFloat(area.style.getPropertyValue('--col')))}};
- const palette=(fn,cur=-1)=>h('span',{class:'palette',role:'group','aria-label':'批注颜色与分类'},colors.map((c,i)=>btn(inkTokens55[i],()=>fn(i),{class:'ink'+(cur===i?' picked':'')+(i===errorInk51?' mistake51':'')+(i===doubtInk55?' doubt55':''),style:'--ink:'+c+';--accent:'+inkAccents55[i],title:inkLabels51[i],'aria-label':inkLabels51[i],'aria-pressed':cur>=0?String(cur===i):null})));
+ const palette=(fn,cur=-1)=>{
+  const activeSet=cur instanceof Set?cur:(cur>=0?new Set([cur]):null);
+  return h('span',{class:'palette',role:'group','aria-label':'批注颜色与分类（支持多选）'},colors.map((c,i)=>btn(inkTokens55[i],()=>fn(i),{class:'ink'+(activeSet?.has(i)?' picked':'')+(i===errorInk51?' mistake51':'')+(i===doubtInk55?' doubt55':''),style:'--ink:'+c+';--accent:'+inkAccents55[i],title:inkLabels51[i]+(activeSet?'（点击增删）':''),'aria-label':inkLabels51[i],'aria-pressed':activeSet?String(activeSet.has(i)):null})))
+ };
  function matchFilter55(n,f){
   if(f==='全部')return true;
   if(f==='错误')return isError51(n);
   if(f==='存疑')return isDoubt55(n);
-  if(f==='小论文')return n.scope?.kind==='paper'||(!n.scope&&n.ink===4);
-  if(f==='通用')return n.scope?.kind==='common'||(!n.scope&&n.ink===6);
+  const scs=noteScopes55(n,own.includes(n));
+  if(f==='小论文')return scs.some(s=>s.kind==='paper');
+  if(f==='通用')return scs.some(s=>s.kind==='common');
   if(f==='阅读卡')return isCard19(n);
   if(f==='本页')return n.page===pg;
   if(f==='我的')return own.includes(n);
@@ -2348,7 +2387,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(f==='Zotero')return n.source==='Zotero';
   if(f==='待核')return !precise(n)&&n.lang!=='page';
   const ch=chapterList().find(x=>x.title===f);
-  if(ch)return n.scope?.kind==='chapter'?n.scope.id===ch.id:(!n.scope&&own.includes(n)&&n.ink===chapterInk55(ch.id));
+  if(ch)return scs.some(s=>s.kind==='chapter'&&s.id===ch.id);
   return true
  }
  function precise(n){
@@ -2375,7 +2414,7 @@ function reader(root,r,d,iv,v,a,rev){
  function create(mark,ink,focus,scopeOverride=null){
   $('.inkpop')?.remove();getSelection()?.removeAllRanges();
   const scope=scopeOverride||(ctxScope55&&ink===ctxInk55?structuredClone(ctxScope55):defaultScopeForInk55(ink))||(ctxScope55?structuredClone(ctxScope55):null);
-  const note={...mark,page:pg,label:label(pg),body:'',source:'我的笔记',ink,created:Date.now(),matched:mark.lang!=='page',...(scope?{scope}:{})};
+  const note={...mark,page:pg,label:label(pg),body:'',source:'我的笔记',ink,created:Date.now(),matched:mark.lang!=='page',...(scope?{scope,scopes:[scope]}:{}),...(ink===doubtInk55?{doubt:true}:{}),...(ink===errorInk51?{error:true}:{})};
   if(note.lang==='translation')note.origin=translationRef(v,a,page,note);
   if(note.lang==='original'&&!note.boxes?.length)note.boxes=phraseBoxes(plane,note.quote);
   rememberEdit();own.push(note);storeNote();repaint();showNote([note],false);if(note.lang==='translation'){
@@ -2495,10 +2534,9 @@ function reader(root,r,d,iv,v,a,rev){
    if(ok&&n.lang==='original'&&page.text&&!(n.rectangles?.length||n.boxes?.length))setMode('text');
    if(ok&&scan&&(['area','pdf'].includes(n.lang)||n.lang==='translation'&&peerBox(n).length))setMode('scan');
    showNote([n])};
-  const scopeTag=noteScopeDisplay55(n,mine);
-  const tagInk=n.scope?scopeInk55(n.scope):(n.ink||0);
+  const scopeList=noteScopes55(n,mine);
   const box=h('article',{class:'memo'+(expanded?' chosen':''),'data-ink':String(n.ink||0),style:'--ink:'+colors[n.ink||0]+';--accent:'+inkAccents55[n.ink||0]},
-   h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),scopeTag?h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[tagInk]+';--tag-bg:'+colors[tagInk]},scopeTag):null,isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
+   h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),...scopeList.map(sc=>{const ti=scopeInk55(sc);return h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[ti]+';--tag-bg:'+colors[ti]},shortScopeLabel55(sc))}),isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
    n.quote?h('blockquote',{onclick:jump},n.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
   bind41(box,n,jump);
   box.append(btn('···',e=>{const r=e.currentTarget.getBoundingClientRect();menu41(n,r.right-110,r.bottom+3,jump)},{class:'more41','aria-label':'笔记操作','aria-haspopup':'menu',title:'笔记操作'}));
@@ -2506,21 +2544,66 @@ function reader(root,r,d,iv,v,a,rev){
    let saved=h('small',{'data-note-sync':'1'},cloudStatus()),rich=richEditor19(n.body,val=>{rememberEdit(n);n.body=val;saved.textContent=storeNote()?cloudStatus():'未保存'},'写下想法，或记录这段材料如何支撑论点…'),edit=rich.ed;
    edit.onblur=()=>lastWrite=null;
    const del=btn('删除',()=>delete41(n));
-   const curVal=n.scope?(n.scope.kind==='paper'?'paper':n.scope.kind==='common'?'common':'ch:'+n.scope.id+':'+(n.scope.sec||0)):'';
-   const scopeSelect=h('select',{'aria-label':'笔记归属',onchange:e=>{
-    rememberEdit();const v=e.target.value;
-    if(!v)delete n.scope;
-    else if(v==='paper')n.scope={kind:'paper'};
-    else if(v==='common')n.scope={kind:'common'};
-    else if(v.startsWith('ch:')){const [,cid,csec]=v.split(':');n.scope={kind:'chapter',id:cid,sec:+csec||0}}
-    if(n.scope&&!isDoubt55(n)&&!isError51(n))n.ink=scopeInk55(n.scope);
+   const curKeys=new Set(scopeList.map(scopeKey55));
+   const removeScope=k=>{rememberEdit();syncNoteScopes55(n,scopeList.filter(sc=>scopeKey55(sc)!==k));storeNote();repaint();showNote([n],false)};
+   const chipsRow=h('div',{class:'scope-chips56',role:'list','aria-label':'已选归属标记'},
+    ...(scopeList.length?scopeList.map(sc=>{
+     const ti=scopeInk55(sc),k=scopeKey55(sc);
+     return h('span',{class:'scope-chip56',role:'listitem',style:'--tag-c:'+inkAccents55[ti]+';--tag-bg:'+colors[ti]},shortScopeLabel55(sc),h('button',{type:'button',class:'chip-x56','aria-label':'移除 '+shortScopeLabel55(sc),title:'移除该标记',onclick:()=>removeScope(k)},'×'))
+    }):[h('span',{class:'scope-empty56'},'未设归属（下拉或点下方圆点可多选）')])
+   );
+   const optMark=k=>curKeys.has(k)?'✓ ':'';
+   const scopeSelect=h('select',{'aria-label':'添加或切换章节归属',onchange:e=>{
+    const v=e.target.value;e.target.value='';
+    if(!v)return;
+    rememberEdit();
+    if(v==='__clear__'){syncNoteScopes55(n,[])}
+    else{
+     const sc=parseScopeKey55(v);
+     if(sc){
+      const k=scopeKey55(sc);
+      if(curKeys.has(k))syncNoteScopes55(n,scopeList.filter(x=>scopeKey55(x)!==k));
+      else syncNoteScopes55(n,[...scopeList,sc]);
+     }
+    }
     storeNote();repaint();showNote([n],false)
-   }},h('option',{value:'',selected:!curVal},'归属：自动/不限'),h('option',{value:'common',selected:curVal==='common'},'通用'),h('option',{value:'paper',selected:curVal==='paper'},'小论文'),
-    ...chapterList().flatMap(ch=>[h('option',{value:'ch:'+ch.id+':0',selected:curVal==='ch:'+ch.id+':0'},ch.title+(ch.sections?.length?'（全章）':'')),...(ch.sections||[]).map((secTitle,si)=>h('option',{value:'ch:'+ch.id+':'+(si+1),selected:curVal==='ch:'+ch.id+':'+(si+1)},ch.title+' · '+secTitle))]));
-   const toggleState=targetInk=>{rememberEdit();if(n.ink===targetInk){n.ink=n.scope?scopeInk55(n.scope):0}else{n.ink=targetInk}storeNote();repaint();showNote([n],false)};
-   const scopeRow=h('div',{class:'scope-row55'},scopeSelect,btn('? 存疑',()=>toggleState(doubtInk55),{class:'state-btn55 doubt-btn55','aria-pressed':String(isDoubt55(n)),title:'标记为灰色存疑'}),btn('! 错误',()=>toggleState(errorInk51),{class:'state-btn55 error-btn55','aria-pressed':String(isError51(n)),title:'标记为红色错误'}));
-   const onInk=i=>{rememberEdit();n.ink=i;if(i<=6){const def=defaultScopeForInk55(i);if(!n.scope||n.scope.kind!==def.kind||(def.kind==='chapter'&&n.scope.id!==def.id))n.scope=def}storeNote();repaint();showNote([n],false)};
-   box.append(rich.bar,edit,scopeRow,h('div',{class:'edit-controls'},palette(onInk,n.ink),saved,del))
+   }},
+    h('option',{value:''},'＋ 添加 / 取消归属（可多选）…'),
+    h('option',{value:'common'},optMark('common')+'通用'),
+    h('option',{value:'paper'},optMark('paper')+'小论文'),
+    ...chapterList().flatMap(ch=>[
+     h('option',{value:'ch:'+ch.id+':0'},optMark('ch:'+ch.id+':0')+ch.title+(ch.sections?.length?'（全章）':'')),
+     ...(ch.sections||[]).map((secTitle,si)=>h('option',{value:'ch:'+ch.id+':'+(si+1)},optMark('ch:'+ch.id+':'+(si+1))+ch.title+' · '+secTitle))
+    ]),
+    ...(scopeList.length?[h('option',{value:'__clear__'},'清空全部归属')]:[])
+   );
+   const toggleFlag=which=>{
+    rememberEdit();
+    if(which==='doubt'){
+     const next=!isDoubt55(n);n.doubt=next;if(!next&&n.ink===doubtInk55)n.ink=0
+    }else{
+     const next=!isError51(n);n.error=next;if(!next&&n.ink===errorInk51)n.ink=0
+    }
+    syncNoteScopes55(n,scopeList);
+    storeNote();repaint();showNote([n],false)
+   };
+   const scopeRow=h('div',{class:'scope-row55'},scopeSelect,btn('? 存疑',()=>toggleFlag('doubt'),{class:'state-btn55 doubt-btn55','aria-pressed':String(isDoubt55(n)),title:'标记或取消灰色存疑（可与错误/多章节并存）'}),btn('! 错误',()=>toggleFlag('error'),{class:'state-btn55 error-btn55','aria-pressed':String(isError51(n)),title:'标记或取消红色错误（可与存疑/多章节并存）'}));
+   const activeInks=new Set(scopeList.map(scopeInk55));
+   if(isDoubt55(n))activeInks.add(doubtInk55);
+   if(isError51(n))activeInks.add(errorInk51);
+   const onInk=i=>{
+    if(i===doubtInk55)return toggleFlag('doubt');
+    if(i===errorInk51)return toggleFlag('error');
+    rememberEdit();
+    const def=defaultScopeForInk55(i);
+    if(def){
+     const sameInk=scopeList.filter(sc=>scopeInk55(sc)===i);
+     if(sameInk.length)syncNoteScopes55(n,scopeList.filter(sc=>scopeInk55(sc)!==i));
+     else syncNoteScopes55(n,[...scopeList,def]);
+    }
+    storeNote();repaint();showNote([n],false)
+   };
+   box.append(rich.bar,edit,chipsRow,scopeRow,h('div',{class:'edit-controls'},palette(onInk,activeInks),saved,del))
   }else{box.append(h('p',{onclick:jump},noteBody(n,mine)));
    if(expanded&&!mine){
     const tomb=x=>({from:sig19(x),hidden:true,page:x.page,created:Date.now()});
