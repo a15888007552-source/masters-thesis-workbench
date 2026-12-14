@@ -2826,7 +2826,7 @@ function viewStage76(r){
  const area=h('section',{class:'stage76','aria-label':'歌剧分场'},h('p',{role:'status'},'正在读取分场目录…'));
  const life=new AbortController(),key=outlineKey19;
  current={dispose(){life.abort()}};
- import('./stage76/player.js?v=1').then(m=>{
+ import('./stage76/player.js?v=2').then(m=>{
   if(life.signal.aborted)return;
   return m.mount(area,r.P,life.signal,h,async data=>JSON.parse(decode18(await unpack(await open18(key,data,'stage-index76')))),data=>open18(key,data,'stage76'))
  }).catch(()=>{if(!life.signal.aborted)area.replaceChildren(h('p',{},'分场目录暂时无法载入。'),btn('重试',routeNow))});
@@ -2967,7 +2967,7 @@ initRT();
     if (!name || !el || el.querySelector(':scope > .mw-glyph')) return;
     if (end) el.append(glyph(name)); else el.prepend(glyph(name));
   }
-  const icons={home:'progress',adv:'search',nav:'shelf',chapters:'guide',roundtable:'round'};
+  const icons={home:'progress',adv:'search',nav:'shelf',opera:'music',chapters:'guide',roundtable:'round'};
   const filters={'有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
   const types={'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','笔记':'note'};
   function tree(el) {

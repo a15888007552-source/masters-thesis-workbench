@@ -28,16 +28,16 @@ async function retrieve(url,signal,check){
   finally{clearTimeout(timer);signal.removeEventListener('abort',cancel)}
  }
 }
-async function stream(video,meta,open,life,requested,onFail){
+async function stream(video,meta,open,life,requested,onFail,until){
  const Media=window.MediaSource||window.ManagedMediaSource;
  if(!Media?.isTypeSupported(codec))throw new Error('format');
  const source=new Media(),ref=URL.createObjectURL(source);
- let timer,failed=false,started=false,buffer;
+ let failed=false,started=false,buffer,armed=false;
  const ongoing=new Map(),resident=new Set(),times=meta.parts.map(k=>k[0]);
  function cancel(){for(const x of ongoing.values())x.controller.abort();ongoing.clear()}
- function close(){clearInterval(timer);cancel();video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(ref)}
+ function close(){cancel();video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(ref)}
  life.addEventListener('abort',close,{once:true});
- function problem(){if(!life.aborted&&!failed){failed=true;clearInterval(timer);cancel();onFail()}}
+ function problem(){if(!life.aborted&&!failed){failed=true;cancel();onFail()}}
  const opened=once(source,'sourceopen',life);
  video.disableRemotePlayback=true;video.src=ref;
  await opened;
@@ -60,21 +60,22 @@ async function stream(video,meta,open,life,requested,onFail){
   }).then(data=>{if(ongoing.get(i)===job){job.data=data;pump()}}).catch(()=>{if(ongoing.get(i)===job)problem()})
  }
  function pump(){
-  if(life.aborted||failed||buffer.updating||source.readyState==='closed')return;
+  if(!armed||!started||life.aborted||failed||buffer.updating||source.readyState==='closed')return;
   try{
-   const t=started?video.currentTime:requested();
-   const at=startAt(times,Math.max(0,t-0.14)),ahead=video.paused?8:39;
-   let last=Math.min(times.length-1,Math.max(at+1,startAt(times,t+ahead)));
-   for(const [i,job] of ongoing)if(i<at-1||i>last+4){job.controller.abort();ongoing.delete(i)}
-   if(resident.size>32){
-    const cuts=[...resident].filter(i=>i<at-10||i>last+6);
-    if(cuts.length){
-     const below=cuts.some(i=>i<at-10);
-     const from=below?0:times[last+7],to=below?times[at-9]:meta.length;
-     if(from!=null&&to>from){
-      for(const i of resident)if(times[i]>=from-0.1&&times[i]<to+0.1)resident.delete(i);
-      buffer.remove(from,to);return
-     }
+   const t=video.currentTime,at=startAt(times,Math.max(0,t-0.08));
+   // A normal pause leaves only the decoded range. A paused seek may fetch the target.
+   if(video.paused&&(!video.seeking||has(t))){cancel();return}
+   const ahead=video.paused?0:Math.min(9,6*Math.max(1,video.playbackRate));
+   const edge=Math.max(t,Math.min(t+ahead,until()-.02));
+   const last=Math.min(times.length-1, at+2, startAt(times,edge));
+   for(const [i,job] of ongoing)if(i<at||i>last){job.controller.abort();ongoing.delete(i)}
+   if(resident.size>7){
+    const low=at-2,high=last+1;
+    const below=[...resident].some(i=>i<low);
+    const from=below?0:times[high+1],to=below?times[low]:meta.length;
+    if(from!=null&&to!=null&&to>from){
+     for(const i of resident)if(below?i<low:i>high)resident.delete(i);
+     buffer.remove(from,to);return
     }
    }
    let need=-1;
@@ -83,8 +84,9 @@ async function stream(video,meta,open,life,requested,onFail){
      if(has((times[i]+(times[i+1]??meta.length))/2))continue;
      resident.delete(i)
     }
-    if(need===-1)need=i;
-    if(ongoing.size<4&&!ongoing.has(i))request(i);
+    need=i;
+    if(!ongoing.has(i)){cancel();request(i)}
+    break;
    }
    if(need>=0&&ongoing.get(need)?.data){
     const data=ongoing.get(need).data;
@@ -95,10 +97,13 @@ async function stream(video,meta,open,life,requested,onFail){
   }catch(e){problem()}
  }
  buffer.addEventListener('updateend',pump,{signal:life});buffer.addEventListener('error',problem,{signal:life});
- for(const event of ['play','seeking','waiting','timeupdate'])video.addEventListener(event,pump,{signal:life});
+ video.addEventListener('play',()=>{armed=true;pump()},{signal:life});
+ video.addEventListener('pause',cancel,{signal:life});
+ for(const event of ['seeking','waiting','timeupdate','ratechange','seeked'])video.addEventListener(event,pump,{signal:life});
  video.addEventListener('error',problem,{signal:life});
- timer=setInterval(pump,700);pump();
- return {seek(t){if(started){video.currentTime=t;pump()}}}
+ if(!video.paused)armed=true;
+ pump();
+ return {seek(t){if(started){cancel();video.currentTime=t;pump()}}}
 }
 
 export async function mount(root,P,life,h,decode,open){
@@ -231,7 +236,7 @@ export async function mount(root,P,life,h,decode,open){
  const topline=el('div','op-topline',icon('list'),el('h2','', '分场目录'),counter,toggleAll);
  const side=el('aside','op-side',topline,list,el('div','op-base',activeTime,resume));
  root.replaceChildren(el('div','op-layout',column,side));
- window.dispatchEvent(new Event('resize'));
+
  const updateTime=t=>{
   activeTime.textContent=fmt(t)+'　/　1:07:40';
   const x=progress.children[selected];
@@ -295,6 +300,6 @@ export async function mount(root,P,life,h,decode,open){
  });
  video.addEventListener('ended',()=>{if(mode.value==='loop')playAt(times[selected]);else note(length)});
  life.addEventListener('abort',()=>{if(!video.seeking)note(video.currentTime)},{once:true});
- render(entry,false);updateTime(target);document.querySelector('.wb-nav a[data-nav=opera]')?.scrollIntoView({block:'nearest',inline:'nearest'});
- try{stream76=await stream(video,meta,open,life,()=>target,fail)}catch(e){fail()}
+ render(entry,false);updateTime(target);
+ try{stream76=await stream(video,meta,open,life,()=>target,fail,()=>mode.value==='all'?length:(times[selected+1]||length))}catch(e){fail()}
 }
