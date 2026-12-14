@@ -1274,7 +1274,7 @@ body.wb .side-tabs button,
 body.wb .side-tabs .wb-ghost,
 body.wb .cb-note header button,
 body.wb .cb-note footer button,
-body.wb .memo .edit-controls button,
+body.wb .memo .edit-controls button:not(.ink),
 body.wb .memo > button.wb-ghost,
 body.wb .side-scroll > button {
   background: transparent !important;
@@ -1413,11 +1413,11 @@ body.wb .cb-note footer small {
   color: var(--db-ink-3) !important;
 }
 
-/* 笔记卡片与富文本编辑器 */
+/* 笔记卡片、归属徽章、颜色微标与富文本编辑器 */
 body.wb .memo {
   background: transparent !important;
   border: 0 !important;
-  border-left: 3px solid var(--ink, var(--db-line-2)) !important;
+  border-left: 3.5px solid var(--accent, var(--ink, var(--db-line-2))) !important;
   border-bottom: 1px solid var(--db-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -1428,12 +1428,160 @@ body.wb .memo.chosen {
   background: var(--db-bg-2) !important;
 }
 
+body.wb .memo-top {
+  flex-wrap: wrap !important;
+  gap: 5px 7px !important;
+}
+
 body.wb .memo-top b {
   color: var(--db-clay-ink) !important;
 }
 
 body.wb .memo-top small {
   color: var(--db-ink-3) !important;
+  margin-left: auto;
+}
+
+body.wb .memo-top .scope-tag55 {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--tag-c, var(--db-ink-2));
+  background: color-mix(in srgb, var(--tag-bg, var(--db-bg-2)) 42%, transparent);
+  border: 0;
+}
+
+:root[data-theme="dark"] body.wb .memo-top .scope-tag55 {
+  color: var(--tag-bg, var(--db-ink)) !important;
+  background: color-mix(in srgb, var(--tag-bg, var(--db-bg-2)) 16%, transparent) !important;
+}
+
+body.wb .memo-top .flag51 {
+  margin-right: 0 !important;
+  padding: 1px 6px !important;
+  border-radius: 2px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #b42029 !important;
+  background: rgba(229, 57, 64, 0.12) !important;
+}
+
+:root[data-theme="dark"] body.wb .memo-top .flag51 {
+  color: #ff8e92 !important;
+  background: rgba(229, 57, 64, 0.22) !important;
+}
+
+body.wb .memo-top .flag51.doubt55 {
+  color: #5b626c !important;
+  background: rgba(140, 148, 160, 0.16) !important;
+}
+
+:root[data-theme="dark"] body.wb .memo-top .flag51.doubt55 {
+  color: #c7ccd4 !important;
+  background: rgba(182, 193, 209, 0.18) !important;
+}
+
+body.wb .scope-row55 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--db-line);
+}
+
+body.wb .scope-row55 select {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 4px 8px !important;
+  font-size: 12.5px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line-2) !important;
+  border-radius: 0 !important;
+  color: var(--db-ink) !important;
+}
+
+body.wb .scope-row55 .state-btn55 {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  padding: 3px 8px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  color: var(--db-ink-3) !important;
+  cursor: pointer;
+}
+
+body.wb .scope-row55 .doubt-btn55:hover,
+body.wb .scope-row55 .doubt-btn55[aria-pressed="true"] {
+  color: #4f5660 !important;
+  background: rgba(140, 148, 160, 0.18) !important;
+}
+
+:root[data-theme="dark"] body.wb .scope-row55 .doubt-btn55:hover,
+:root[data-theme="dark"] body.wb .scope-row55 .doubt-btn55[aria-pressed="true"] {
+  color: #d6dbe3 !important;
+  background: rgba(182, 193, 209, 0.22) !important;
+}
+
+body.wb .scope-row55 .error-btn55:hover,
+body.wb .scope-row55 .error-btn55[aria-pressed="true"] {
+  color: #b42029 !important;
+  background: rgba(229, 57, 64, 0.15) !important;
+}
+
+:root[data-theme="dark"] body.wb .scope-row55 .error-btn55:hover,
+:root[data-theme="dark"] body.wb .scope-row55 .error-btn55[aria-pressed="true"] {
+  color: #ff8e92 !important;
+  background: rgba(229, 57, 64, 0.24) !important;
+}
+
+body.wb .edit-controls {
+  flex-wrap: wrap !important;
+  gap: 8px 10px !important;
+  margin-top: 8px;
+}
+
+body.wb .palette {
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+}
+
+body.wb .palette button.ink,
+body.wb .palette .ink {
+  flex: 0 0 23px !important;
+  width: 23px !important;
+  min-width: 23px !important;
+  height: 23px !important;
+  border-radius: 50% !important;
+  background: var(--ink) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  color: #211d18 !important;
+  border: 1px solid rgba(33, 29, 24, 0.18) !important;
+  padding: 0 !important;
+}
+
+body.wb .palette .ink.doubt55 {
+  background: #b6c1d1 !important;
+  color: #1f242c !important;
+}
+
+body.wb .palette .ink.mistake51 {
+  background: #e53940 !important;
+  color: #ffffff !important;
+}
+
+body.wb .palette .ink.picked {
+  outline: 2px solid var(--db-ink) !important;
+  outline-offset: 1px !important;
 }
 
 body.wb .memo blockquote {
@@ -1491,29 +1639,37 @@ body.wb .rich-ed.empty::before {
 
 /* 深色模式下 4 色标注字体自适应提亮，防暗色发黑看不清 */
 :root[data-theme="dark"] body.wb .nc-1,
+:root[data-theme="dark"] body.wb [data-nc="1"],
 :root[data-theme="dark"] body.wb .rich-bar .rb-col-1,
-:root[data-theme="dark"] body.wb .rich-ed font[color="#c0392b"],
+:root[data-theme="dark"] body.wb .rich-ed font[color="#c0392b" i],
+:root[data-theme="dark"] body.wb .rich-ed font[color*="192, 57, 43"],
 :root[data-theme="dark"] body.wb .rich-ed span[style*="192, 57, 43"] {
   color: #F07B6D !important;
 }
 
 :root[data-theme="dark"] body.wb .nc-2,
+:root[data-theme="dark"] body.wb [data-nc="2"],
 :root[data-theme="dark"] body.wb .rich-bar .rb-col-2,
-:root[data-theme="dark"] body.wb .rich-ed font[color="#1f5fbf"],
+:root[data-theme="dark"] body.wb .rich-ed font[color="#1f5fbf" i],
+:root[data-theme="dark"] body.wb .rich-ed font[color*="31, 95, 191"],
 :root[data-theme="dark"] body.wb .rich-ed span[style*="31, 95, 191"] {
   color: #7CB7FF !important;
 }
 
 :root[data-theme="dark"] body.wb .nc-3,
+:root[data-theme="dark"] body.wb [data-nc="3"],
 :root[data-theme="dark"] body.wb .rich-bar .rb-col-3,
-:root[data-theme="dark"] body.wb .rich-ed font[color="#2e8b57"],
+:root[data-theme="dark"] body.wb .rich-ed font[color="#2e8b57" i],
+:root[data-theme="dark"] body.wb .rich-ed font[color*="46, 139, 87"],
 :root[data-theme="dark"] body.wb .rich-ed span[style*="46, 139, 87"] {
   color: #6ED39A !important;
 }
 
 :root[data-theme="dark"] body.wb .nc-4,
+:root[data-theme="dark"] body.wb [data-nc="4"],
 :root[data-theme="dark"] body.wb .rich-bar .rb-col-4,
-:root[data-theme="dark"] body.wb .rich-ed font[color="#d9822b"],
+:root[data-theme="dark"] body.wb .rich-ed font[color="#d9822b" i],
+:root[data-theme="dark"] body.wb .rich-ed font[color*="217, 130, 43"],
 :root[data-theme="dark"] body.wb .rich-ed span[style*="217, 130, 43"] {
   color: #F3B263 !important;
 }
@@ -1641,13 +1797,13 @@ body.wb .toast {
   box-shadow: 0 12px 32px rgba(20, 16, 12, 0.18) !important;
 }
 
-body.wb .inkpop button {
+body.wb .inkpop button:not(.ink) {
   background: transparent !important;
   border: 0 !important;
   color: var(--db-ink) !important;
 }
 
-body.wb .inkpop button:hover {
+body.wb .inkpop button:not(.ink):hover {
   color: var(--db-clay-ink) !important;
   background: var(--db-clay-soft) !important;
 }

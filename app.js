@@ -1115,10 +1115,14 @@ function addCard(id,card){
  return true
 }
 function assignChapter(d,v,p,n=null,j=0){
- const choice=selectChapter(chapterList(),read('thesis:lastChapter','part0'));
+ const chapters=chapterList();
+ const defCh=n?.scope?.kind==='chapter'&&chapters.some(s=>s.id===n.scope.id)?n.scope.id:read('thesis:lastChapter','part0');
+ const choice=selectChapter(chapters,defCh);
  const part=h('select',{'aria-label':'选择小节'});
- const setPart=()=>{const list=chapterList().find(s=>s.id===choice.value)?.sections||[];part.hidden=!list.length;
-  part.replaceChildren(h('option',{value:0},'全章'),...list.map((s,i)=>h('option',{value:i+1},s)));part.value=String(read('thesis:section:'+choice.value,0));if(!part.value)part.value='0'};
+ const setPart=()=>{const list=chapters.find(s=>s.id===choice.value)?.sections||[];part.hidden=!list.length;
+  part.replaceChildren(h('option',{value:0},'全章'),...list.map((s,i)=>h('option',{value:i+1},s)));
+  const wanted=n?.scope?.kind==='chapter'&&choice.value===n.scope.id?String(n.scope.sec||0):String(read('thesis:section:'+choice.value,0));
+  part.value=wanted;if(!part.value)part.value='0'};
  choice.onchange=setPart;setPart();
  const text=h('textarea',{placeholder:'这段材料能说明什么？','aria-label':'章节笔记',rows:5});
  const modal=h('dialog',{class:'cite ch-modal'},h('h2',{},'归入章节'),h('p',{},d.title+'　·　第 '+p+' 页'),n?.quote?h('blockquote',{},n.quote):null,choice,part,text);
@@ -1589,25 +1593,100 @@ function viewSearch(r){
 const noteSteps=new Map();
 
 let revision=0, urls=[], current=null, loader=null, prevKey='', prevPack=null, zoom=matchMedia('(min-width:801px)').matches?67:100;
-const colors=['#ffe389','#94dfbe','#96ceff','#ffc1ca','#cfbaf7','#ffac4b','#38cbd0','#b6c1d1','#e53940'];
-const inkLabels51=['黄色','绿色','蓝色','粉色','紫色','橙色','青色','灰色','红色 · 错误'];
+const colors=['#ffe389','#94dfbe','#96ceff','#ffc1ca','#cfbaf7','#ffac4b','#7ee0e3','#cfd4dc','#e53940'];
+const inkAccents55=['#a87707','#297856','#2463a6','#b03a5a','#69469e','#b45912','#13788a','#666d78','#c92730'];
+const inkTokens55=['一','二','三','四','论','绪','通','?','!'];
+const inkLabels51=['第一章（黄）','第二章（绿）','第三章（蓝）','第四章（粉）','小论文（紫）','绪论 / 结语（橙）','通用（青）','灰色 · 存疑','红色 · 错误'];
+const doubtInk55=7;
 const errorInk51=8;
+const isDoubt55=n=>n.ink===doubtInk55;
 const isError51=n=>n.ink===errorInk51;
+function chapterInk55(id){
+ if(id==='part1')return 0;if(id==='part2')return 1;if(id==='part3')return 2;if(id==='part4')return 3;
+ if(id==='part0'||id==='part5')return 5;
+ const idx=chapterList().findIndex(x=>x.id===id);
+ return idx>=0?idx%4:0
+}
+function scopeInk55(scope){
+ if(!scope)return 0;
+ if(scope.kind==='paper')return 4;
+ if(scope.kind==='common')return 6;
+ if(scope.kind==='chapter')return chapterInk55(scope.id);
+ return 0
+}
+function shortScopeLabel55(scope){
+ if(!scope)return '';
+ if(scope.kind==='paper')return '小论文';
+ if(scope.kind==='common')return '通用';
+ if(scope.kind==='chapter'){
+  const ch=chapterList().find(x=>x.id===scope.id);
+  const title=ch?.title||'';
+  const m=title.match(/^(绪论|结语|第[一二三四五六七八九十]+章)/);
+  let head=m?m[1]:title.slice(0,4)||scope.id;
+  if(scope.sec){
+   head=head.replace(/^第([一二三四五六七八九十]+)章$/,'$1');
+   return head+'·'+scope.sec
+  }
+  return head
+ }
+ return ''
+}
+function defaultScopeForInk55(i){
+ if(i===0)return {kind:'chapter',id:'part1',sec:0};
+ if(i===1)return {kind:'chapter',id:'part2',sec:0};
+ if(i===2)return {kind:'chapter',id:'part3',sec:0};
+ if(i===3)return {kind:'chapter',id:'part4',sec:0};
+ if(i===4)return {kind:'paper'};
+ if(i===5)return {kind:'chapter',id:'part0',sec:0};
+ if(i===6)return {kind:'common'};
+ return null
+}
+function noteScopeDisplay55(n,mine){
+ if(n.scope)return shortScopeLabel55(n.scope);
+ if(mine&&(n.ink??-1)>=0&&n.ink<=6)return shortScopeLabel55(defaultScopeForInk55(n.ink));
+ return ''
+}
 const NC19=['#c0392b','#1f5fbf','#2e8b57','#d9822b'],NCN19=['红','蓝','绿','橙'];
-function rich19(t){const out=[],re=/\{([1-4])\|([\s\S]*?)\}|\*\*([\s\S]+?)\*\*/g;let i=0,m;t=String(t||'');while((m=re.exec(t))){if(m.index>i)out.push(t.slice(i,m.index));if(m[1])out.push(h('span',{class:'nc nc-'+m[1],style:'color:'+NC19[m[1]-1]},...rich19(m[2])));else out.push(h('strong',{},...rich19(m[3])));i=re.lastIndex}if(i<t.length)out.push(t.slice(i));return out}
+function rich19(t){const out=[],re=/\{([1-4])\|([\s\S]*?)\}|\*\*([\s\S]+?)\*\*/g;let i=0,m;t=String(t||'');while((m=re.exec(t))){if(m.index>i)out.push(t.slice(i,m.index));if(m[1])out.push(h('span',{class:'nc nc-'+m[1],'data-nc':m[1],style:'color:'+NC19[m[1]-1]},...rich19(m[2])));else out.push(h('strong',{},...rich19(m[3])));i=re.lastIndex}if(i<t.length)out.push(t.slice(i));return out}
 function plain19(t){return String(t||'').replace(/\{[1-4]\|([\s\S]*?)\}/g,'$1').replace(/\*\*([\s\S]+?)\*\*/g,'$1')}
 function ncIdx19(c){c=String(c||'').toLowerCase().replace(/\s/g,'');if(!c)return -1;return NC19.findIndex(x=>{const r=[1,3,5].map(k=>parseInt(x.slice(k,k+2),16));return c===x||c==='rgb('+r.join(',')+')'})}
 function ser19(node){let s='';for(const c of node.childNodes){if(c.nodeType===3){s+=c.data;continue}if(c.nodeType!==1)continue;const tg=c.tagName;if(tg==='BR'){s+='\n';continue}let inner=ser19(c);if(tg==='DIV'||tg==='P'){if(s&&!s.endsWith('\n'))s+='\n';s+=inner;continue}const bold=tg==='B'||tg==='STRONG'||+c.style?.fontWeight>=600||c.style?.fontWeight==='bold';const k=ncIdx19(c.getAttribute('color')||c.style?.color);if(bold&&inner.trim())inner='**'+inner+'**';if(k>=0&&inner.trim())inner='{'+(k+1)+'|'+inner+'}';s+=inner}return plain19(s).trim()?s:''}
 function richEditor19(value,onchange,placeholder){
  const ed=h('div',{class:'rich-ed',contenteditable:'true',role:'textbox','aria-multiline':'true','aria-label':'编辑笔记','data-ph':placeholder||''},...rich19(value));
+ for(const sp of ed.querySelectorAll('span.nc')){const f=document.createElement('font');f.setAttribute('color',sp.style.color);if(sp.dataset.nc)f.dataset.nc=sp.dataset.nc;f.append(...sp.childNodes);sp.replaceWith(f)}
  const sync=()=>{ed.classList.toggle('empty',!ed.textContent.trim());onchange(ser19(ed))};
  ed.addEventListener('input',sync);
  ed.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey){e.preventDefault();document.execCommand('insertLineBreak')}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();cmd('bold')}});
  ed.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
  const cmd=(c,v)=>{ed.focus();document.execCommand('styleWithCSS',false,false);document.execCommand(c,false,v);sync()};
- const clearColor=()=>{ed.focus();document.execCommand('foreColor',false,'__wb_reset__');for(const el of ed.querySelectorAll('font[color],span[style*="color"]')){if((el.getAttribute('color')||el.style?.color||'').includes('wb_reset')||el.tagName==='FONT'&&!el.getAttribute('color')){el.removeAttribute('color');el.style.removeProperty('color');if(!el.getAttribute('style'))el.removeAttribute('style')}}sync()};
+ const unwrapSentinel=()=>{
+  for(const el of [...ed.querySelectorAll('font[color],span[style*="color"]')]){
+   const col=String(el.getAttribute('color')||el.style?.color||'').toLowerCase().replace(/\s/g,'');
+   if(col==='#010203'||col==='rgb(1,2,3)'||el.tagName==='FONT'&&!el.getAttribute('color')){
+    el.removeAttribute('color');el.style.removeProperty('color');
+    if(!el.getAttribute('style')&&el.attributes.length===0)el.replaceWith(...el.childNodes);
+    else if(el.tagName==='FONT'&&!el.getAttribute('style'))el.replaceWith(...el.childNodes);
+   }
+  }
+ };
+ const clearColor=()=>{ed.focus();document.execCommand('styleWithCSS',false,false);document.execCommand('foreColor',false,'#010203');unwrapSentinel();sync()};
+ const clearAll=()=>{
+  ed.focus();
+  document.execCommand('styleWithCSS',false,false);
+  document.execCommand('foreColor',false,'#010203');
+  document.execCommand('removeFormat',false,null);
+  document.execCommand('unlink',false,null);
+  unwrapSentinel();
+  const sel=getSelection(),rg=sel?.rangeCount?sel.getRangeAt(0):null;
+  if(rg&&!rg.collapsed){
+   for(const el of [...ed.querySelectorAll('font,span[style]')]){
+    try{const r=document.createRange();r.selectNodeContents(el);if(rg.compareBoundaryPoints(Range.START_TO_END,r)>=0&&rg.compareBoundaryPoints(Range.END_TO_START,r)<=0&&!el.textContent.trim()){el.remove()}}catch{}
+   }
+  }
+  sync()
+ };
  const tb=(label,fn,attrs={})=>{const b=h('button',{type:'button',...attrs},label);b.onmousedown=e=>e.preventDefault();b.onclick=fn;return b};
- const bar=h('div',{class:'rich-bar'},tb('B',()=>cmd('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),tb('A',clearColor,{class:'rb-col rb-black',title:'改回原字色','aria-label':'原色'}),...NC19.map((c,i)=>tb('A',()=>cmd('foreColor',c),{class:'rb-col rb-col-'+(i+1),style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})),tb('清除格式',()=>{cmd('removeFormat');cmd('unlink');for(const el of ed.querySelectorAll('font,span[style]')){el.replaceWith(...el.childNodes)}sync()},{class:'rb-clear',title:'选中文字后清除加粗和颜色'}));
+ const bar=h('div',{class:'rich-bar'},tb('B',()=>cmd('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),tb('A',clearColor,{class:'rb-col rb-black',title:'改回原字色','aria-label':'原色'}),...NC19.map((c,i)=>tb('A',()=>cmd('foreColor',c),{class:'rb-col rb-col-'+(i+1),style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})),tb('清除格式',clearAll,{class:'rb-clear',title:'选中文字后清除加粗和颜色'}));
  ed.classList.toggle('empty',!String(value||'').trim());
  return {ed,bar}
 }
@@ -1926,7 +2005,10 @@ function reader(root,r,d,iv,v,a,rev){
  try{localStorage.setItem('thesis:resume:'+d.id,JSON.stringify({v:iv+1,p:pg,time:Date.now()}))}catch{}
  let tab=chosen||wantNotes?'笔记':page.zh?'中译':'笔记',rectMode=false,viewport=null,task=null,disposeLayer=()=>{},disposed=false,lastInk=read('thesis:ink',0),filter=mineOnly?'我的':'',query='',active=null;
  let source=h('div',{class:'read-source'}),plane=h('div',{class:'plane'}),side=h('div',{class:'read-side'}),detail=h('div',{class:'side-scroll'}),sideTop=h('div',{class:'side-tabs'}),bar=h('div',{class:'strip'}),title=h('div',{class:'rd-title'});
- const ctx34=context34(r);if(ctx34){lastShelf=ctx34.back;saveDevice('thesis:lastChapter',ctx34.id);saveDevice('thesis:section:'+ctx34.id,ctx34.sec)}
+ const ctx34=context34(r);
+ const ctxScope55=ctx34?{kind:'chapter',id:ctx34.id,sec:ctx34.sec||0}:null;
+ const ctxInk55=ctxScope55?scopeInk55(ctxScope55):lastInk;
+ if(ctx34){lastShelf=ctx34.back;saveDevice('thesis:lastChapter',ctx34.id);saveDevice('thesis:section:'+ctx34.id,ctx34.sec)}
   const param=(n,more={})=>slug(d.id,{v:iv+1,p:n,...ctx34?.params,...(title.querySelector('.cb-reader[aria-expanded=true]')?{write:1}:{}),...(mineOnly?{notes:'mine'}:{}),...(mode==='text'?{mode}:{}),...more});
  const go=(n,more={})=>{if(n<min||n>max)return;location.hash=param(n,more)};
  const titleMeta=h('div',{class:'rd-meta'},publine(d),v.readingCopy?'　·　阅读版':v.waiting?'　·　文字版':'',d.zotero?'　·　Zotero':'');
@@ -2219,7 +2301,23 @@ function reader(root,r,d,iv,v,a,rev){
  root.replaceChildren(title,area);
  area.style.setProperty('--col',read('thesis:width',60)+'%');
  grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);grip.onpointermove=p=>{let b=area.getBoundingClientRect(),width=Math.max(32,Math.min(76,100*(p.clientX-b.left)/b.width));area.style.setProperty('--col',width+'%')};grip.onlostpointercapture=()=>{grip.onpointermove=null;save('thesis:width',parseFloat(area.style.getPropertyValue('--col')))}};
- const palette=(fn,cur=-1)=>h('span',{class:'palette',role:'group','aria-label':'批注颜色'},colors.map((c,i)=>btn(i===errorInk51?'!':'',()=>fn(i),{class:'ink'+(cur===i?' picked':'')+(i===errorInk51?' mistake51':''),style:'--ink:'+c,title:inkLabels51[i],'aria-label':inkLabels51[i],'aria-pressed':cur>=0?String(cur===i):null})));
+ const palette=(fn,cur=-1)=>h('span',{class:'palette',role:'group','aria-label':'批注颜色与分类'},colors.map((c,i)=>btn(inkTokens55[i],()=>fn(i),{class:'ink'+(cur===i?' picked':'')+(i===errorInk51?' mistake51':'')+(i===doubtInk55?' doubt55':''),style:'--ink:'+c+';--accent:'+inkAccents55[i],title:inkLabels51[i],'aria-label':inkLabels51[i],'aria-pressed':cur>=0?String(cur===i):null})));
+ function matchFilter55(n,f){
+  if(f==='全部')return true;
+  if(f==='错误')return isError51(n);
+  if(f==='存疑')return isDoubt55(n);
+  if(f==='小论文')return n.scope?.kind==='paper'||(!n.scope&&n.ink===4);
+  if(f==='通用')return n.scope?.kind==='common'||(!n.scope&&n.ink===6);
+  if(f==='阅读卡')return isCard19(n);
+  if(f==='本页')return n.page===pg;
+  if(f==='我的')return own.includes(n);
+  if(f==='对话笔记')return String(n.source||'').startsWith('对话笔记');
+  if(f==='Zotero')return n.source==='Zotero';
+  if(f==='待核')return !precise(n)&&n.lang!=='page';
+  const ch=chapterList().find(x=>x.title===f);
+  if(ch)return n.scope?.kind==='chapter'?n.scope.id===ch.id:(!n.scope&&own.includes(n)&&n.ink===chapterInk55(ch.id));
+  return true
+ }
  function precise(n){
   if(!n.matched)return false;
   if(n.lang==='area'||n.lang==='pdf')return !!n.boxes?.length;
@@ -2229,7 +2327,7 @@ function reader(root,r,d,iv,v,a,rev){
  function showNote(ns,reveal=true){
   let n=ns[0];active=n;tab='笔记';
   if(mineOnly)filter='我的';
-  else if(filter&&((filter==='本页'&&n.page!==pg)||(filter==='我的'&&!own.includes(n))||(filter==='错误'&&!isError51(n))||(filter==='阅读卡'&&!isCard19(n))||(filter==='Zotero'&&n.source!=='Zotero')||(filter==='对话笔记'&&!String(n.source||'').startsWith('对话笔记'))||(filter==='待核'&&(precise(n)||n.lang==='page'))))filter='';
+  else if(filter&&!matchFilter55(n,filter))filter='';
   query='';paintSide(ns);focusPair48(n,reveal);
   requestAnimationFrame(()=>{if(active===n&&!disposed)focusPair48(n,reveal)});
   if(matchMedia('(max-width:800px)').matches)side.scrollIntoView({block:'start'})
@@ -2241,9 +2339,10 @@ function reader(root,r,d,iv,v,a,rev){
   }
  }
  function storeNote(){all=view19();return save(key,own)}
- function create(mark,ink,focus){
+ function create(mark,ink,focus,scopeOverride=null){
   $('.inkpop')?.remove();getSelection()?.removeAllRanges();
-  const note={...mark,page:pg,label:label(pg),body:'',source:'我的笔记',ink,created:Date.now(),matched:mark.lang!=='page'};
+  const scope=scopeOverride||(ctxScope55&&ink===ctxInk55?structuredClone(ctxScope55):defaultScopeForInk55(ink))||(ctxScope55?structuredClone(ctxScope55):null);
+  const note={...mark,page:pg,label:label(pg),body:'',source:'我的笔记',ink,created:Date.now(),matched:mark.lang!=='page',...(scope?{scope}:{})};
   if(note.lang==='translation')note.origin=translationRef(v,a,page,note);
   if(note.lang==='original'&&!note.boxes?.length)note.boxes=phraseBoxes(plane,note.quote);
   rememberEdit();own.push(note);storeNote();repaint();showNote([note],false);if(note.lang==='translation'){
@@ -2260,7 +2359,7 @@ function reader(root,r,d,iv,v,a,rev){
    else message(linking.to==='translation'?'请在右侧选中译文。':'请在左侧选中原句。');
    return
   }
-  let el=h('div',{class:'inkpop'},palette(i=>{if(i!==errorInk51){lastInk=i;save('thesis:ink',i)}create(mark,i,false)}),btn('写笔记',()=>create(mark,lastInk,true)),btn('×',()=>el.remove(),{'aria-label':'取消'}));
+  let el=h('div',{class:'inkpop'},palette(i=>{if(i!==errorInk51&&i!==doubtInk55){lastInk=i;save('thesis:ink',i)}create(mark,i,false,ctxScope55&&i===ctxInk55?ctxScope55:defaultScopeForInk55(i))}),btn('写笔记',()=>create(mark,ctxScope55?ctxInk55:lastInk,true,ctxScope55)),btn('×',()=>el.remove(),{'aria-label':'取消'}));
   document.body.append(el);el.style.left=Math.max(6,Math.min(innerWidth-el.offsetWidth-8,x-el.offsetWidth/2))+'px';el.style.top=Math.max(6,Math.min(innerHeight-el.offsetHeight-8,y<el.offsetHeight+16?y+14:y-el.offsetHeight-12))+'px'
  }
  function selectable(text,lang){
@@ -2363,8 +2462,10 @@ function reader(root,r,d,iv,v,a,rev){
    if(ok&&n.lang==='original'&&page.text&&!(n.rectangles?.length||n.boxes?.length))setMode('text');
    if(ok&&scan&&(['area','pdf'].includes(n.lang)||n.lang==='translation'&&peerBox(n).length))setMode('scan');
    showNote([n])};
-  const box=h('article',{class:'memo'+(expanded?' chosen':''),style:'--ink:'+colors[n.ink||0]},
-   h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),isError51(n)?h('span',{class:'flag51'},'错误'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
+  const scopeTag=noteScopeDisplay55(n,mine);
+  const tagInk=n.scope?scopeInk55(n.scope):(n.ink||0);
+  const box=h('article',{class:'memo'+(expanded?' chosen':''),'data-ink':String(n.ink||0),style:'--ink:'+colors[n.ink||0]+';--accent:'+inkAccents55[n.ink||0]},
+   h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),scopeTag?h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[tagInk]+';--tag-bg:'+colors[tagInk]},scopeTag):null,isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
    n.quote?h('blockquote',{onclick:jump},n.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
   bind41(box,n,jump);
   box.append(btn('···',e=>{const r=e.currentTarget.getBoundingClientRect();menu41(n,r.right-110,r.bottom+3,jump)},{class:'more41','aria-label':'笔记操作','aria-haspopup':'menu',title:'笔记操作'}));
@@ -2372,7 +2473,21 @@ function reader(root,r,d,iv,v,a,rev){
    let saved=h('small',{'data-note-sync':'1'},cloudStatus()),rich=richEditor19(n.body,val=>{rememberEdit(n);n.body=val;saved.textContent=storeNote()?cloudStatus():'未保存'},'写下想法，或记录这段材料如何支撑论点…'),edit=rich.ed;
    edit.onblur=()=>lastWrite=null;
    const del=btn('删除',()=>delete41(n));
-   box.append(rich.bar,edit,h('div',{class:'edit-controls'},palette(i=>{rememberEdit();n.ink=i;storeNote();repaint();showNote([n],false)},n.ink),saved,del))
+   const curVal=n.scope?(n.scope.kind==='paper'?'paper':n.scope.kind==='common'?'common':'ch:'+n.scope.id+':'+(n.scope.sec||0)):'';
+   const scopeSelect=h('select',{'aria-label':'笔记归属',onchange:e=>{
+    rememberEdit();const v=e.target.value;
+    if(!v)delete n.scope;
+    else if(v==='paper')n.scope={kind:'paper'};
+    else if(v==='common')n.scope={kind:'common'};
+    else if(v.startsWith('ch:')){const [,cid,csec]=v.split(':');n.scope={kind:'chapter',id:cid,sec:+csec||0}}
+    if(n.scope&&!isDoubt55(n)&&!isError51(n))n.ink=scopeInk55(n.scope);
+    storeNote();repaint();showNote([n],false)
+   }},h('option',{value:'',selected:!curVal},'归属：自动/不限'),h('option',{value:'common',selected:curVal==='common'},'通用'),h('option',{value:'paper',selected:curVal==='paper'},'小论文'),
+    ...chapterList().flatMap(ch=>[h('option',{value:'ch:'+ch.id+':0',selected:curVal==='ch:'+ch.id+':0'},ch.title+(ch.sections?.length?'（全章）':'')),...(ch.sections||[]).map((secTitle,si)=>h('option',{value:'ch:'+ch.id+':'+(si+1),selected:curVal==='ch:'+ch.id+':'+(si+1)},ch.title+' · '+secTitle))]));
+   const toggleState=targetInk=>{rememberEdit();if(n.ink===targetInk){n.ink=n.scope?scopeInk55(n.scope):0}else{n.ink=targetInk}storeNote();repaint();showNote([n],false)};
+   const scopeRow=h('div',{class:'scope-row55'},scopeSelect,btn('? 存疑',()=>toggleState(doubtInk55),{class:'state-btn55 doubt-btn55','aria-pressed':String(isDoubt55(n)),title:'标记为灰色存疑'}),btn('! 错误',()=>toggleState(errorInk51),{class:'state-btn55 error-btn55','aria-pressed':String(isError51(n)),title:'标记为红色错误'}));
+   const onInk=i=>{rememberEdit();n.ink=i;if(i<=6){const def=defaultScopeForInk55(i);if(!n.scope||n.scope.kind!==def.kind||(def.kind==='chapter'&&n.scope.id!==def.id))n.scope=def}storeNote();repaint();showNote([n],false)};
+   box.append(rich.bar,edit,scopeRow,h('div',{class:'edit-controls'},palette(onInk,n.ink),saved,del))
   }else{box.append(h('p',{onclick:jump},noteBody(n,mine)));
    if(expanded&&!mine){
     const tomb=x=>({from:sig19(x),hidden:true,page:x.page,created:Date.now()});
@@ -2404,7 +2519,7 @@ function reader(root,r,d,iv,v,a,rev){
  function dupe19(n){return n.lang==='translation'&&!own.includes(n)&&all.some(o=>o!==n&&o.lang==='original'&&o.page===n.page&&o.source===n.source&&(o.body||'')===(n.body||''))}
  function pair19(n){return n.lang==='original'?all.find(o=>o!==n&&o.lang==='translation'&&o.page===n.page&&o.source===n.source&&(o.body||'')===(n.body||'')):null}
  function paintSide(ns=[]){
-  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>create({lang:'page'},lastInk,true),{class:'add-note'}));
+  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>create({lang:'page'},ctxScope55?ctxInk55:lastInk,true,ctxScope55),{class:'add-note'}));
   detail.replaceChildren();detail.scrollTop=0;
   if(tab==='中译'){
    detail.append(h('div',{class:'side-caption'},label(pg),'　/　',page.edition53||'中译',v.translated?'　·　有译文 '+v.translated+' 页':''));
@@ -2429,8 +2544,8 @@ function reader(root,r,d,iv,v,a,rev){
   }
   let search=h('input',{type:'search',placeholder:'查找原句和笔记',value:query,'aria-label':'筛选笔记'}),list=h('div',{class:'memo-list'});
   const fsel=filter||'本页';
-  let select=h('select',{'aria-label':'笔记范围'},['本页','全部','我的','错误','对话笔记','阅读卡','待核','Zotero'].map(t=>h('option',{selected:t===fsel},t)));
-  let fill=()=>{list.replaceChildren();const f=filter||'本页';let shown=all.filter(n=>!dupe19(n)&&(f==='错误'||(f==='阅读卡'?isCard19(n):!isCard19(n)))&&(!query||norm(plain19(n.body)+' '+n.quote).includes(norm(query)))&&(f==='全部'||f==='错误'&&isError51(n)||f==='阅读卡'||f==='本页'&&n.page===pg||f==='我的'&&own.includes(n)||f==='对话笔记'&&String(n.source||'').startsWith('对话笔记')||f==='Zotero'&&n.source==='Zotero'||f==='待核'&&!precise(n)&&n.lang!=='page'));
+  let select=h('select',{'aria-label':'笔记范围'},['本页','全部','我的','存疑','错误','小论文','通用',...chapterList().map(c=>c.title),'对话笔记','阅读卡','待核','Zotero'].map(t=>h('option',{selected:t===fsel},t)));
+  let fill=()=>{list.replaceChildren();const f=filter||'本页';let shown=all.filter(n=>!dupe19(n)&&(f==='错误'||f==='存疑'||(f==='阅读卡'?isCard19(n):!isCard19(n)))&&(!query||norm(plain19(n.body)+' '+n.quote+' '+noteScopeDisplay55(n,own.includes(n))).includes(norm(query)))&&matchFilter55(n,f));
    if(f==='本页'&&!shown.length){const rest=all.filter(n=>!dupe19(n)&&!isCard19(n)).length;list.append(h('p',{class:'empty'},query?'本页没有匹配的笔记。':'这一页还没有笔记。'));if(rest)list.append(btn('看全部笔记（'+rest+' 条）',()=>{filter='全部';paintSide()},{class:'jump'}));return}
    let groups=[['本页',shown.filter(n=>n.page===pg)],['其他页',shown.filter(n=>n.page!==pg)]];
    if(!shown.length)list.append(h('p',{class:'empty'},'这里还没有笔记。选中文字即可高亮，扫描页可用“框选”。也可以直接写页注。'));
