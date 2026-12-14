@@ -1014,12 +1014,17 @@ body.wb .ch-entry > small {
 
 body.wb .ch-entry select {
   display: inline-block;
+  width: auto !important;
+  min-width: 210px !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
   margin: 4px 0 10px !important;
-  background: var(--db-bg-2) !important;
-  border: 1px solid var(--db-line-2) !important;
-  border-radius: 3px !important;
-  padding: 4px 8px !important;
-  font-size: 12.5px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line-2) !important;
+  border-radius: 0 !important;
+  padding: 4px 18px 4px 2px !important;
+  font-size: 13px !important;
   color: var(--db-ink) !important;
 }
 
@@ -1667,16 +1672,35 @@ body.wb.reading {
 }
 
 body.wb.reading .wb-head {
+  grid-template-columns: auto 1fr auto auto !important;
   grid-template-rows: 0 40px !important;
   min-height: 40px !important;
   height: 40px !important;
+  column-gap: 14px !important;
   background: var(--db-rail-bg) !important;
   border-bottom: 1px solid var(--db-rail-border) !important;
 }
 
 body.wb.reading .wb-head .wb-brand,
-body.wb.reading .wb-head .wb-head-actions {
+body.wb.reading .wb-head .wb-head-actions > :not(#wb-theme) {
   display: none !important;
+}
+
+body.wb.reading .wb-head .wb-head-actions {
+  grid-row: 2 !important;
+  grid-column: 4 !important;
+  justify-self: end !important;
+  align-self: center !important;
+}
+
+body.wb.reading .wb-head #wb-theme {
+  color: var(--db-rail-ink) !important;
+  border-left-color: var(--db-rail-border) !important;
+  padding-left: 10px !important;
+}
+
+body.wb.reading .wb-head #wb-theme:hover {
+  color: var(--db-rail-accent) !important;
 }
 
 body.wb .reader {
