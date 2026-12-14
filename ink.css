@@ -800,3 +800,18 @@ body.wb .memo .rich-bar button.rb-col-1,body.wb dialog.drawer42 .rich-bar button
 
 /* 文献表"出处"一行显示，超出省略，悬停看全文 */
 body.wb .ch-table .ch-row span.ch-c-where{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%;min-width:0}
+/* 文献重要性：太阳／月亮／星星／无 */
+body.wb .rank60{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 6px 0 -2px;vertical-align:-4px;border-radius:50%;cursor:pointer;flex:none;transition:background .35s var(--db-ease),transform .45s var(--db-ease),opacity .35s}
+body.wb .rank60 svg{width:17px;height:17px;display:block}
+body.wb .rank60:hover{background:var(--db-raise);transform:scale(1.12)}
+body.wb .rank60:focus-visible{outline:2px solid var(--db-clay);outline-offset:1px}
+body.wb .rank60.r-sun{color:#e07a1f}
+body.wb .rank60.r-moon{color:#5470b0}
+body.wb .rank60.r-star{color:#c99a1a}
+body.wb .rank60.r-none{color:var(--db-ink-3);opacity:.45}
+body.wb .ch-row:hover .rank60.r-none,body.wb .record:hover .rank60.r-none{opacity:.8}
+body.wb .rank60.pop60{animation:pop60 .5s var(--db-ease)}
+@keyframes pop60{0%{transform:scale(.55) rotate(-25deg);opacity:.3}60%{transform:scale(1.22) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+body.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>span.ch-c-title{display:flex;align-items:center;gap:0}
+body.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>span.ch-c-title>a{flex:1;min-width:0}
+body.wb .ch-clean-main .ch-table .ch-row span.ch-c-title .rank60{margin:0 6px 0 -3px;vertical-align:0}

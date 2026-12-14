@@ -1404,7 +1404,7 @@ function cleanChapter(s,data,sec,url){
   const table=h('div',{class:'ch-table',role:'table'},h('div',{class:'ch-row ch-thead',role:'row'},cols.map(t=>h('span',{role:'columnheader'},t))));
   const byDoc=new Map();for(const c of cards){if(!byDoc.has(c.doc))byDoc.set(c.doc,[]);byDoc.get(c.doc).push(c)}
   const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
-  for(const [docId,list] of byDoc){
+  for(const [docId,list] of [...byDoc].sort((a,b)=>rankOrd60(a[0])-rankOrd60(b[0]))){
    const d=byId(docId),to=(c,write=false)=>slug(c.doc,{...(c.added34&&d&&resumeLink(d).p?resumeLink(d):{v:(c.v||0)+1,p:c.added34?c.p:cardPage19(c)}),ch:s.id,sec:n,...(write?{write:1}:{})});
    const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).filter(x=>!x.hidden).length+extraNotes19(d.id,i).length,0):0;
    let best='';
@@ -1428,7 +1428,7 @@ function cleanChapter(s,data,sec,url){
    const where=d?vals([d.journal||d.publisher,issue,d.pages]).join(' · '):'';
    const whereShort=short48(where);
    const row=h('div',{class:'ch-row'+(!notes&&!(d&&resumeLink(d).p)?' unread':''),role:'row',onclick:e=>{if(!e.target.closest('a,button,select,input,textarea,label'))location.hash=to(list[0])}},
-    h('span',{class:'ch-c-title'},h('a',{href:to(list[0]),title:[d?.title||list[0].title||'文献',d?.subtitle].filter(Boolean).join('\n')},d?.title||list[0].title||'文献')),
+    h('span',{class:'ch-c-title'},rankButton60(docId),h('a',{href:to(list[0]),title:[d?.title||list[0].title||'文献',d?.subtitle].filter(Boolean).join('\n')},d?.title||list[0].title||'文献')),
     h('span',{class:'ch-c-muted'},d?.author||''),
     h('span',{class:'ch-c-muted ch-c-year'},d?.year||''),
     h('span',{class:'ch-c-muted ch-c-where',title:where},whereShort),
@@ -1501,6 +1501,29 @@ function copyDesk(){
 
 
 const ordered=(xs,fields)=>vals(xs).sort((a,b)=>(fields.indexOf(a)+1||100)-(fields.indexOf(b)+1||100));
+// 文献重要性：太阳／月亮／星星／无。存在云同步的 thesis:v1:rank60 {文献id:'sun'|'moon'|'star'|''}
+const RANKS60=['sun','moon','star',''];
+const RANKNAME60={sun:'太阳：核心文献，论文离不开',moon:'月亮：重要文献，好几处要用',star:'星星：参考文献，用得到一两处','':'未评级：点一下评级'};
+const RANKSVG60={
+ sun:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>',
+ moon:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8z"/></svg>',
+ star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>',
+ '':'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2.6"/></svg>'
+};
+function rank60(id){const r=read('thesis:v1:rank60',{})[id];return RANKS60.includes(r)?r:''}
+function rankOrd60(id){return RANKS60.indexOf(rank60(id))}
+function paintRank60(el,r){el.className='rank60 r-'+(r||'none');el.innerHTML=RANKSVG60[r];el.title=RANKNAME60[r];el.setAttribute('aria-label','重要性：'+RANKNAME60[r])}
+function rankButton60(id){
+ const el=h('span',{role:'button',tabindex:'0'});el.dataset.doc=id;paintRank60(el,rank60(id));
+ const turn=e=>{
+  e.preventDefault();e.stopPropagation();
+  const all=read('thesis:v1:rank60',{}),next=RANKS60[(RANKS60.indexOf(rank60(id))+1)%RANKS60.length];
+  all[id]=next;save('thesis:v1:rank60',all);
+  for(const x of document.querySelectorAll('.rank60')){if(x.dataset.doc!==id)continue;paintRank60(x,next);x.classList.remove('pop60');void x.offsetWidth;x.classList.add('pop60')}
+ };
+ el.onclick=turn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')turn(e)};
+ return el
+}
 function short48(t){
  // 文献表出处缩略：长会议文集名换成通行简称，完整出处放在鼠标提示里
  return String(t||'')
@@ -1540,7 +1563,7 @@ function tile(d,p={},hit=''){
  const v=d.versions[+p.v-1||0],many=d.versions.filter((_,i)=>!hiddenVersion21(d,i)).length;
  let locked=d.locked;
  const n=(d.members21||[d]).reduce((m,x)=>m+x.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(x.id,i),[]).length,0),0);
- let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},d.title),
+ let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},rankButton60(d.id),d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
  h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.arriving?(v.text?'文字版 · 原页传输中':'原页传输中'):v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
  if(d.id==='a298'&&!hit&&d.versions.length===11){
@@ -1586,10 +1609,11 @@ function viewNav(r){
  for(let f of Object.keys(shelves)){let n=selected(f).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
  const src=filter&&Object.hasOwn(shelves,filter)?selected(filter):(level?bookRows:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
  const box=h('div',{class:'records'}),num=h('small'),q=h('input',{type:'search',placeholder:'在当前分类找题名、作者…','aria-label':'在当前分类查找'});
- const sort=h('select',{'aria-label':'排序'},['常用优先','年份从新到旧','年份从旧到新','按题名'].map(s=>h('option',{},s)));
+ const sort=h('select',{'aria-label':'排序'},['常用优先','年份从新到旧','年份从旧到新','按题名','重要性优先'].map(s=>h('option',{},s)));
  function refresh(){
   let list=src.filter(d=>!q.value||[d,...parts21(d)].some(x=>norm(x.title+' '+publine(x)).includes(norm(q.value))));
-  if(sort.selectedIndex===3)list.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
+  if(sort.selectedIndex===4)list.sort((a,b)=>rankOrd60(a.id)-rankOrd60(b.id));
+  else if(sort.selectedIndex===3)list.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
   else if(sort.selectedIndex)list.sort((a,b)=>(sort.selectedIndex===1?-1:1)*((parseInt(a.year)||0)-(parseInt(b.year)||0)));
   num.textContent=list.length+(level==='工作区'?' 项':' 条');box.replaceChildren(...list.map(d=>groupedTile21(d,filter,q.value.trim())));
   if(!list.length)box.append(h('p',{class:'empty'},'这一分类下没有符合条件的文献。'))
