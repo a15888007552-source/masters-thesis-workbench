@@ -431,14 +431,21 @@ body.wb .chapters-view {
   background: var(--db-bg) !important;
 }
 
+@media (min-width: 981px) {
+  body.wb .library.chapters-view {
+    grid-template-columns: clamp(345px, calc(23vw / var(--density, 1)), 430px) minmax(0, 1fr) !important;
+  }
+}
+
 body.wb .ch-tree {
   background: transparent !important;
   border: 0 !important;
   border-right: 1px solid var(--db-line) !important;
   box-shadow: none !important;
-  padding: 26px 18px 28px 28px !important;
-  width: 260px !important;
-  flex: 0 0 260px !important;
+  padding: 24px 16px 28px 20px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
 }
 
 body.wb .ch-tree-h,
@@ -454,19 +461,29 @@ body.wb .ch-tree h2 {
 }
 
 body.wb .ch-tree a,
-body.wb .ch-tree .ch-p > a {
-  border-radius: 2px !important;
+body.wb .ch-tree .ch-p > a,
+body.wb .ch-tree .branch.t0 {
+  border-radius: 0 !important;
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   color: var(--db-ink-2) !important;
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  padding: 8px 10px !important;
+  gap: 8px !important;
+}
+
+body.wb .ch-tree .branch span {
+  line-height: 1.45 !important;
+  text-wrap: balance;
 }
 
 body.wb .ch-tree a small,
 body.wb .ch-tree .ch-count {
   color: var(--db-ink-3) !important;
+  font-size: 12.5px !important;
 }
 
 body.wb .ch-tree a:hover {
@@ -479,9 +496,9 @@ body.wb .ch-tree a[aria-current="page"],
 body.wb .ch-tree a[aria-current="true"],
 body.wb .ch-tree .on {
   color: var(--db-clay-ink) !important;
-  background: var(--db-clay-soft) !important;
+  background: transparent !important;
   box-shadow: inset 2.5px 0 0 var(--db-clay) !important;
-  font-weight: 600;
+  font-weight: 600 !important;
 }
 
 body.wb .ch-tree button,
@@ -1795,6 +1812,16 @@ body.wb .toast {
   border: 1px solid var(--db-line-2) !important;
   border-radius: 4px !important;
   box-shadow: 0 12px 32px rgba(20, 16, 12, 0.18) !important;
+}
+
+body.wb .library-door {
+  border-top: 3px solid var(--db-clay) !important;
+}
+
+body.wb .library-door .enter-library {
+  background: var(--db-clay) !important;
+  color: #FAF6EE !important;
+  border-radius: 3px !important;
 }
 
 body.wb .inkpop button:not(.ink) {
