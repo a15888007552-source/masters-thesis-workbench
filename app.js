@@ -1721,7 +1721,7 @@ function ncIdx19(c){c=String(c||'').toLowerCase().replace(/\s/g,'');if(!c)return
 function ser19(node){let s='';for(const c of node.childNodes){if(c.nodeType===3){s+=c.data;continue}if(c.nodeType!==1)continue;const tg=c.tagName;if(tg==='BR'){s+='\n';continue}let inner=ser19(c);if(tg==='DIV'||tg==='P'){if(s&&!s.endsWith('\n'))s+='\n';s+=inner;continue}const bold=tg==='B'||tg==='STRONG'||+c.style?.fontWeight>=600||c.style?.fontWeight==='bold';const k=ncIdx19(c.getAttribute('color')||c.style?.color);if(bold&&inner.trim())inner='**'+inner+'**';if(k>=0&&inner.trim())inner='{'+(k+1)+'|'+inner+'}';s+=inner}return plain19(s).trim()?s:''}
 function richEditor19(value,onchange,placeholder){
  const ed=h('div',{class:'rich-ed',contenteditable:'true',role:'textbox','aria-multiline':'true','aria-label':'编辑笔记','data-ph':placeholder||''},...rich19(value));
- for(const sp of ed.querySelectorAll('span.nc')){const f=document.createElement('font');f.setAttribute('color',sp.style.color);if(sp.dataset.nc)f.dataset.nc=sp.dataset.nc;f.append(...sp.childNodes);sp.replaceWith(f)}
+ for(const sp of ed.querySelectorAll('span.nc')){const f=document.createElement('font');f.setAttribute('color',NC19[(+sp.dataset.nc||0)-1]||sp.style.color);if(sp.dataset.nc)f.dataset.nc=sp.dataset.nc;f.append(...sp.childNodes);sp.replaceWith(f)}
  const sync=()=>{ed.classList.toggle('empty',!ed.textContent.trim());onchange(ser19(ed))};
  ed.addEventListener('input',sync);
  ed.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey){e.preventDefault();document.execCommand('insertLineBreak')}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();cmd('bold')}});
