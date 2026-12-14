@@ -735,7 +735,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=55',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=56',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -2535,7 +2535,21 @@ function reader(root,r,d,iv,v,a,rev){
    if(ok&&scan&&(['area','pdf'].includes(n.lang)||n.lang==='translation'&&peerBox(n).length))setMode('scan');
    showNote([n])};
   const scopeList=noteScopes55(n,mine);
-  const box=h('article',{class:'memo'+(expanded?' chosen':''),'data-ink':String(n.ink||0),style:'--ink:'+colors[n.ink||0]+';--accent:'+inkAccents55[n.ink||0]},
+  const barColors56=[];
+  const pushBar56=c=>{if(c&&!barColors56.includes(c))barColors56.push(c)};
+  for(const sc of scopeList)pushBar56(inkAccents55[scopeInk55(sc)]);
+  if(isDoubt55(n))pushBar56(inkAccents55[doubtInk55]);
+  if(isError51(n))pushBar56(inkAccents55[errorInk51]);
+  if(!barColors56.length)pushBar56(inkAccents55[n.ink||0]);
+  const barN56=Math.min(barColors56.length,6);
+  const barEach56=barN56===1?3.5:barN56<=3?2.5:2;
+  const barGap56=barN56===1?0:1;
+  const barTotal56=barN56*barEach56+(barN56-1)*barGap56;
+  const barBg56=barN56===1?barColors56[0]:'linear-gradient(to right,'+barColors56.slice(0,barN56).map((c,idx)=>{
+   const a=idx*(barEach56+barGap56),b=a+barEach56;
+   return idx<barN56-1?`${c} ${a}px,${c} ${b}px,transparent ${b}px,transparent ${b+barGap56}px`:`${c} ${a}px,${c} ${b}px`
+  }).join(',')+')';
+  const box=h('article',{class:'memo'+(expanded?' chosen':''),'data-ink':String(n.ink||0),style:'--ink:'+colors[n.ink||0]+';--accent:'+barColors56[0]+';--bar-w:'+barTotal56+'px;--bar-bg:'+barBg56},
    h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),...scopeList.map(sc=>{const ti=scopeInk55(sc);return h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[ti]+';--tag-bg:'+colors[ti]},shortScopeLabel55(sc))}),isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
    n.quote?h('blockquote',{onclick:jump},n.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
   bind41(box,n,jump);

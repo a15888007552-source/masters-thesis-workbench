@@ -1873,13 +1873,30 @@ body.wb .cb-note footer small {
 
 /* 笔记卡片、归属徽章、颜色微标与富文本编辑器 */
 body.wb .memo {
+  position: relative;
   background: transparent !important;
   border: 0 !important;
-  border-left: 3.5px solid var(--accent, var(--ink, var(--db-line-2))) !important;
+  border-left: 0 !important;
   border-bottom: 1px solid var(--db-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  padding-left: calc(13px + var(--bar-w, 3.5px)) !important;
   color: var(--db-ink) !important;
+}
+
+body.wb .memo::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--bar-w, 3.5px);
+  background: var(--bar-bg, var(--accent, var(--ink, var(--db-line-2))));
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] body.wb .memo::before {
+  filter: brightness(1.18);
 }
 
 body.wb .memo.chosen {
