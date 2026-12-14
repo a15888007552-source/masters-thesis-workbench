@@ -2048,6 +2048,77 @@ body.wb .scope-row55 .doubt-btn55[aria-pressed="true"] {
   background: rgba(140, 148, 160, 0.18) !important;
 }
 
+body.wb .memo-top .legacy-tag56 {
+  display: inline-block;
+  padding: 1px 6px !important;
+  border-radius: 2px !important;
+  border: 0 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #8a561e !important;
+  background: rgba(188, 128, 52, 0.14) !important;
+}
+
+:root[data-theme="dark"] body.wb .memo-top .legacy-tag56 {
+  color: #e6b873 !important;
+  background: rgba(230, 184, 115, 0.16) !important;
+}
+
+body.wb .memo blockquote.legacy-zh56 {
+  margin-top: 6px !important;
+  padding: 4px 0 4px 10px !important;
+  border: 0 !important;
+  border-left: 2px solid rgba(188, 128, 52, 0.52) !important;
+  background: transparent !important;
+  font-style: normal !important;
+  color: var(--db-ink-2) !important;
+}
+
+body.wb .memo blockquote.legacy-zh56 .legacy-k56 {
+  font-weight: 600;
+  color: #8a561e;
+}
+
+:root[data-theme="dark"] body.wb .memo blockquote.legacy-zh56 .legacy-k56 {
+  color: #e6b873;
+}
+
+body.wb .legacy-bar56 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 6px 2px 8px;
+  margin-bottom: 4px;
+  border: 0;
+  border-bottom: 1px solid var(--db-line);
+  background: transparent;
+  font-size: 12px;
+  color: var(--db-ink-2);
+}
+
+body.wb button.legacy-sync56 {
+  margin-top: 6px !important;
+  padding: 3px 8px !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: rgba(188, 128, 52, 0.13) !important;
+  color: #8a561e !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+
+body.wb .legacy-bar56 button.legacy-sync56 {
+  margin-top: 0 !important;
+}
+
+:root[data-theme="dark"] body.wb button.legacy-sync56 {
+  color: #e6b873 !important;
+  background: rgba(230, 184, 115, 0.16) !important;
+}
+
 :root[data-theme="dark"] body.wb .scope-row55 .doubt-btn55:hover,
 :root[data-theme="dark"] body.wb .scope-row55 .doubt-btn55[aria-pressed="true"] {
   color: #d6dbe3 !important;

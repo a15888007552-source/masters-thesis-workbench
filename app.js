@@ -735,7 +735,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=65',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=66',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -2170,10 +2170,45 @@ function reader(root,r,d,iv,v,a,rev){
   }
   return found.size===1?[...found.values()][0]:null
  }
+ function legacyMatch56(p,n){
+  if(!n||n.lang!=='translation'||!n.quote||!p?.zh||!p?.oldZh||!Array.isArray(p.align56))return null;
+  let r=at48(p.oldZh,n,true);
+  if(!r){
+   const hits=[];let idx=0;
+   while((idx=p.oldZh.indexOf(n.quote,idx))>=0){hits.push({start:idx,end:idx+n.quote.length});idx+=Math.max(1,n.quote.length)}
+   if(hits.length===1)r=hits[0];
+   else if(hits.length>1&&Number.isInteger(n.at))r=hits.reduce((a,b)=>Math.abs(a.start-n.at)<=Math.abs(b.start-n.at)?a:b);
+  }
+  if(!r){
+   const nq=normSeq(n.quote);
+   if(nq.length>=4){
+    let hay='',offs=[],pos=0;
+    for(const c of p.oldZh){const k=normSeq(c);for(let j=0;j<k.length;j++)offs.push(pos);hay+=k;pos+=c.length}
+    const hits=[];let idx=0;
+    while((idx=hay.indexOf(nq,idx))>=0){hits.push(idx);idx+=Math.max(1,nq.length)}
+    const pick=hits.length===1?hits[0]:(hits.length>1&&Number.isInteger(n.at)?hits.reduce((a,b)=>Math.abs(offs[a]-n.at)<=Math.abs(offs[b]-n.at)?a:b):-1);
+    if(pick>=0){
+     const st=offs[pick],ls=offs[pick+nq.length-1];
+     r={start:st,end:ls+(p.oldZh.codePointAt(ls)>65535?2:1)};
+    }
+   }
+  }
+  if(!r)return null;
+  let ns=Infinity,ne=-1;
+  for(const seg of p.align56){
+   const [o0,o1,n0,n1]=seg;
+   if(o1>r.start&&o0<r.end&&n1>n0){if(n0<ns)ns=n0;if(n1>ne)ne=n1}
+  }
+  if(!Number.isFinite(ns)||ne<=ns)return null;
+  while(ns<ne&&/\s/.test(p.zh[ns]))ns++;
+  while(ne>ns&&/\s/.test(p.zh[ne-1]))ne--;
+  if(ne<=ns)return null;
+  return {start:ns,end:ne,quote:p.zh.slice(ns,ne),legacy56:true}
+ }
  function links48(n,lang,text){
   if(lang==='translation'){
    const peer=other48(n);
-   const r=at48(text,peer)||(n.lang==='translation'?at48(text,n):null);
+   const r=at48(text,peer)||(peer&&peer!==n&&peer.quote?legacyMatch56(page,{lang:'translation',quote:peer.quote,at:peer.at}):null)||(n.lang==='translation'?(at48(text,n)||legacyMatch56(page,n)):null);
    return r?[r]:[]
   }
   if(n.lang==='translation'&&!own.includes(n)&&n.body&&!n.origin&&all.some(o=>o.lang==='original'&&o.page===pg&&o.body===n.body&&o.source===n.source&&precise(o)))return [];
@@ -2393,8 +2428,10 @@ function reader(root,r,d,iv,v,a,rev){
  function precise(n){
   if(!n.matched)return false;
   if(n.lang==='area'||n.lang==='pdf')return !!n.boxes?.length;
-  let text=findPage(n.page)[n.lang==='translation'?'zh':'text']||'',q=n.quote;if(!q)return false;
-  return Number.isInteger(n.at)?text.slice(n.at,n.at+q.length)===q:text.indexOf(q)>=0&&text.indexOf(q)===text.lastIndexOf(q)
+  const p=findPage(n.page);
+  let text=p[n.lang==='translation'?'zh':'text']||'',q=n.quote;if(!q)return false;
+  if(Number.isInteger(n.at)?text.slice(n.at,n.at+q.length)===q:text.indexOf(q)>=0&&text.indexOf(q)===text.lastIndexOf(q))return true;
+  return !!legacyMatch56(p,n)
  }
  function showNote(ns,reveal=true){
   let n=ns[0];active=n;tab='笔记';
@@ -2527,6 +2564,8 @@ function reader(root,r,d,iv,v,a,rev){
 
 
  function noteCard(n,expanded=false){
+  const p56=findPage(n.page),zh56=p56?.zh||'',directZh56=n.lang==='translation'&&n.quote&&zh56&&(Number.isInteger(n.at)?zh56.slice(n.at,n.at+n.quote.length)===n.quote:zh56.indexOf(n.quote)>=0&&zh56.indexOf(n.quote)===zh56.lastIndexOf(n.quote));
+  const legacyHit56=!directZh56?legacyMatch56(p56,n):null;
   let mine=own.includes(n),ok=precise(n),pending=!ok&&n.lang!=='page';
   let t=n.page?(n.label&&d.id!=='knyt'&&!isMs&&!isScore&&n.source==='Zotero'?'标注页 '+n.label+' · PDF '+n.page:label(n.page)):'页码待核';
   const jump=()=>{if(!n.page||n.page<min||n.page>max)return showNote([n],false);
@@ -2550,8 +2589,8 @@ function reader(root,r,d,iv,v,a,rev){
    return idx<barN56-1?`${c} ${a}px,${c} ${b}px,transparent ${b}px,transparent ${b+barGap56}px`:`${c} ${a}px,${c} ${b}px`
   }).join(',')+')';
   const box=h('article',{class:'memo'+(expanded?' chosen':''),'data-ink':String(n.ink||0),style:'--ink:'+colors[n.ink||0]+';--accent:'+barColors56[0]+';--bar-w:'+barTotal56+'px;--bar-bg:'+barBg56},
-   h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),...scopeList.map(sc=>{const ti=scopeInk55(sc);return h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[ti]+';--tag-bg:'+colors[ti]},shortScopeLabel55(sc))}),isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
-   n.quote?h('blockquote',{onclick:jump},n.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
+   h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),...scopeList.map(sc=>{const ti=scopeInk55(sc);return h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[ti]+';--tag-bg:'+colors[ti]},shortScopeLabel55(sc))}),isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,legacyHit56?h('span',{class:'legacy-tag56',title:'旧版译文已自动对齐到现行精校译文'},'旧译重对位'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
+   n.quote?h('blockquote',{onclick:jump},n.quote):null,legacyHit56?h('blockquote',{class:'legacy-zh56',onclick:jump},h('span',{class:'legacy-k56'},'现行译文 · '),legacyHit56.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
   bind41(box,n,jump);
   box.append(btn('···',e=>{const r=e.currentTarget.getBoundingClientRect();menu41(n,r.right-110,r.bottom+3,jump)},{class:'more41','aria-label':'笔记操作','aria-haspopup':'menu',title:'笔记操作'}));
   if(mine&&expanded){
@@ -2617,7 +2656,15 @@ function reader(root,r,d,iv,v,a,rev){
     }
     storeNote();repaint();showNote([n],false)
    };
-   box.append(rich.bar,edit,chipsRow,scopeRow,h('div',{class:'edit-controls'},palette(onInk,activeInks),saved,del))
+   box.append(rich.bar,edit,chipsRow,scopeRow,h('div',{class:'edit-controls'},palette(onInk,activeInks),saved,del));
+   if(legacyHit56){
+    box.append(btn('更新为新译摘录',()=>{
+     rememberEdit();
+     if(!n.oldQuote56)n.oldQuote56=n.quote;
+     n.quote=legacyHit56.quote;n.at=legacyHit56.start;n.matched=true;
+     storeNote();repaint();showNote([n],false);message('已更新为精校译文摘录')
+    },{class:'wb-ghost legacy-sync56'}))
+   }
   }else{box.append(h('p',{onclick:jump},noteBody(n,mine)));
    if(expanded&&!mine){
     const tomb=x=>({from:sig19(x),hidden:true,page:x.page,created:Date.now()});
@@ -2693,7 +2740,24 @@ function reader(root,r,d,iv,v,a,rev){
    if(!shown.length){list.append(h('p',{class:'empty'},'这里还没有笔记。选中文字即可高亮，扫描页可用“框选”。也可以直接写页注。'));return}
    list.append(h('div',{class:'side-caption'},(f==='本页'?'本页':f)+' · '+shown.length+'（按页码排序）'),...shown.map(n=>noteCard(n)))};
   search.oninput=()=>{query=search.value;fill()};select.onchange=()=>{filter=select.value;fill()};
-  detail.append(h('div',{class:'filter-notes'},search,select),list);fill()
+  const legacyAll56=own.map(n=>{
+   if(!n||n.hidden||n.lang!=='translation'||!n.quote)return null;
+   const p56=findPage(n.page),zh56=p56?.zh||'';
+   if(!zh56)return null;
+   const dir=Number.isInteger(n.at)?zh56.slice(n.at,n.at+n.quote.length)===n.quote:zh56.indexOf(n.quote)>=0&&zh56.indexOf(n.quote)===zh56.lastIndexOf(n.quote);
+   if(dir)return null;
+   const hit=legacyMatch56(p56,n);
+   return hit?{n,hit}:null
+  }).filter(Boolean);
+  detail.append(h('div',{class:'filter-notes'},search,select));
+  if(legacyAll56.length){
+   detail.append(h('div',{class:'legacy-bar56'},h('span',{},`已为 ${legacyAll56.length} 条旧版译文笔记自动对位`),btn('校准全部旧译标注',()=>{
+    rememberEdit();
+    for(const {n,hit} of legacyAll56){if(!n.oldQuote56)n.oldQuote56=n.quote;n.quote=hit.quote;n.at=hit.start;n.matched=true}
+    storeNote();repaint();paintSide(ns);message(`已校准 ${legacyAll56.length} 条旧译文笔记`)
+   },{class:'wb-ghost legacy-sync56'})))
+  }
+  detail.append(list);fill()
  }
  function overlays(){
   plane.querySelectorAll('.overlay').forEach(el=>el.remove());
