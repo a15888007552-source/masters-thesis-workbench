@@ -678,14 +678,14 @@ async function connectNotes24(lock,access){
  const session=pack;sync24?.stop();
  let status=$('#note-cloud-status');
  if(!status){
-  status=h('small',{id:'note-cloud-status',role:'status',title:'笔记、章节正文和随记自动同步',style:'font-size:12px;white-space:nowrap;line-height:1.4;max-width:12em;overflow:hidden;text-overflow:ellipsis'});
-  $('#online-control')?.before(status)
+  status=h('small',{id:'note-cloud-status',role:'status',title:'笔记、章节正文和随记自动同步'});
+  ($('#online-control')||$('#mount'))?.before(status)
  }
  document.querySelector('#sync-tools39')?.remove();
  let paused=false;
  const fresh=btn('查看更新',()=>{if(!io.busy()){fresh.hidden=true;setLibrary();route()}else message('已保存，稍后可查看更新。')},{hidden:true});
  const stop=btn('暂停同步',()=>{if(!sync24)return;paused=!paused;sync24.pause(paused);stop.textContent=paused?'恢复同步':'暂停同步'});
- status.after(h('span',{id:'sync-tools39',style:'display:inline-flex;gap:5px'},fresh,stop));
+ status.after(h('span',{id:'sync-tools39'},fresh,stop));
  const paint=value=>{
   if(pack!==session)return;
   status.textContent=value;

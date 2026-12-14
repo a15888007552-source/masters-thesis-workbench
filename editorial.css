@@ -1,0 +1,1129 @@
+/* ==========================================================================
+   Editorial Manuscript Redesign (Desktop-First 1440px+, Zero White Boxes)
+   素笺明色 / 墨卷暗色 · 羊皮纸 × 衬线字 × 细朱线 × 细墨线
+   ========================================================================== */
+
+:root,
+:root body.wb,
+:root .wb,
+:root .wb .is-dashboard {
+  --paper: #F5F0E5;
+  --paper-2: #EBE3D3;
+  --ink: #211D18;
+  --ink-2: #524A3E;
+  --muted: #6D6457;
+  --clay: #9E3D2F;
+  --clay-ink: #843124;
+  --clay-soft: rgba(158, 61, 47, 0.09);
+  --hair: rgba(33, 29, 24, 0.12);
+  --hair-strong: rgba(33, 29, 24, 0.24);
+
+  --db-bg: #F5F0E5;
+  --db-bg-2: #EBE3D3;
+  --db-raise: #F5F0E5;
+  --db-sheet: #FBF7EE;
+  --db-ink: #211D18;
+  --db-ink-2: #524A3E;
+  --db-ink-3: #6D6457;
+  --db-muted: #6D6457;
+  --db-line: rgba(33, 29, 24, 0.12);
+  --db-line-2: rgba(33, 29, 24, 0.24);
+  --db-clay: #9E3D2F;
+  --db-clay-ink: #843124;
+  --db-clay-soft: rgba(158, 61, 47, 0.09);
+  --db-glow: rgba(158, 61, 47, 0.14);
+  --db-sage: #3D6B52;
+  --db-sage-soft: rgba(61, 107, 82, 0.10);
+  --db-amber: #9A661A;
+  --db-amber-soft: rgba(154, 102, 26, 0.10);
+  --db-plum: #6B4E71;
+  --db-plum-soft: rgba(107, 78, 113, 0.10);
+  --db-shadow: none;
+
+  --rail: #231F1B;
+  --db-rail-bg: #231F1B;
+  --db-rail-ink: #F5F0E5;
+  --db-rail-muted: #C6BCAC;
+  --db-rail-accent: #DF7B68;
+  --db-rail-border: rgba(245, 240, 229, 0.16);
+
+  --db-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, "Times New Roman", serif;
+  --db-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --ed-serif: var(--db-serif);
+  --ed-sans: var(--db-sans);
+  --ed-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] body.wb,
+:root[data-theme="dark"] .wb,
+:root[data-theme="dark"] .wb .is-dashboard {
+  color-scheme: dark;
+
+  --paper: #161411;
+  --paper-2: #201C17;
+  --ink: #F2ECE0;
+  --ink-2: #CFC6B6;
+  --muted: #ACA290;
+  --clay: #D87C68;
+  --clay-ink: #EE9F8E;
+  --clay-soft: rgba(216, 124, 104, 0.14);
+  --hair: rgba(242, 236, 224, 0.13);
+  --hair-strong: rgba(242, 236, 224, 0.25);
+
+  --db-bg: #161411;
+  --db-bg-2: #201C17;
+  --db-raise: #161411;
+  --db-sheet: #231F1A;
+  --db-ink: #F2ECE0;
+  --db-ink-2: #CFC6B6;
+  --db-ink-3: #ACA290;
+  --db-muted: #ACA290;
+  --db-line: rgba(242, 236, 224, 0.13);
+  --db-line-2: rgba(242, 236, 224, 0.25);
+  --db-clay: #D87C68;
+  --db-clay-ink: #EE9F8E;
+  --db-clay-soft: rgba(216, 124, 104, 0.14);
+  --db-glow: rgba(216, 124, 104, 0.16);
+  --db-sage: #7BC097;
+  --db-sage-soft: rgba(123, 192, 151, 0.14);
+  --db-amber: #E0B263;
+  --db-amber-soft: rgba(224, 178, 99, 0.14);
+  --db-plum: #C6A6CE;
+  --db-plum-soft: rgba(198, 166, 206, 0.14);
+  --db-shadow: none;
+
+  --rail: #100E0C;
+  --db-rail-bg: #100E0C;
+  --db-rail-ink: #F2ECE0;
+  --db-rail-muted: #B6AC9B;
+  --db-rail-accent: #E8907D;
+  --db-rail-border: rgba(242, 236, 224, 0.14);
+}
+
+html,
+body.wb {
+  background-color: var(--db-bg) !important;
+  color: var(--db-ink) !important;
+  font-family: var(--ed-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --------------------------------------------------------------------------
+   1. 顶栏与导航轨（彻底消除溢出遮挡，去掉所有白色矩形按钮框）
+   -------------------------------------------------------------------------- */
+body.wb .wb-head {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: grid !important;
+  grid-template-columns: auto 1fr auto !important;
+  grid-template-rows: 48px 40px !important;
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 0;
+  padding: 0 32px !important;
+  min-height: 88px !important;
+  height: auto !important;
+  background: linear-gradient(
+    to bottom,
+    var(--db-bg) 0,
+    var(--db-bg) 48px,
+    var(--db-rail-bg) 48px,
+    var(--db-rail-bg) 100%
+  ) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line-2) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.wb .wb-brand {
+  grid-row: 1 !important;
+  grid-column: 1 !important;
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  color: var(--db-ink) !important;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+body.wb .wb-brand svg {
+  width: 24px;
+  height: 24px;
+  color: var(--db-clay);
+  flex-shrink: 0;
+}
+
+body.wb .wb-brand span b {
+  font-family: var(--ed-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--db-ink) !important;
+}
+
+body.wb .wb-brand span small#scope {
+  font-size: 12px;
+  color: var(--db-ink-3) !important;
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--db-line-2);
+  font-weight: 400;
+}
+
+body.wb .wb-head-r {
+  display: contents !important;
+}
+
+body.wb .wb-head-actions {
+  grid-row: 1 !important;
+  grid-column: 3 !important;
+  justify-self: end !important;
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap;
+}
+
+body.wb .wb-head-actions > *,
+body.wb #sync-tools39,
+body.wb #sync-tools39 > button,
+body.wb #note-cloud-status,
+body.wb #online-control,
+body.wb #mount,
+body.wb #wb-theme {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+}
+
+body.wb #note-cloud-status {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: var(--db-ink-3) !important;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+body.wb #sync-tools39 {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+}
+
+body.wb .wb-head-actions button:not(#wb-theme) {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  padding: 5px 9px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  color: var(--db-ink-2) !important;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+body.wb .wb-head-actions button:not(#wb-theme):hover {
+  color: var(--db-clay-ink) !important;
+  background: var(--db-clay-soft) !important;
+}
+
+body.wb #online-control {
+  color: var(--db-clay-ink) !important;
+}
+
+/* 传统素雅太阳 / 月亮明暗开关（无圆框、无玻璃） */
+body.wb #wb-theme {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 1px solid var(--db-line-2) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  width: 34px !important;
+  height: 22px !important;
+  padding: 0 0 0 10px !important;
+  margin-left: 4px !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  color: var(--db-ink) !important;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+body.wb #wb-theme:hover {
+  color: var(--db-clay) !important;
+  background: transparent !important;
+}
+
+/* 第二行主导航栏 */
+body.wb .wb-nav {
+  grid-row: 2 !important;
+  grid-column: 1 / 3 !important;
+  align-self: stretch !important;
+  position: relative;
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 26px !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+body.wb .wb-nav-pill {
+  display: none !important;
+}
+
+body.wb .wb-nav a {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  padding: 0 2px !important;
+  font-size: 13.5px !important;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--db-rail-muted) !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  text-decoration: none !important;
+  transition: color 0.16s ease;
+}
+
+body.wb .wb-nav a:hover {
+  color: var(--db-rail-ink) !important;
+}
+
+body.wb .wb-nav a[aria-current="page"],
+body.wb .wb-nav a.is-active {
+  color: var(--db-rail-ink) !important;
+  font-weight: 600 !important;
+}
+
+body.wb .wb-nav a[aria-current="page"]::after,
+body.wb .wb-nav a.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--db-rail-accent);
+}
+
+body.wb .wb-nav a[data-nav="roundtable"]:has(.rt-unread) {
+  background: rgba(223, 123, 104, 0.14) !important;
+  padding-inline: 8px !important;
+}
+
+body.wb .wb-nav a .rt-unread {
+  background: var(--db-rail-accent) !important;
+  color: #161411 !important;
+}
+
+/* 右下快速检索框（融入深色导航条，去掉刺眼白框） */
+body.wb .wb-quick {
+  grid-row: 2 !important;
+  grid-column: 3 !important;
+  justify-self: end !important;
+  align-self: center !important;
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  height: 28px !important;
+  padding: 0 9px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid var(--db-rail-border) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  min-width: 210px;
+}
+
+body.wb .wb-quick:focus-within {
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-color: var(--db-rail-accent) !important;
+}
+
+body.wb .wb-quick svg {
+  width: 14px;
+  height: 14px;
+  color: var(--db-rail-muted) !important;
+  stroke: currentColor;
+  fill: none;
+}
+
+body.wb .wb-quick input {
+  background: transparent !important;
+  border: 0 !important;
+  outline: none !important;
+  color: var(--db-rail-ink) !important;
+  font-size: 12.5px !important;
+  width: 145px;
+  padding: 0 !important;
+}
+
+body.wb .wb-quick input::placeholder {
+  color: var(--db-rail-muted) !important;
+  opacity: 0.78;
+}
+
+body.wb .wb-quick kbd {
+  background: transparent !important;
+  border: 1px solid var(--db-rail-border) !important;
+  border-radius: 2px;
+  color: var(--db-rail-muted) !important;
+  font-size: 10.5px;
+  font-family: var(--ed-mono);
+  padding: 1px 4px;
+}
+
+/* --------------------------------------------------------------------------
+   2. 论文章节工作区（#/chapters — 桌面端 1440px+ 黄金比例 & 彻底去白框蓝块）
+   -------------------------------------------------------------------------- */
+body.wb .ch-clean,
+body.wb .ch-wrap {
+  background: var(--db-bg) !important;
+}
+
+/* 左侧章节索引栏：无白盒、只以右侧细墨线分隔纸面 */
+body.wb .ch-tree {
+  background: transparent !important;
+  border: 0 !important;
+  border-right: 1px solid var(--db-line) !important;
+  box-shadow: none !important;
+  padding: 26px 18px 28px 28px !important;
+  width: 260px !important;
+  flex: 0 0 260px !important;
+}
+
+body.wb .ch-tree-h {
+  font-family: var(--ed-serif);
+  font-size: 12px !important;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--db-ink-3) !important;
+  padding: 0 10px 10px !important;
+  margin-bottom: 10px !important;
+  border-bottom: 1px solid var(--db-line);
+}
+
+body.wb .ch-tree a,
+body.wb .ch-tree .ch-p > a {
+  border-radius: 2px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--db-ink-2) !important;
+  font-size: 13.5px;
+  line-height: 1.5;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+body.wb .ch-tree a small,
+body.wb .ch-tree .ch-count {
+  color: var(--db-ink-3) !important;
+}
+
+body.wb .ch-tree a:hover {
+  color: var(--db-ink) !important;
+  background: var(--db-clay-soft) !important;
+}
+
+body.wb .ch-tree a.is-on,
+body.wb .ch-tree a[aria-current="page"],
+body.wb .ch-tree .on {
+  color: var(--db-clay-ink) !important;
+  background: var(--db-clay-soft) !important;
+  box-shadow: inset 2.5px 0 0 var(--db-clay) !important;
+  font-weight: 600;
+}
+
+body.wb .ch-tree button,
+body.wb .ch-tree .ch-tree-foot button,
+body.wb .ch-tree .ch-tree-foot a {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 2px !important;
+  padding: 4px 6px !important;
+  font-size: 12.5px !important;
+  color: var(--db-ink-2) !important;
+}
+
+body.wb .ch-tree button:hover,
+body.wb .ch-tree .ch-tree-foot a:hover {
+  color: var(--db-clay-ink) !important;
+  background: var(--db-clay-soft) !important;
+}
+
+/* 右侧主区 */
+body.wb .ch-clean-main {
+  padding: 28px 48px 72px 42px !important;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+body.wb .ch-heading {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--db-line-2);
+  margin-bottom: 16px !important;
+}
+
+body.wb .ch-heading h1 {
+  font-family: var(--ed-serif) !important;
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  color: var(--db-ink) !important;
+  line-height: 1.3;
+  margin: 0 !important;
+}
+
+body.wb .ch-head-r {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  flex-wrap: nowrap;
+}
+
+/* 文献表 / 思维脉络 切换器（彻底消除胶囊白框与浮动滑块） */
+body.wb .ol-seg {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 16px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-right: 1px solid var(--db-line-2) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 16px 0 0 !important;
+}
+
+body.wb .ol-seg .seg-ink {
+  display: none !important;
+}
+
+body.wb .ol-seg button {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 5px 2px !important;
+  font-size: 13.5px !important;
+  color: var(--db-ink-3) !important;
+  cursor: pointer;
+}
+
+body.wb .ol-seg button:hover {
+  color: var(--db-ink) !important;
+}
+
+body.wb .ol-seg button[aria-selected="true"] {
+  background: transparent !important;
+  color: var(--db-clay-ink) !important;
+  border-bottom-color: var(--db-clay) !important;
+  font-weight: 600 !important;
+}
+
+/* + 添加文献（朱砂红主按钮，覆盖内联写死蓝 #2055aa） */
+body.wb .ch-heading .cb-add,
+body.wb button.cb-add,
+body.wb .cb-add {
+  background: var(--db-clay) !important;
+  color: #FAF6EE !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  padding: 7px 15px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+}
+
+:root[data-theme="dark"] body.wb .ch-heading .cb-add,
+:root[data-theme="dark"] body.wb button.cb-add,
+:root[data-theme="dark"] body.wb .cb-add {
+  color: #161411 !important;
+}
+
+body.wb .ch-heading .cb-add:hover,
+body.wb .cb-add:hover {
+  background: var(--db-clay-ink) !important;
+}
+
+/* 整理文献 / 完成（无边框透明文本操作） */
+body.wb a.ch-edit,
+body.wb .ch-edit,
+body.wb .ch-done {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  padding: 6px 10px !important;
+  font-size: 13.5px !important;
+  color: var(--db-ink-2) !important;
+  text-decoration: none !important;
+  transform: none !important;
+}
+
+body.wb a.ch-edit:hover,
+body.wb .ch-edit:hover,
+body.wb .ch-done:hover {
+  color: var(--db-clay-ink) !important;
+  background: var(--db-clay-soft) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* 节标签栏（无 backdrop-filter，纯纸底细墨线） */
+body.wb .chapter-tabs {
+  position: sticky;
+  top: 88px;
+  z-index: 30;
+  background: var(--db-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line) !important;
+  padding: 2px 0 0 !important;
+  margin: 0 0 22px !important;
+  gap: 22px !important;
+}
+
+body.wb .chapter-tabs a,
+body.wb .chapter-tabs button {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--db-ink-3) !important;
+  padding: 8px 4px 10px !important;
+  font-size: 13.5px !important;
+}
+
+body.wb .chapter-tabs a:hover,
+body.wb .chapter-tabs button:hover {
+  color: var(--db-ink) !important;
+}
+
+body.wb .chapter-tabs a[aria-current="page"],
+body.wb .chapter-tabs a.on,
+body.wb .chapter-tabs a.is-on,
+body.wb .chapter-tabs button.is-on {
+  color: var(--db-clay-ink) !important;
+  border-bottom-color: var(--db-clay) !important;
+  font-weight: 600 !important;
+}
+
+/* 节标题与文献表格外层：完全透明，绝无大白框！ */
+body.wb .ch-clean .ch-sec,
+body.wb .ch-clean > .ch-sec:only-child {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 0 36px !important;
+}
+
+body.wb .ch-clean .ch-sec > h2 {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 0 10px !important;
+  margin: 0 !important;
+  font-family: var(--ed-serif);
+  font-size: 17px !important;
+  font-weight: 700;
+  color: var(--db-ink) !important;
+}
+
+body.wb .ch-clean .ch-sec > h2 small {
+  color: var(--db-ink-3) !important;
+  font-size: 12.5px;
+}
+
+body.wb .ch-sec h2 .cb-mini,
+body.wb .cb-mini {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--db-clay-ink) !important;
+  font-size: 13px !important;
+  padding: 4px 8px !important;
+}
+
+body.wb .cb-mini:hover {
+  background: var(--db-clay-soft) !important;
+}
+
+/* 桌面端 1440px+ 表格列宽重构与行内换行（解决出处截断） */
+body.wb .ch-table,
+body.wb .ch-clean .ch-table {
+  --cols: minmax(250px, 2.25fr) minmax(110px, 0.9fr) 54px minmax(235px, 2.25fr) 70px minmax(210px, 1.85fr) 215px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  width: 100%;
+}
+
+body.wb .ch-thead {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--db-line-2) !important;
+  border-bottom: 1px solid var(--db-line-2) !important;
+  padding: 9px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  color: var(--db-ink-3) !important;
+}
+
+body.wb .ch-row {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: auto !important;
+  min-height: 54px !important;
+  max-height: none !important;
+  padding: 13px 10px !important;
+  align-items: start !important;
+  transition: background-color 0.14s ease;
+}
+
+body.wb .ch-row:hover {
+  background: var(--db-clay-soft) !important;
+  box-shadow: inset 2.5px 0 0 var(--db-clay) !important;
+}
+
+/* 解除未读条目低透明度隐身问题，保证暗色可读性 */
+body.wb .ch-row.unread .ch-c-title a,
+body.wb .ch-row.unread .ch-c-muted,
+body.wb .ch-row.unread .ch-uses2 a {
+  opacity: 0.92 !important;
+}
+
+/* 覆盖 #line46 的 nowrap 截断，允许书名与出处在桌面端优雅两行展示 */
+body.wb .ch-row .ch-c,
+body.wb .ch-row .ch-c-title,
+body.wb .ch-row .ch-c-where,
+body.wb .ch-row .ch-c-note,
+body.wb .ch-row .ch-c-point {
+  height: auto !important;
+  max-height: none !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.55 !important;
+}
+
+body.wb .ch-row .ch-c-title,
+body.wb .ch-row .ch-c-title a {
+  font-family: var(--ed-serif);
+  font-size: 14.5px !important;
+  font-weight: 600;
+  color: var(--db-ink) !important;
+  text-decoration: none !important;
+}
+
+body.wb .ch-row .ch-c-title a:hover {
+  color: var(--db-clay-ink) !important;
+}
+
+body.wb .ch-row .ch-c-where,
+body.wb .ch-row .ch-c-muted {
+  color: var(--db-ink-2) !important;
+  font-size: 13px !important;
+  word-break: break-word;
+}
+
+body.wb .ch-row .ch-uses2,
+body.wb .ch-row .ch-uses2 a {
+  color: var(--db-ink-2) !important;
+  font-size: 13.5px !important;
+  text-decoration: none !important;
+}
+
+body.wb .ch-row .ch-uses2 a:hover {
+  color: var(--db-clay-ink) !important;
+}
+
+body.wb .ch-row .ch-c-note {
+  color: var(--db-ink-3) !important;
+  font-size: 13px !important;
+}
+
+/* 单元格内轻徽章、链接、下拉操作（全部无边框透明化） */
+body.wb .ch-kind,
+body.wb .ch-mark,
+body.wb .ch-row .book42,
+body.wb .ch-row a.book42,
+body.wb .ch-row button.book42 {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  padding: 2px 6px !important;
+  font-size: 12.5px !important;
+}
+
+body.wb .ch-kind {
+  color: var(--db-sage) !important;
+  background: var(--db-sage-soft) !important;
+}
+
+body.wb .ch-mark {
+  color: var(--db-clay-ink) !important;
+  background: var(--db-clay-soft) !important;
+}
+
+body.wb .ch-row .book42,
+body.wb .ch-row .cb-write,
+body.wb .ch-row .ch-c-rec button,
+body.wb .ch-row .ch-c-rec a {
+  color: var(--db-clay-ink) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 12.5px !important;
+}
+
+body.wb .ch-row .book42:hover,
+body.wb .ch-row .cb-write:hover {
+  background: var(--db-clay-soft) !important;
+}
+
+body.wb .ch-row select.more46,
+body.wb select.more46 {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--db-ink-2) !important;
+  font-size: 12.5px !important;
+  padding: 2px 4px !important;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   3. 提纲视图与思维脉络（#/chapters 思维脉络：零方框、点阵手稿底图）
+   -------------------------------------------------------------------------- */
+body.wb .ol-sec {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 16px 0 24px !important;
+  margin-bottom: 18px !important;
+}
+
+body.wb .ol-node {
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 2px solid var(--db-line-2) !important;
+  border-radius: 0 !important;
+  padding-left: 14px !important;
+}
+
+body.wb .ol-src {
+  background: var(--db-bg-2) !important;
+  border: 0 !important;
+  border-left: 2px solid var(--db-clay) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+
+/* 思维脉络上方状态统计与“下一步”提示条（去方框、保留轻量着色点） */
+body.wb .mm-top .ol-sum > span,
+body.wb .mm-top .ol-pills > *,
+body.wb .mm-top [class*="pill"],
+body.wb .mm-top button[data-filter],
+body.wb .mm-top .ol-stat {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 2px !important;
+  color: var(--db-ink-2) !important;
+}
+
+body.wb .mm-top .ol-next {
+  background: var(--db-clay-soft) !important;
+  border: 0 !important;
+  border-left: 2.5px solid var(--db-clay) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body.wb .mm {
+  background-color: var(--db-bg) !important;
+  background-image: radial-gradient(var(--db-line) 1px, transparent 1px) !important;
+  background-size: 22px 22px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--db-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body.wb .mm-box {
+  background: var(--db-sheet) !important;
+  border: 1px solid var(--db-line-2) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+  color: var(--db-ink) !important;
+}
+
+body.wb .mm-box.mm-root {
+  background: var(--db-clay-soft) !important;
+  border-color: var(--db-clay) !important;
+  color: var(--db-ink) !important;
+}
+
+body.wb .mm-box:hover,
+body.wb .mm-box.hot {
+  border-color: var(--db-clay) !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. 论文进度首页（#/ — 消除大白文本框 #jot、消除蓝色状态小字）
+   -------------------------------------------------------------------------- */
+body.wb .dash,
+body.wb .is-dashboard main,
+body.wb .wb-main {
+  background: var(--db-bg) !important;
+}
+
+body.wb .dash {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 36px 40px 72px !important;
+}
+
+body.wb .is-dashboard .db-title,
+body.wb .dash h1 {
+  font-family: var(--ed-serif) !important;
+  color: var(--db-ink) !important;
+}
+
+body.wb .is-dashboard .db-chapters li {
+  background: transparent !important;
+  border-color: var(--db-line) !important;
+}
+
+body.wb .is-dashboard .db-chapters li:hover {
+  background: var(--db-clay-soft) !important;
+}
+
+body.wb .is-dashboard .db-chapters .db-state,
+body.wb .is-dashboard .db-chapters .db-note,
+body.wb .is-dashboard .db-sec > p {
+  color: var(--db-ink-3) !important;
+}
+
+body.wb .is-dashboard .db-stage {
+  background: transparent !important;
+  border: 1px solid var(--db-line-2) !important;
+  color: var(--db-ink-2) !important;
+}
+
+body.wb .is-dashboard .db-tag {
+  background: transparent !important;
+  border-color: var(--db-line-2) !important;
+}
+
+/* 随手记 textarea (#jot)：无边框左朱砂竖线书写区 */
+body.wb textarea#jot,
+body.wb #jot {
+  background: transparent !important;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--db-line) 31px,
+    var(--db-line) 32px
+  ) !important;
+  border: 0 !important;
+  border-left: 2px solid var(--db-clay) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 12px 12px 18px !important;
+  line-height: 32px !important;
+  font-family: var(--ed-serif) !important;
+  font-size: 15px !important;
+  color: var(--db-ink) !important;
+  outline: none !important;
+}
+
+body.wb textarea#jot:focus,
+body.wb #jot:focus {
+  border-left-color: var(--db-ink) !important;
+}
+
+body.wb #quickread a {
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.wb #quickread a:hover {
+  background: var(--db-clay-soft) !important;
+  box-shadow: inset 2.5px 0 0 var(--db-clay) !important;
+}
+
+body.wb .import-data {
+  background: var(--db-clay) !important;
+  color: #FAF6EE !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="dark"] body.wb .import-data {
+  color: #161411 !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. 书库（#/nav）、检索（#/advanced）、阅览器与全局弹层（无白框与可读对比度）
+   -------------------------------------------------------------------------- */
+body.wb .lib-tree,
+body.wb .wb-facets {
+  background: transparent !important;
+  border: 0 !important;
+  border-right: 1px solid var(--db-line) !important;
+  box-shadow: none !important;
+}
+
+body.wb .record,
+body.wb .wb-hit,
+body.wb .wb-items a {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--db-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body.wb .record:hover,
+body.wb .wb-hit:hover,
+body.wb .wb-items a:hover {
+  background: var(--db-clay-soft) !important;
+  box-shadow: inset 2.5px 0 0 var(--db-clay) !important;
+}
+
+body.wb input:not([type="checkbox"]):not([type="radio"]):not(.wb-quick input),
+body.wb select:not(.more46),
+body.wb textarea:not(#jot) {
+  background: var(--db-bg-2) !important;
+  color: var(--db-ink) !important;
+  border: 1px solid var(--db-line-2) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+body.wb input:focus,
+body.wb select:not(.more46):focus,
+body.wb textarea:focus {
+  border-color: var(--db-clay) !important;
+  outline: none !important;
+}
+
+/* 弹窗 / 抽屉 / 右键菜单（微暖纸底，绝非刺眼纯白） */
+body.wb dialog,
+body.wb dialog.drawer42,
+body.wb .cb-picker,
+body.wb .library-door,
+body.wb .cite,
+body.wb .menu41,
+body.wb .toast {
+  background: var(--db-sheet) !important;
+  color: var(--db-ink) !important;
+  border: 1px solid var(--db-line-2) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 12px 32px rgba(20, 16, 12, 0.16) !important;
+}
+
+body.wb .cb-note {
+  background: var(--db-bg) !important;
+  border-color: var(--db-line) !important;
+}
+
+body.wb .menu41 button,
+body.wb .menu41 a {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--db-ink) !important;
+}
+
+body.wb .menu41 button:hover,
+body.wb .menu41 a:hover {
+  background: var(--db-clay-soft) !important;
+  color: var(--db-clay-ink) !important;
+}
+
+/* 阅读器分栏对比度增强 */
+body.reading .wb-head {
+  grid-template-rows: 0 40px !important;
+  min-height: 40px !important;
+  background: var(--db-rail-bg) !important;
+}
+
+body.reading .reader-pane,
+body.reading .ocr-pane,
+body.reading .notes-pane {
+  background: var(--db-bg) !important;
+  color: var(--db-ink) !important;
+  border-color: var(--db-line) !important;
+}
+
+body.reading .ocr-page,
+body.reading .transcript-sheet {
+  background: var(--db-sheet) !important;
+  color: var(--db-ink) !important;
+  border: 0 !important;
+  border-left: 2px solid var(--db-line-2) !important;
+  box-shadow: none !important;
+}
+
+body.wb .wb-foot {
+  background: transparent !important;
+  border-top: 1px solid var(--db-line) !important;
+  color: var(--db-ink-3) !important;
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   6. 桌面端 1440px+ 缩放密度兼容（保留 app.js --density 机制）
+   -------------------------------------------------------------------------- */
+@media (min-width: 1440px) {
+  body.wb .ch-clean-main {
+    padding: 28px 48px 72px 42px !important;
+  }
+}

@@ -146,7 +146,7 @@ body.partner-seat .wb-nav-pill{display:none}
 .wb .inkpop>.palette{flex:none}
 .wb .read-side .edit-controls>.palette{margin-right:auto}
 @media(max-width:440px){.wb .inkpop{gap:6px;padding:7px 10px}.wb .inkpop>.palette{flex-basis:100%;justify-content:center}.wb .inkpop .palette .ink{min-height:23px;height:23px;width:23px;flex-basis:23px}}
-</style></head>
+</style><link rel="stylesheet" href="editorial.css?v=1"></head>
 <body class="wb">
 <div class="wb-svg-defs">
   <svg style="display:none" aria-hidden="true">
@@ -181,12 +181,14 @@ body.partner-seat .wb-nav-pill{display:none}
     <a href="#/roundtable" data-nav="roundtable">伙伴交流台</a>
   </nav>
   <div class="wb-head-r">
-    <button class="wb-tag" id="mount">浏览文献</button><input id="localfile" type="file" multiple accept=".json" hidden>
     <form class="wb-quick" id="wb-quick" role="search" autocomplete="off">
       <svg class="wb-i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
       <input name="q" type="search" placeholder="快速检索…" aria-label="快速检索"><kbd>⌘K</kbd>
     </form>
-    <button type="button" class="wb-theme" id="wb-theme" aria-label="切换明暗">☾</button>
+    <div class="wb-head-actions">
+      <button class="wb-tag" id="mount">浏览文献</button><input id="localfile" type="file" multiple accept=".json" hidden>
+      <button type="button" class="wb-theme" id="wb-theme" aria-label="切换明暗">☾</button>
+    </div>
   </div>
 </header>
 <div id="msg" role="status" hidden></div><main class="wb-main" id="wb-main" tabindex="-1">
