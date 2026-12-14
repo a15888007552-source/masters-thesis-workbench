@@ -113,7 +113,7 @@
  .stage76 .op-section:nth-child(5){animation-delay:.27s}
  .stage76 .op-section:nth-child(6){animation-delay:.33s}
 }
-@media(prefers-reduced-motion:reduce){.wb .stage76 *{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){.wb .stage76 :is(*,a,button,select,svg){transition:none!important;animation:none!important}}
 
 @media(max-width:1130px){
  .wb .stage76{padding-inline:22px}

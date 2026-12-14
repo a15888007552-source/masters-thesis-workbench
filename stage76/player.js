@@ -159,12 +159,12 @@ export async function mount(root,P,life,h,decode,open){
  const before=cueButton('上一场','prev',()=>choose(selected-1)),after=cueButton('下一场','next',()=>choose(selected+1));
  const copy=button('',async()=>{
   const url=new URL(location.href);url.search='';url.hash=urlFor(scenes[selected].id)+'&at='+(started?video.currentTime:target).toFixed(2);
-  try{await navigator.clipboard.writeText(url.href);copyLabel.textContent='已复制';setTimeout(()=>copyLabel.textContent='复制此刻',1700)}
+  try{await navigator.clipboard.writeText(url.href);copyLabel.textContent='已复制';clearTimeout(copyTimer);copyTimer=setTimeout(()=>{if(!life.aborted)copyLabel.textContent='复制此刻'},1700)}
   catch{window.prompt('复制此刻链接',url.href)}
  });
  const copyLabel=el('span','','复制此刻');copy.append(icon('link'),copyLabel);copy.title='复制此刻的播放链接';
  const list=el('div','op-list'),rows=[],sections=[],sectionFor=[];
- let previewTimer=0,hovered=-1;
+ let previewTimer=0,copyTimer=0,hovered=-1;
  const previewAt=(i)=>{
   clearTimeout(previewTimer);
   if(started||life.aborted)return;
@@ -191,7 +191,8 @@ export async function mount(root,P,life,h,decode,open){
   if(!box.classList.contains('op-expanded'))expand(box,true);
   const check=()=>{
    if(life.aborted||i!==selected||innerWidth<=800)return;
-   const pos=rows[i].getBoundingClientRect().top-list.getBoundingClientRect().top;
+   const z=list.getBoundingClientRect().height/list.offsetHeight||1;
+   const pos=(rows[i].getBoundingClientRect().top-list.getBoundingClientRect().top)/z;
    if(pos<0||pos+rows[i].offsetHeight>list.clientHeight)list.scrollTo({top:list.scrollTop+pos-list.clientHeight*.43,behavior:reduce.matches?'instant':'smooth'})
   };
   requestAnimationFrame(check);setTimeout(check,480)
@@ -223,7 +224,7 @@ export async function mount(root,P,life,h,decode,open){
   el('div','op-heading',el('h1','op-name',meta.title),el('i','op-ital','Arlecchino')),
   el('div','op-edition',el('span','op-lang','意中双语'),el('span','',meta.production+'　·　2007'),el('span','op-length',icon('time'),'1:07:40')));
  const toggleAll=button('全部收起',()=>{const show=sections.some(o=>!o.classList.contains('op-expanded'));sections.forEach(box=>expand(box,show));toggleAll.textContent=show?'全部收起':'全部展开'},'op-all');
- list.addEventListener('click',()=>{toggleAll.textContent=sections.some(o=>!o.classList.contains('op-expanded'))?'全部展开':'全部收起'});
+ list.addEventListener('click',()=>{toggleAll.textContent=sections.some(o=>!o.classList.contains('op-expanded'))?'全部展开':'全部收起'},{signal:life});
  title.append(bars,sceneTitle);
  const progress=el('div','op-line');
  const activeTime=el('span','op-clock');
@@ -284,12 +285,12 @@ export async function mount(root,P,life,h,decode,open){
   if(!started||!Number.isFinite(t)||t<=0)return;
   try{localStorage.setItem(key,String(t))}catch{}
  }
- video.addEventListener('playing',()=>{playing=true;root.classList.add('op-running');status.textContent=''});
- video.addEventListener('pause',()=>{playing=false;root.classList.remove('op-running');if(!life.aborted&&!broken){status.textContent='';note(video.currentTime)}});
- video.addEventListener('waiting',()=>{if(started&&!broken)status.textContent='正在缓冲…'});
- video.addEventListener('seeked',()=>{if(!broken)status.textContent='';if(started)render(pick(video.currentTime))});
+ video.addEventListener('playing',()=>{playing=true;root.classList.add('op-running');status.textContent=''},{signal:life});
+ video.addEventListener('pause',()=>{playing=false;root.classList.remove('op-running');if(!life.aborted&&!broken){status.textContent='';note(video.currentTime)}},{signal:life});
+ video.addEventListener('waiting',()=>{if(started&&!broken)status.textContent='正在缓冲…'},{signal:life});
+ video.addEventListener('seeked',()=>{if(life.aborted||broken)return;status.textContent='';if(started)render(pick(video.currentTime))},{signal:life});
  video.addEventListener('timeupdate',()=>{
-  if(!started||video.seeking||broken)return;
+  if(life.aborted||!started||video.seeking||broken)return;
   const t=video.currentTime;
   if(!video.paused&&t>0&&t>=(times[selected+1]||length)&&mode.value!=='all'){
    if(mode.value==='loop'){playAt(times[selected]);return}
@@ -297,9 +298,9 @@ export async function mount(root,P,life,h,decode,open){
   }
   if(t>0)render(pick(t));updateTime(t);
   if(playing&&Math.abs(t-lastSaved)>3){lastSaved=t;note(t)}
- });
- video.addEventListener('ended',()=>{if(mode.value==='loop')playAt(times[selected]);else note(length)});
- life.addEventListener('abort',()=>{if(!video.seeking)note(video.currentTime)},{once:true});
+ },{signal:life});
+ video.addEventListener('ended',()=>{if(mode.value==='loop')playAt(times[selected]);else note(length)},{signal:life});
+ life.addEventListener('abort',()=>{clearTimeout(previewTimer);clearTimeout(copyTimer);if(started&&!broken)note(video.seeking?target:video.currentTime)},{once:true});
  render(entry,false);updateTime(target);
  try{stream76=await stream(video,meta,open,life,()=>target,fail,()=>mode.value==='all'?length:(times[selected+1]||length))}catch(e){fail()}
 }

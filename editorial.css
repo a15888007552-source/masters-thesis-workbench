@@ -2476,3 +2476,109 @@ body.wb .wb-foot {
     padding: 28px 48px 72px 42px !important;
   }
 }
+
+/* 笔记快速左右切换栏与全库笔记检索命中卡片（无边框轻量版式） */
+body.wb .note-nav56 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--db-line);
+}
+body.wb .note-step56 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+body.wb .note-nav56 button {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--db-clay-ink);
+  font: 500 13px/1.3 var(--db-sans);
+  padding: 4px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+body.wb .note-nav56 button:hover:not(:disabled) {
+  background: var(--db-clay-soft) !important;
+}
+body.wb .note-nav56 button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+body.wb .note-step56 > span {
+  font: 12px/1.2 var(--db-sans);
+  color: var(--db-ink-3);
+  font-variant-numeric: tabular-nums;
+  min-width: 46px;
+  text-align: center;
+}
+body.wb .filter-notes .filter-clear56 {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--db-ink-3);
+  padding: 4px 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+body.wb .filter-notes .filter-clear56:hover {
+  color: var(--db-clay-ink);
+}
+body.wb .search-notes56 {
+  margin-bottom: 22px;
+}
+body.wb .sn-head56 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--db-line);
+}
+body.wb .sn-head56 h2 {
+  font: 600 16px/1.3 var(--ed-serif, Georgia, serif);
+  color: var(--db-ink);
+  margin: 0;
+}
+body.wb .sn-list56 {
+  display: grid;
+  gap: 4px;
+}
+body.wb .note-hit56 {
+  display: block;
+  padding: 10px 12px;
+  text-decoration: none;
+  color: var(--db-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--db-line);
+  transition: background 0.16s ease;
+}
+body.wb .note-hit56:hover {
+  background: var(--db-clay-soft);
+  box-shadow: inset 2.5px 0 0 var(--db-clay);
+}
+body.wb .nh-meta56 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--db-clay-ink);
+  margin-bottom: 4px;
+}
+body.wb .note-hit56 blockquote {
+  margin: 4px 0;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid var(--db-line-2);
+  color: var(--db-ink-2);
+  font-size: 13px;
+}
+body.wb .note-hit56 p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--db-ink);
+}

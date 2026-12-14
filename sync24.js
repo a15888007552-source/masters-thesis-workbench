@@ -10,7 +10,7 @@ function entities(arr){
  const m=new Map();
  for(const x of arr||[]){
   if(!record(x))return null;
-  let id=x.key??x.created??x.id;
+  let id=x.key??x.created??(x.kind&&!('page' in x)&&!('quote' in x)&&!('body' in x)?'s:'+x.kind+':'+(x.id??'')+':'+(x.sec??0):x.id);
   if(id==null)id=json([x.page,x.quote,x.source,x.lang,x.at,x.boxes]);
   id=String(id);while(m.has(id))id+='~';
   m.set(id,x)
