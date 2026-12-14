@@ -1224,53 +1224,86 @@ function mapView19(s,sec,data){
  const keys=s.sections?.length?(sec?[String(sec)]:s.sections.map((_,i)=>String(i+1))):['0'];
  const all=keys.flatMap(k=>part.sections?.[k]?.nodes||[]);
  const count=k=>all.filter(n=>n.s===k).length;
- wrap.append(h('div',{class:'mm-top'},
-  h('div',{class:'ol-legend'},Object.entries(statusName19).map(([k,v])=>h('span',{class:'ol-st ol-'+k},v+' '+count(k))),h('span',{class:'mm-key'},'★ 你标的重点　◆ 你的判断　◇ 我提的线索')),
-  part.next?h('p',{class:'ol-next'},h('b',{},'下一步'),part.next):null));
  const edges=[],map=h('div',{class:'mm'}),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','mm-lines');
- const branch=(box,kids,depth)=>{const b=h('div',{class:'mm-branch d'+depth},box);if(kids.length){const col=h('div',{class:'mm-kids'},kids.map(k=>k.el));b.append(col);for(const k of kids)edges.push([box,k.box,k.s,depth])}return {el:b,box}};
+ const legend=h('div',{class:'mm-legend',role:'group','aria-label':'按状态聚焦'},Object.entries(statusName19).map(([k,v])=>{
+  const n=count(k);
+  const b=h('button',{type:'button',class:'mm-lg mm-lg-'+k,'data-st':k,'aria-pressed':'false',disabled:!n,title:n?'只看「'+v+'」的判断，再点一次恢复':'没有「'+v+'」的判断'},h('i',{class:'mm-dot','aria-hidden':'true'}),h('span',{},v),h('b',{},String(n)));
+  b.onclick=()=>{const on=map.dataset.focus===k;if(on)delete map.dataset.focus;else map.dataset.focus=k;for(const x of legend.children)x.setAttribute('aria-pressed',String(!on&&x.dataset.st===k))};
+  return b
+ }));
+ const key=h('p',{class:'mm-key'},h('span',{},h('i',{class:'mm-mk mm-mk-star'},'★'),'你标的重点'),h('span',{},h('i',{class:'mm-mk mm-mk-mine'},'◆'),'你的判断'),h('span',{},h('i',{class:'mm-mk mm-mk-lead'},'◇'),'我提的线索'));
+ wrap.append(h('div',{class:'mm-top'},h('div',{class:'mm-top-row'},legend,key),part.next?h('p',{class:'ol-next'},h('b',{},'下一步'),h('span',{},part.next)):null));
+ const branch=(box,kids,depth,st)=>{const b=h('div',{class:'mm-branch d'+depth+(st?' st-'+st:'')},box);if(kids.length){const col=h('div',{class:'mm-kids'},kids.map(k=>k.el));b.append(col);for(const k of kids)edges.push([box,k.box,k.s,depth])}return {el:b,box}};
  let order=0;
  const claim=(n)=>{
-  const mark=n.star?'★ ':n.who==='mine'?'◆ ':n.who==='lead'?'◇ ':'';
-  const box=h('div',{class:'mm-box mm-claim ol-'+n.s+(n.now?' is-now':''),style:'--o:'+(order++),title:statusName19[n.s]||''},h('span',{class:'mm-dot'}),h('span',{},mark+n.t));
+  const mk=n.star?['star','★']:n.who==='mine'?['mine','◆']:n.who==='lead'?['lead','◇']:null;
+  const box=h('div',{class:'mm-box mm-claim ol-'+n.s+(n.now?' is-now':''),style:'--o:'+(order++),title:statusName19[n.s]||''},
+   h('span',{class:'mm-dot','aria-hidden':'true'}),
+   h('span',{class:'mm-text'},mk?h('i',{class:'mm-mk mm-mk-'+mk[0]},mk[1]):null,n.t),
+   n.now?h('em',{class:'mm-now'},'正在谈'):null);
   const kids=(n.src||[]).map(([id,v,p,label])=>{
    const d=byId(id),last=d?resumeLink(d):{},mine=d?read(code(id,v),[]).filter(x=>+x.page===+p).length:0;
-   const sb=h('a',{class:'mm-box mm-src'+(d?'':' missing'),href:slug(id,{v:v+1,p}),title:d?d.title:'书库里没有这份文献',style:'--o:'+(order++)},h('b',{},shortName19(d,id)),label?h('span',{},label):null,
-    last.p&&last.v===v+1?h('em',{class:'ol-live'},'读到 '+last.p):null,mine?h('em',{class:'ol-live'},'笔记 '+mine):null);
+   const sb=h('a',{class:'mm-box mm-src'+(d?'':' missing'),href:slug(id,{v:v+1,p}),title:d?d.title:'书库里没有这份文献',style:'--o:'+(order++)},
+    h('b',{},shortName19(d,id)),
+    label?h('span',{class:'mm-src-loc'},label):null,
+    last.p&&last.v===v+1?h('em',{class:'mm-src-tag mm-read'},'读到 '+last.p):null,
+    mine?h('em',{class:'mm-src-tag mm-notes'},'笔记 '+mine):null);
    return {el:h('div',{class:'mm-branch d3'},sb),box:sb,s:n.s}
   });
-  const r=branch(box,kids,2);r.s=n.s;return r
+  const r=branch(box,kids,2,n.s);r.s=n.s;return r
  };
  const section=(k)=>{
   const nodes=part.sections?.[k]?.nodes||[];
   const title=s.sections?.length?s.sections[+k-1]:s.title;
   const done=nodes.filter(n=>n.s==='set').length;
-  const box=h('a',{class:'mm-box mm-sec'+(nodes.length?'':' empty'),href:'#/chapters?id='+encodeURIComponent(s.id)+(s.sections?.length?'&s='+k:''),style:'--o:'+(order++)},h('b',{},title.replace(/^第[一二三四五六七八九十]+节\s*/,'')),h('small',{},(title.match(/^第[一二三四五六七八九十]+节/)||[''])[0]+(nodes.length?'　'+done+' / '+nodes.length+' 已定':'　还没谈')),h('i',{class:'mm-meter'},h('i',{style:'--w:'+(nodes.length?Math.round(done/nodes.length*100):0)+'%'})));
+  const eyebrow=(title.match(/^第[一二三四五六七八九十]+节/)||[''])[0];
+  const box=h('a',{class:'mm-box mm-sec'+(nodes.length?'':' empty'),href:'#/chapters?id='+encodeURIComponent(s.id)+(s.sections?.length?'&s='+k:''),style:'--o:'+(order++)},
+   eyebrow?h('small',{class:'mm-eyebrow'},eyebrow):null,
+   h('b',{},title.replace(/^第[一二三四五六七八九十]+节\s*/,'')),
+   h('span',{class:'mm-prog'},h('i',{class:'mm-meter'},h('i',{style:'--w:'+(nodes.length?Math.round(done/nodes.length*100):0)+'%'})),h('small',{},nodes.length?done+' / '+nodes.length+' 已定':'还没谈')));
   const r=branch(box,nodes.map(claim),1);r.s=done===nodes.length&&nodes.length?'set':'talk';return r
  };
  let tree;
  if(keys.length>1){
-  const root=h('div',{class:'mm-box mm-root',style:'--o:0'},h('b',{},s.title.replace(/^(第.章|绪论|结语)\s*/,'')),h('small',{},(s.title.match(/^(第.章|绪论|结语)/)||[''])[0]));
+  const root=h('div',{class:'mm-box mm-root',style:'--o:0'},
+   h('small',{class:'mm-eyebrow'},(s.title.match(/^(第.章|绪论|结语)/)||[''])[0]),
+   h('b',{},s.title.replace(/^(第.章|绪论|结语)\s*/,'')||s.title),
+   h('small',{class:'mm-root-sum'},all.length?count('set')+' / '+all.length+' 条判断已定':'还没谈'));
   order=1;tree=branch(root,keys.map(section),0)
  }else tree=section(keys[0]);
  map.append(svg,tree.el);wrap.append(map);
+ const parentOf=new Map(),kidsOf=new Map(),pathOf=new Map();
+ for(const [a,b] of edges){parentOf.set(b,a);if(!kidsOf.has(a))kidsOf.set(a,[]);kidsOf.get(a).push(b)}
  const draw=()=>{
   if(!map.isConnected)return;
+  svg.setAttribute('width','0');svg.setAttribute('height','0');svg.replaceChildren();pathOf.clear();
   const pos=el=>{let x=0,y=0,e=el;while(e&&e!==map){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {x,y,w:el.offsetWidth,h:el.offsetHeight}};
-  svg.setAttribute('width',map.scrollWidth);svg.setAttribute('height',map.scrollHeight);svg.replaceChildren();
+  let maxX=0,maxY=0;
   edges.forEach(([a,b,st,depth],i)=>{
    const A=pos(a),B=pos(b);
-   const x1=A.x+A.w,y1=A.y+A.h/2,x2=B.x,y2=B.y+B.h/2,dx=Math.max(24,(x2-x1)/2);
+   const x1=A.x+A.w+6,y1=A.y+(a.classList.contains('mm-claim')?Math.min(A.h/2,20):A.h/2);
+   const x2=B.x-6,y2=B.y+(b.classList.contains('mm-claim')?Math.min(B.h/2,20):B.h/2);
+   maxX=Math.max(maxX,x2+8);maxY=Math.max(maxY,y1+8,y2+8);
+   const dx=Math.max(22,(x2-x1)*0.52);
    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-   path.setAttribute('d',`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`);path.setAttribute('pathLength','1');
+   path.setAttribute('d',`M${x1},${y1} C${x1+dx},${y1} ${x2-dx},${y2} ${x2},${y2}`);if(st!=='check')path.setAttribute('pathLength','1');
    path.setAttribute('class','mm-edge ol-'+(st||'set')+' d'+depth);path.style.setProperty('--o',String(i));
-   a.__edges=(a.__edges||[]);a.__edges.push(path);b.__in=path;svg.append(path)
-  })
+   pathOf.set(b,path);svg.append(path)
+  });
+  svg.setAttribute('width',String(Math.ceil(maxX)));svg.setAttribute('height',String(Math.ceil(maxY)))
  };
  let raf=0,drawn=0;const schedule=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{draw();if(drawn++)svg.classList.add('drawn')})};
  const ro=new ResizeObserver(schedule);ro.observe(map);document.fonts?.ready.then(schedule);setTimeout(schedule,1600);
- map.addEventListener('pointerover',e=>{const b=e.target.closest('.mm-box');map.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));if(!b)return;b.classList.add('hot');for(const p of b.__edges||[])p.classList.add('hot');if(b.__in)b.__in.classList.add('hot')});
- map.addEventListener('pointerleave',()=>map.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot')));
+ const clearTrace=()=>{map.classList.remove('is-tracing');map.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'))};
+ let lastHot=null;
+ map.addEventListener('pointerover',e=>{
+  const b=e.target.closest('.mm-box');if(b===lastHot)return;lastHot=b;clearTrace();if(!b)return;
+  let cur=b;while(cur){cur.classList.add('hot');pathOf.get(cur)?.classList.add('hot');cur=parentOf.get(cur)}
+  const walk=x=>{for(const k of kidsOf.get(x)||[]){k.classList.add('hot');pathOf.get(k)?.classList.add('hot');walk(k)}};
+  walk(b);
+  map.classList.add('is-tracing')
+ });
+ map.addEventListener('pointerleave',()=>{lastHot=null;clearTrace()});
  if(data.updated)wrap.append(h('p',{class:'ol-stamp'},'更新于 '+data.updated+'　·　我们读到新东西我就改；刷新或切回页面就会变'));
  return wrap
 }

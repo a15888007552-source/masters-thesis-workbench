@@ -1065,7 +1065,7 @@ body.wb .ch-write textarea {
 }
 
 /* --------------------------------------------------------------------------
-   3. 提纲视图与思维脉络（#/chapters 思维脉络：零方框、点阵手稿底图）
+   3. 提纲视图与思维脉络（#/chapters 思维脉络：零方框无白盒学术卷轴谱系树）
    -------------------------------------------------------------------------- */
 body.wb .ol-sec {
   background: transparent !important;
@@ -1093,51 +1093,471 @@ body.wb .ol-src {
   box-shadow: none !important;
 }
 
-body.wb .mm-top .ol-legend > span,
-body.wb .mm-top .ol-st {
-  border: 0 !important;
+body.wb .mm-wrap {
+  margin-top: 8px !important;
+}
+
+body.wb .mm-top {
+  display: flex;
+  flex-direction: column;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+body.wb .mm-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--db-line);
+}
+
+/* 顶部无框状态聚焦条（取代圆角大药丸） */
+body.wb .mm-legend {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+body.wb .mm-lg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
-  border-radius: 2px !important;
+  padding: 3px 2px 5px !important;
+  font-size: 13px !important;
   color: var(--db-ink-2) !important;
+  cursor: pointer;
 }
 
+body.wb .mm-lg:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+body.wb .mm-lg:not(:disabled):hover {
+  color: var(--db-ink) !important;
+}
+
+body.wb .mm-lg[aria-pressed="true"] {
+  color: var(--db-clay-ink) !important;
+  border-bottom-color: var(--db-clay) !important;
+  font-weight: 600;
+}
+
+body.wb .mm-lg b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--db-ink-3);
+}
+
+body.wb .mm-lg[aria-pressed="true"] b {
+  color: var(--db-clay-ink);
+}
+
+body.wb .mm-lg .mm-dot {
+  margin: 0 !important;
+  width: 8px !important;
+  height: 8px !important;
+}
+
+body.wb .mm-lg-set .mm-dot {
+  background: var(--db-clay) !important;
+  border: 0 !important;
+}
+
+body.wb .mm-lg-talk .mm-dot {
+  background: transparent !important;
+  border: 2px solid var(--db-clay) !important;
+}
+
+body.wb .mm-lg-check .mm-dot {
+  background: transparent !important;
+  border: 1.5px dashed var(--db-ink-3) !important;
+}
+
+body.wb .mm-lg-todo .mm-dot {
+  background: transparent !important;
+  border: 1.5px solid var(--db-line-2) !important;
+}
+
+/* 右侧角色记号 */
+body.wb .mm-key {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  color: var(--db-ink-3) !important;
+}
+
+body.wb .mm-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+body.wb .mm-mk {
+  font-style: normal;
+  font-size: 12px;
+  margin-right: 4px;
+}
+
+body.wb .mm-mk-star {
+  color: var(--db-clay) !important;
+}
+
+body.wb .mm-mk-mine {
+  color: var(--db-sage) !important;
+}
+
+body.wb .mm-mk-lead {
+  color: var(--db-amber) !important;
+}
+
+/* 「下一步」去掉粉红圆角大横幅，改为左朱砂细竖线手稿批语 */
 body.wb .mm-top .ol-next {
-  background: var(--db-clay-soft) !important;
+  background: transparent !important;
   border: 0 !important;
-  border-left: 2.5px solid var(--db-clay) !important;
+  border-left: 2px solid var(--db-clay) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  padding: 2px 0 2px 14px !important;
+  margin: 4px 0 4px !important;
+  font-family: var(--ed-serif) !important;
+  font-size: 14.5px !important;
+  line-height: 1.65 !important;
+  color: var(--db-ink) !important;
+  gap: 10px !important;
 }
 
+body.wb .mm-top .ol-next b {
+  font-family: var(--ed-sans);
+  font-size: 12.5px !important;
+  letter-spacing: 0.06em;
+  color: var(--db-clay-ink) !important;
+}
+
+/* 画布：彻底去掉点阵与框线，直接落于温润纸面 */
 body.wb .mm {
-  background-color: var(--db-bg) !important;
-  background-image: radial-gradient(var(--db-line) 1px, transparent 1px) !important;
-  background-size: 22px 22px !important;
+  position: relative;
+  background: transparent !important;
+  background-image: none !important;
   border: 0 !important;
-  border-top: 1px solid var(--db-line) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+  padding: 26px 12px 36px 2px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--db-line-2) transparent;
 }
 
+body.wb .mm-branch {
+  gap: 0 clamp(44px, 4.2vw, 82px) !important;
+}
+
+body.wb .mm-kids {
+  gap: 16px !important;
+  padding: 2px 0 !important;
+}
+
+body.wb .mm-branch.d1 + .mm-branch.d1 {
+  margin-top: 32px !important;
+}
+
+/* 所有谱系节点：彻底零白框、零圆角盒、零投影 */
 body.wb .mm-box {
-  background: var(--db-sheet) !important;
-  border: 1px solid var(--db-line-2) !important;
-  border-radius: 3px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
   color: var(--db-ink) !important;
-}
-
-body.wb .mm-box.mm-root {
-  background: var(--db-clay-soft) !important;
-  border-color: var(--db-clay) !important;
-  color: var(--db-ink) !important;
+  transition: opacity 0.18s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
 }
 
 body.wb .mm-box:hover,
 body.wb .mm-box.hot {
-  border-color: var(--db-clay) !important;
+  transform: none !important;
   box-shadow: none !important;
+}
+
+/* 章根节点与节首题签（古籍眉首朱砂竖线样式） */
+body.wb .mm-box.mm-root,
+body.wb .mm-box.mm-sec {
+  width: clamp(168px, 13vw, 224px) !important;
+  padding: 4px 10px 6px 15px !important;
+  border-left: 2.5px solid var(--db-clay) !important;
+  gap: 4px !important;
+}
+
+body.wb .mm-box.mm-sec.empty {
+  border-left-color: var(--db-line-2) !important;
+  opacity: 0.6;
+}
+
+body.wb .mm-eyebrow {
+  font-family: var(--ed-sans);
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--db-clay-ink) !important;
+  opacity: 0.9;
+}
+
+body.wb .mm-root b,
+body.wb .mm-sec b {
+  font-family: var(--ed-serif) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  line-height: 1.38 !important;
+  color: var(--db-ink) !important;
+}
+
+body.wb .mm-root .mm-root-sum {
+  font-size: 12px !important;
+  color: var(--db-ink-3) !important;
+  margin-top: 2px;
+}
+
+body.wb .mm-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+body.wb .mm-meter {
+  flex: 1 1 auto;
+  height: 2px !important;
+  background: var(--db-line) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+
+body.wb .mm-meter i {
+  background: var(--db-clay) !important;
+  border-radius: 0 !important;
+}
+
+body.wb .mm-prog small {
+  font-size: 11.5px !important;
+  color: var(--db-ink-3) !important;
+  white-space: nowrap;
+}
+
+body.wb .mm-box.mm-sec:hover b,
+body.wb .mm-box.mm-sec.hot b {
+  color: var(--db-clay-ink) !important;
+}
+
+/* 中栏判断：去框，左侧状态圆点 + 底端细线自然托起正文 */
+body.wb .mm-box.mm-claim {
+  width: clamp(320px, 28vw, 500px) !important;
+  padding: 7px 12px 10px 4px !important;
+  gap: 11px !important;
+  border-bottom: 1px solid var(--db-line) !important;
+  font-size: 14.5px !important;
+  line-height: 1.66 !important;
+  cursor: default;
+}
+
+body.wb .mm-claim .mm-dot {
+  width: 8px !important;
+  height: 8px !important;
+  margin-top: 8px !important;
+  flex-shrink: 0;
+}
+
+body.wb .mm-claim .mm-text {
+  font-family: var(--ed-serif);
+  color: var(--db-ink);
+  flex: 1 1 auto;
+}
+
+body.wb .mm-claim.ol-set {
+  border-bottom-color: color-mix(in srgb, var(--db-clay) 38%, transparent) !important;
+}
+
+body.wb .mm-claim.ol-set .mm-dot {
+  background: var(--db-clay) !important;
+  border: 0 !important;
+}
+
+body.wb .mm-claim.ol-talk .mm-dot {
+  background: transparent !important;
+  border: 2px solid var(--db-clay) !important;
+}
+
+body.wb .mm-claim.ol-check {
+  border-bottom-style: dashed !important;
+  border-bottom-color: var(--db-line-2) !important;
+}
+
+body.wb .mm-claim.ol-check .mm-text {
+  color: var(--db-ink-2);
+}
+
+body.wb .mm-claim.ol-check .mm-dot {
+  background: transparent !important;
+  border: 1.5px dashed var(--db-ink-3) !important;
+}
+
+body.wb .mm-claim.ol-todo {
+  opacity: 0.65;
+}
+
+body.wb .mm-claim.ol-todo .mm-dot {
+  background: transparent !important;
+  border: 1.5px solid var(--db-line-2) !important;
+}
+
+body.wb .mm-now {
+  flex-shrink: 0;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--db-clay-ink);
+  padding: 1px 0;
+  margin-top: 3px;
+  letter-spacing: 0.04em;
+}
+
+body.wb .mm-box.mm-claim:hover,
+body.wb .mm-box.mm-claim.hot {
+  background: var(--db-clay-soft) !important;
+  border-bottom-color: var(--db-clay) !important;
+}
+
+/* 右栏文献出处：无边框书目边注，去掉刺眼实心红胶囊 */
+body.wb .mm-box.mm-src {
+  flex-direction: row !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 2px 8px !important;
+  padding: 5px 8px !important;
+  max-width: 340px !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  color: var(--db-ink-2) !important;
+}
+
+body.wb .mm-src b {
+  font-family: var(--ed-serif);
+  font-weight: 600;
+  color: var(--db-clay-ink) !important;
+}
+
+body.wb .mm-src .mm-src-loc {
+  color: var(--db-ink-2) !important;
+}
+
+body.wb .mm-src .mm-src-tag {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+body.wb .mm-src .mm-src-tag::before {
+  content: "· ";
+  color: var(--db-ink-3);
+  font-weight: 400;
+}
+
+body.wb .mm-src .mm-notes {
+  color: var(--db-clay-ink) !important;
+}
+
+body.wb .mm-src .mm-read {
+  color: var(--db-sage) !important;
+}
+
+body.wb .mm-box.mm-src:hover,
+body.wb .mm-box.mm-src.hot {
+  background: var(--db-clay-soft) !important;
+}
+
+body.wb .mm-box.mm-src:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* SVG 纤细贝塞尔脉络连线 */
+body.wb .mm-edge {
+  stroke: var(--db-line-2) !important;
+  stroke-width: 1.25 !important;
+  transition: stroke 0.18s ease, stroke-width 0.18s ease, opacity 0.18s ease !important;
+}
+
+:root[data-theme="dark"] body.wb .mm-edge {
+  stroke: rgba(242, 236, 224, 0.34) !important;
+}
+
+body.wb .mm-edge.d0 {
+  stroke-width: 1.5 !important;
+}
+
+body.wb .mm-edge.ol-set {
+  stroke: color-mix(in srgb, var(--db-clay) 58%, transparent) !important;
+}
+
+body.wb .mm-edge.ol-check {
+  stroke-dasharray: 4 4 !important;
+}
+
+body.wb .mm-edge.hot {
+  stroke: var(--db-clay) !important;
+  stroke-width: 2 !important;
+  opacity: 1 !important;
+}
+
+/* 血脉悬停聚焦：非当前链路优雅淡出 */
+body.wb .mm.is-tracing .mm-box:not(.hot) {
+  opacity: 0.24 !important;
+}
+
+body.wb .mm.is-tracing .mm-edge:not(.hot) {
+  opacity: 0.18 !important;
+}
+
+/* 顶部状态点击聚焦：仅高亮对应状态判断分支 */
+body.wb .mm[data-focus="set"] .mm-branch.d2:not(.st-set),
+body.wb .mm[data-focus="talk"] .mm-branch.d2:not(.st-talk),
+body.wb .mm[data-focus="check"] .mm-branch.d2:not(.st-check),
+body.wb .mm[data-focus="todo"] .mm-branch.d2:not(.st-todo) {
+  opacity: 0.2 !important;
+}
+
+body.wb .mm[data-focus="set"] .mm-edge.d1:not(.ol-set),
+body.wb .mm[data-focus="set"] .mm-edge.d2:not(.ol-set),
+body.wb .mm[data-focus="talk"] .mm-edge.d1:not(.ol-talk),
+body.wb .mm[data-focus="talk"] .mm-edge.d2:not(.ol-talk),
+body.wb .mm[data-focus="check"] .mm-edge.d1:not(.ol-check),
+body.wb .mm[data-focus="check"] .mm-edge.d2:not(.ol-check),
+body.wb .mm[data-focus="todo"] .mm-edge.d1:not(.ol-todo),
+body.wb .mm[data-focus="todo"] .mm-edge.d2:not(.ol-todo) {
+  opacity: 0.16 !important;
+}
+
+body.wb .ol-stamp {
+  margin-top: 8px !important;
+  padding-top: 12px;
+  border-top: 1px solid var(--db-line);
+  font-size: 12px !important;
+  color: var(--db-ink-3) !important;
 }
 
 /* --------------------------------------------------------------------------
