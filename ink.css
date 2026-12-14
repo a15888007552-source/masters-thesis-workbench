@@ -797,3 +797,6 @@ input:focus,textarea:focus,select:focus{border-color:var(--db-clay)!important;bo
 .memo .rich-bar .rb-black{color:var(--db-ink,#222)}
 /* 编辑器四色按钮显示本色 */
 body.wb .memo .rich-bar button.rb-col-1,body.wb dialog.drawer42 .rich-bar button.rb-col-1{color:#c0392b!important}body.wb .memo .rich-bar button.rb-col-2,body.wb dialog.drawer42 .rich-bar button.rb-col-2{color:#1f5fbf!important}body.wb .memo .rich-bar button.rb-col-3,body.wb dialog.drawer42 .rich-bar button.rb-col-3{color:#2e8b57!important}body.wb .memo .rich-bar button.rb-col-4,body.wb dialog.drawer42 .rich-bar button.rb-col-4{color:#d9822b!important}
+
+/* 文献表"出处"一行显示，超出省略，悬停看全文 */
+body.wb .ch-table .ch-row span.ch-c-where{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%;min-width:0}

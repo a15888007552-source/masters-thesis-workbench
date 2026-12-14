@@ -1398,11 +1398,12 @@ function cleanChapter(s,data,sec,url){
    if(noteSummary)uses.append(h('small',{class:'cb-note-preview',title:linked.text},noteSummary));
    const issue=d?.volume?d.volume+(d.issue?'('+d.issue+')':''):'';
    const where=d?vals([d.journal||d.publisher,issue,d.pages]).join(' · '):'';
+   const whereShort=short48(where);
    const row=h('div',{class:'ch-row'+(!notes&&!(d&&resumeLink(d).p)?' unread':''),role:'row',onclick:e=>{if(!e.target.closest('a,button,select,input,textarea,label'))location.hash=to(list[0])}},
     h('span',{class:'ch-c-title'},h('a',{href:to(list[0]),title:[d?.title||list[0].title||'文献',d?.subtitle].filter(Boolean).join('\n')},d?.title||list[0].title||'文献')),
     h('span',{class:'ch-c-muted'},d?.author||''),
     h('span',{class:'ch-c-muted ch-c-year'},d?.year||''),
-    h('span',{class:'ch-c-muted ch-c-where',title:where},where),
+    h('span',{class:'ch-c-muted ch-c-where',title:where},whereShort),
     h('span',{class:'ch-c-kind'},d?h('i',{class:'ch-kind'+(d.level==='一手'?' first':'')},d.kind):null),
     uses,
     h('span',{class:'ch-c-rec'},d?bigButton42(d):null,notes?h('i',{class:'ch-mark'},'笔记 '+notes):null,(()=>{const r=d?resumeLink(d):{};return r.p?h('i',{class:'ch-mark todo'},'读到第 '+r.p+' 页'):null})(),!notes&&!(d&&resumeLink(d).p)?h('small',{class:'ch-nonote'},'还没读'):null));
@@ -1472,6 +1473,14 @@ function copyDesk(){
 
 
 const ordered=(xs,fields)=>vals(xs).sort((a,b)=>(fields.indexOf(a)+1||100)-(fields.indexOf(b)+1||100));
+function short48(t){
+ // 文献表出处缩略：长会议文集名换成通行简称，完整出处放在鼠标提示里
+ return String(t||'')
+  .replace(/Bericht über den Internationalen Musikwissenschaftlichen Kongre(ss|ß)\s*/i,'Kongressbericht ')
+  .replace(/Internationalen Musikwissenschaftlichen Kongre(ss|ß)/i,'Int. Kongress')
+  .replace(/Proceedings of the\s*/i,'Proc. ')
+  .replace(/\s+/g,' ').trim()
+}
 function publine(d){
  let issue=d.volume?(d.volume+(d.issue?'('+d.issue+')':'')):(d.issue?'第 '+d.issue+' 期':'');
  return vals([d.author,d.year,d.journal,issue,d.pages]).join(' · ')
