@@ -735,7 +735,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=66',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=67',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
