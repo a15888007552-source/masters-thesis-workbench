@@ -2542,14 +2542,26 @@ function reader(root,r,d,iv,v,a,rev){
    else if(page.zh)detail.append(h('details',{class:'attachment',open:true},h('summary',{},'本页中译'),selectable(page.zh,'translation')));
    return
   }
+  const notePos55=n=>{
+   if(Number.isInteger(n.at))return n.at;
+   if(n.boxes?.[0])return n.boxes[0][1]*1e4+n.boxes[0][0];
+   if(n.rectangles?.[0])return -n.rectangles[0][1];
+   return 1e9
+  };
+  const cmpNotePage55=(a,b)=>{
+   const pa=+a.page||1e9,pb=+b.page||1e9;
+   if(pa!==pb)return pa-pb;
+   const qa=notePos55(a),qb=notePos55(b);
+   if(qa!==qb)return qa-qb;
+   return (+a.created||0)-(+b.created||0)
+  };
   let search=h('input',{type:'search',placeholder:'查找原句和笔记',value:query,'aria-label':'筛选笔记'}),list=h('div',{class:'memo-list'});
   const fsel=filter||'本页';
   let select=h('select',{'aria-label':'笔记范围'},['本页','全部','我的','存疑','错误','小论文','通用',...chapterList().map(c=>c.title),'对话笔记','阅读卡','待核','Zotero'].map(t=>h('option',{selected:t===fsel},t)));
-  let fill=()=>{list.replaceChildren();const f=filter||'本页';let shown=all.filter(n=>!dupe19(n)&&(f==='错误'||f==='存疑'||(f==='阅读卡'?isCard19(n):!isCard19(n)))&&(!query||norm(plain19(n.body)+' '+n.quote+' '+noteScopeDisplay55(n,own.includes(n))).includes(norm(query)))&&matchFilter55(n,f));
+  let fill=()=>{list.replaceChildren();const f=filter||'本页';let shown=all.filter(n=>!dupe19(n)&&(f==='错误'||f==='存疑'||(f==='阅读卡'?isCard19(n):!isCard19(n)))&&(!query||norm(plain19(n.body)+' '+n.quote+' '+noteScopeDisplay55(n,own.includes(n))).includes(norm(query)))&&matchFilter55(n,f)).sort(cmpNotePage55);
    if(f==='本页'&&!shown.length){const rest=all.filter(n=>!dupe19(n)&&!isCard19(n)).length;list.append(h('p',{class:'empty'},query?'本页没有匹配的笔记。':'这一页还没有笔记。'));if(rest)list.append(btn('看全部笔记（'+rest+' 条）',()=>{filter='全部';paintSide()},{class:'jump'}));return}
-   let groups=[['本页',shown.filter(n=>n.page===pg)],['其他页',shown.filter(n=>n.page!==pg)]];
-   if(!shown.length)list.append(h('p',{class:'empty'},'这里还没有笔记。选中文字即可高亮，扫描页可用“框选”。也可以直接写页注。'));
-   for(const [title,m] of groups)if(m.length)list.append(h('div',{class:'side-caption'},title+' · '+m.length),...m.map(n=>noteCard(n)))};
+   if(!shown.length){list.append(h('p',{class:'empty'},'这里还没有笔记。选中文字即可高亮，扫描页可用“框选”。也可以直接写页注。'));return}
+   list.append(h('div',{class:'side-caption'},(f==='本页'?'本页':f)+' · '+shown.length+'（按页码排序）'),...shown.map(n=>noteCard(n)))};
   search.oninput=()=>{query=search.value;fill()};select.onchange=()=>{filter=select.value;fill()};
   detail.append(h('div',{class:'filter-notes'},search,select),list);fill()
  }
