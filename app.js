@@ -736,7 +736,7 @@ const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false;
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=79',{credentials:'omit',cache:'no-cache',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=80',{credentials:'omit',cache:'no-cache',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -2180,6 +2180,7 @@ function reader(root,r,d,iv,v,a,rev){
   }
   return found.size===1?[...found.values()][0]:null
  }
+ const oldNormCache56=new WeakMap();
  function legacyMatch56(p,n){
   if(!n||n.lang!=='translation'||!n.quote||!p?.zh||!p?.oldZh||!Array.isArray(p.align56))return null;
   let r=at48(p.oldZh,n,true);
@@ -2192,8 +2193,13 @@ function reader(root,r,d,iv,v,a,rev){
   if(!r){
    const nq=normSeq(n.quote);
    if(nq.length>=4){
-    let hay='',offs=[],pos=0;
-    for(const c of p.oldZh){const k=normSeq(c);for(let j=0;j<k.length;j++)offs.push(pos);hay+=k;pos+=c.length}
+    let idxRec=oldNormCache56.get(p);
+    if(!idxRec){
+     let hay='',offs=[],pos=0;
+     for(const c of p.oldZh){const k=normSeq(c);for(let j=0;j<k.length;j++)offs.push(pos);hay+=k;pos+=c.length}
+     idxRec={hay,offs};oldNormCache56.set(p,idxRec);
+    }
+    const {hay,offs}=idxRec;
     const hits=[];let idx=0;
     while((idx=hay.indexOf(nq,idx))>=0){hits.push(idx);idx+=Math.max(1,nq.length)}
     const pick=hits.length===1?hits[0]:(hits.length>1&&Number.isInteger(n.at)?hits.reduce((a,b)=>Math.abs(offs[a]-n.at)<=Math.abs(offs[b]-n.at)?a:b):-1);
@@ -2206,13 +2212,15 @@ function reader(root,r,d,iv,v,a,rev){
   if(!r)return null;
   let ns=Infinity,ne=-1;
   for(const seg of p.align56){
+   if(!Array.isArray(seg)||seg.length<4)continue;
    const [o0,o1,n0,n1]=seg;
+   if(!Number.isInteger(o0)||!Number.isInteger(o1)||!Number.isInteger(n0)||!Number.isInteger(n1))continue;
    if(o1>r.start&&o0<r.end&&n1>n0){if(n0<ns)ns=n0;if(n1>ne)ne=n1}
   }
   if(!Number.isFinite(ns)||ne<=ns)return null;
   while(ns<ne&&/\s/.test(p.zh[ns]))ns++;
   while(ne>ns&&/\s/.test(p.zh[ne-1]))ne--;
-  if(ne<=ns)return null;
+  if(ne<=ns||ne-ns>Math.max(480,n.quote.length*4))return null;
   return {start:ns,end:ne,quote:p.zh.slice(ns,ne),legacy56:true}
  }
  function links48(n,lang,text){
@@ -2438,9 +2446,10 @@ function reader(root,r,d,iv,v,a,rev){
  function precise(n){
   if(!n.matched)return false;
   if(n.lang==='area'||n.lang==='pdf')return !!n.boxes?.length;
-  const p=findPage(n.page);
+  const p=Number.isInteger(n.page)?(a.pages||[]).find(x=>x.page===n.page):null;
+  if(!p)return false;
   let text=p[n.lang==='translation'?'zh':'text']||'',q=n.quote;if(!q)return false;
-  if(Number.isInteger(n.at)?text.slice(n.at,n.at+q.length)===q:text.indexOf(q)>=0&&text.indexOf(q)===text.lastIndexOf(q))return true;
+  if(at48(text,n))return true;
   return !!legacyMatch56(p,n)
  }
  function showNote(ns,reveal=true){
@@ -2574,7 +2583,7 @@ function reader(root,r,d,iv,v,a,rev){
 
 
  function noteCard(n,expanded=false){
-  const p56=findPage(n.page),zh56=p56?.zh||'',directZh56=n.lang==='translation'&&n.quote&&zh56&&(Number.isInteger(n.at)?zh56.slice(n.at,n.at+n.quote.length)===n.quote:zh56.indexOf(n.quote)>=0&&zh56.indexOf(n.quote)===zh56.lastIndexOf(n.quote));
+  const p56=Number.isInteger(n.page)?(a.pages||[]).find(x=>x.page===n.page):null,zh56=p56?.zh||'',directZh56=n.lang==='translation'&&n.quote&&zh56&&!!at48(zh56,n);
   const legacyHit56=!directZh56?legacyMatch56(p56,n):null;
   let mine=own.includes(n),ok=precise(n),pending=!ok&&n.lang!=='page';
   let t=n.page?(n.label&&d.id!=='knyt'&&!isMs&&!isScore&&n.source==='Zotero'?'标注页 '+n.label+' · PDF '+n.page:label(n.page)):'页码待核';
@@ -2669,10 +2678,13 @@ function reader(root,r,d,iv,v,a,rev){
    box.append(rich.bar,edit,chipsRow,scopeRow,h('div',{class:'edit-controls'},palette(onInk,activeInks),saved,del));
    if(legacyHit56){
     box.append(btn('更新为新译摘录',()=>{
+     if(!all.includes(n)||!own.includes(n)){message('这条笔记已变更，请刷新后重试。');return}
+     const before=structuredClone(own),prior=stack.forward.slice();
      rememberEdit();
      if(!n.oldQuote56)n.oldQuote56=n.quote;
      n.quote=legacyHit56.quote;n.at=legacyHit56.start;n.matched=true;
-     storeNote();repaint();showNote([n],false);message('已更新为精校译文摘录')
+     if(!storeNote()){own=before;all=view19();stack.back.pop();stack.forward=prior;syncUndo();message('校准保存失败，已保留原记录。');return}
+     repaint();showNote([n],false);message('已更新为精校译文摘录')
     },{class:'wb-ghost legacy-sync56'}))
    }
   }else{box.append(h('p',{onclick:jump},noteBody(n,mine)));
@@ -2752,19 +2764,21 @@ function reader(root,r,d,iv,v,a,rev){
   search.oninput=()=>{query=search.value;fill()};select.onchange=()=>{filter=select.value;fill()};
   const legacyAll56=own.map(n=>{
    if(!n||n.hidden||n.lang!=='translation'||!n.quote)return null;
-   const p56=findPage(n.page),zh56=p56?.zh||'';
-   if(!zh56)return null;
-   const dir=Number.isInteger(n.at)?zh56.slice(n.at,n.at+n.quote.length)===n.quote:zh56.indexOf(n.quote)>=0&&zh56.indexOf(n.quote)===zh56.lastIndexOf(n.quote);
-   if(dir)return null;
+   const p56=Number.isInteger(n.page)?(a.pages||[]).find(x=>x.page===n.page):null,zh56=p56?.zh||'';
+   if(!zh56||at48(zh56,n))return null;
    const hit=legacyMatch56(p56,n);
    return hit?{n,hit}:null
   }).filter(Boolean);
   detail.append(h('div',{class:'filter-notes'},search,select));
   if(legacyAll56.length){
    detail.append(h('div',{class:'legacy-bar56'},h('span',{},`已为 ${legacyAll56.length} 条旧版译文笔记自动对位`),btn('校准全部旧译标注',()=>{
+    const valid=legacyAll56.filter(({n})=>all.includes(n)&&own.includes(n));
+    if(!valid.length){paintSide(ns);return}
+    const before=structuredClone(own),prior=stack.forward.slice();
     rememberEdit();
-    for(const {n,hit} of legacyAll56){if(!n.oldQuote56)n.oldQuote56=n.quote;n.quote=hit.quote;n.at=hit.start;n.matched=true}
-    storeNote();repaint();paintSide(ns);message(`已校准 ${legacyAll56.length} 条旧译文笔记`)
+    for(const {n,hit} of valid){if(!n.oldQuote56)n.oldQuote56=n.quote;n.quote=hit.quote;n.at=hit.start;n.matched=true}
+    if(!storeNote()){own=before;all=view19();stack.back.pop();stack.forward=prior;syncUndo();message('批量校准保存失败，已保留原记录。');return}
+    repaint();paintSide(ns);message(`已校准 ${valid.length} 条旧译文笔记`)
    },{class:'wb-ghost legacy-sync56'})))
   }
   detail.append(list);fill()

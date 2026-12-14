@@ -2084,18 +2084,22 @@ body.wb .memo blockquote.legacy-zh56 .legacy-k56 {
 }
 
 body.wb .legacy-bar56 {
-  display: flex;
+  display: flex !important;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px 10px;
-  padding: 6px 2px 8px;
-  margin-bottom: 4px;
-  border: 0;
-  border-bottom: 1px solid var(--db-line);
-  background: transparent;
+  padding: 6px 8px !important;
+  margin-bottom: 6px;
+  border: 0 !important;
+  border-radius: 3px !important;
+  background: rgba(188, 128, 52, 0.06) !important;
   font-size: 12px;
   color: var(--db-ink-2);
+}
+
+:root[data-theme="dark"] body.wb .legacy-bar56 {
+  background: rgba(230, 184, 115, 0.08) !important;
 }
 
 body.wb button.legacy-sync56 {
@@ -2108,6 +2112,12 @@ body.wb button.legacy-sync56 {
   font-size: 12px !important;
   font-weight: 600 !important;
   cursor: pointer;
+}
+
+body.wb button.legacy-sync56:hover,
+body.wb button.legacy-sync56:focus-visible {
+  background: rgba(188, 128, 52, 0.22) !important;
+  outline: none !important;
 }
 
 body.wb .legacy-bar56 button.legacy-sync56 {
