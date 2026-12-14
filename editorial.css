@@ -1013,17 +1013,14 @@ body.wb .ch-entry > small {
 }
 
 body.wb .ch-entry select {
-  display: inline-block;
   width: auto !important;
-  min-width: 210px !important;
   max-width: 100% !important;
-  white-space: nowrap !important;
   margin: 4px 0 10px !important;
   background: transparent !important;
   border: 0 !important;
   border-bottom: 1px solid var(--db-line-2) !important;
   border-radius: 0 !important;
-  padding: 4px 18px 4px 2px !important;
+  padding: 4px 8px 4px 2px !important;
   font-size: 13px !important;
   color: var(--db-ink) !important;
 }
@@ -2227,8 +2224,8 @@ body.wb .wb-items a:hover {
   box-shadow: inset 2.5px 0 0 var(--db-clay) !important;
 }
 
-body.wb input:not([type="checkbox"]):not([type="radio"]):not(.wb-quick input),
-body.wb select:not(.more46),
+body.wb input:not([type="checkbox"]):not([type="radio"]):not(.wb-quick input):not(.ch-find input),
+body.wb select:not(.more46):not(.ch-entry select):not(.scope-row55 select),
 body.wb textarea:not(#jot):not(.ch-write textarea):not(.ch-entry textarea):not(.cb-note textarea) {
   background: var(--db-bg-2) !important;
   color: var(--db-ink) !important;
