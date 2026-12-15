@@ -82,10 +82,10 @@
     const pieces = [], rects = [];
     const nodeRange = document.createRange();
     const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-    let node;
+    let node, pendingBr = false, prevLine = null;
     while ((node = walker.nextNode())) {
       if (node.nodeType === Node.ELEMENT_NODE) {
-        if (node.tagName === 'BR' && range.intersectsNode(node)) pieces.push('\n');
+        if (node.tagName === 'BR' && range.intersectsNode(node)) pendingBr = true;
         continue;
       }
       if (!range.intersectsNode(node)) continue;
@@ -93,17 +93,21 @@
       const end = node === range.endContainer ? range.endOffset : node.length;
       if (start >= end) continue;
       const text = node.data.slice(start, end);
-      pieces.push(text);
-      if (!text.trim()) continue;
+      if (!text.trim()) {
+        if (!pendingBr && pieces.length && !/\s$/.test(pieces.at(-1))) pieces.push(' ');
+        continue;
+      }
       nodeRange.setStart(node, start + text.length - text.trimStart().length);
       nodeRange.setEnd(node, start + text.trimEnd().length);
       const span = node.parentElement.getBoundingClientRect();
+      let firstBox = null;
       for (const r of nodeRange.getClientRects()) {
         const left = Math.max(area.left, span.left, r.left);
         const right = Math.min(area.right, span.right, r.right);
         const top = Math.max(area.top, span.top, r.top);
         const bottom = Math.min(area.bottom, span.bottom, r.bottom);
         if (left >= right || top >= bottom) continue;
+        if (!firstBox) firstBox = { left, top, right, bottom };
         const last = rects.at(-1);
         const tol = (bottom - top) * 0.15;
         if (last && Math.abs(last.top - top) < tol && Math.abs(last.bottom - bottom) < tol &&
@@ -116,8 +120,40 @@
           rects.push({ left, top, right, bottom });
         }
       }
+      const clean = text.replace(/[\r\n]+/g, ' ');
+      if (pieces.length && (pendingBr || (prevLine && firstBox))) {
+        const curBox = firstBox;
+        if (prevLine && curBox) {
+          const h1 = prevLine.bottom - prevLine.top, h2 = curBox.bottom - curBox.top;
+          const lineH = Math.max(4, Math.min(h1, h2));
+          const overlap = Math.min(curBox.bottom, prevLine.bottom) - Math.max(curBox.top, prevLine.top);
+          const sameLine = overlap > lineH * 0.35 && curBox.left >= prevLine.left - 8;
+          const lastStr = pieces.at(-1);
+          if (sameLine) {
+            if (!/\s$/.test(lastStr) && !/^\s/.test(clean) && !/^[.,;:!?)\]}"'’”]/.test(clean.trimStart())) {
+              pieces.push(' ');
+            }
+          } else {
+            const gap = curBox.top - prevLine.bottom;
+            const avgH = Math.max(h1, h2);
+            if (gap > avgH * 0.85) {
+              pieces.push('\n\n');
+            } else if (/[A-Za-zÀ-ÿ]-$/.test(lastStr) && !/--$/.test(lastStr) && /^[A-Za-zÀ-ÿ]/.test(clean.trimStart())) {
+              pieces[pieces.length - 1] = lastStr.slice(0, -1);
+            } else if (!/\s$/.test(lastStr) && !/^\s/.test(clean)) {
+              const cjkEnd = /[\u4e00-\u9fff]$/.test(lastStr), cjkStart = /^[\u4e00-\u9fff]/.test(clean.trimStart());
+              if (!(cjkEnd && cjkStart)) pieces.push(' ');
+            }
+          }
+        } else if (pendingBr && !/\s$/.test(pieces.at(-1)) && !/^\s/.test(clean)) {
+          pieces.push(' ');
+        }
+      }
+      pendingBr = false;
+      if (firstBox) prevLine = rects.at(-1) || firstBox;
+      pieces.push(clean);
     }
-    const quote = pieces.join('').trim();
+    const quote = pieces.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     if (!quote || !rects.length) return null;
     const pct = ratio => Math.max(0, Math.min(1000000, Math.round(ratio * 1000000)));
     const boxes = rects.map(r => {
