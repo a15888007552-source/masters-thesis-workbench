@@ -81,6 +81,7 @@ function routeNow() {
   show.classList.toggle('wb-in',r.name!=='doc'&&r.name!=='nav');
   if (show === views.home && !first && window.dashboardEnter) window.dashboardEnter(dash);
   if (!first) window.scrollTo({ top: 0, behavior: 'instant' });
+  checkRemoteLock18();
   document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', opera:'歌剧分场', roundtable:'伙伴交流台', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
   first = false;
 }
@@ -396,7 +397,7 @@ function warmStatic(){
  if(location.hostname==='127.0.0.1')return;
  const path=new URL('./',document.baseURI);
  if(!path.pathname.endsWith('/masters-thesis-workbench/'))return;
- navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).catch(()=>{})
+ navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).then(reg=>reg?.update?.()).catch(()=>{})
 }
 function autoScale(){
  const saved=+read('thesis:scale',0);
@@ -763,7 +764,7 @@ document.addEventListener('input',e=>{if(e.target.matches('textarea,[contentedit
 window.addEventListener('online',()=>sync24?.wake());
 window.addEventListener('focus',()=>sync24?.wake());
 window.addEventListener('storage',e=>{if(e.key?.startsWith('thesis:v1:'))sync24?.wake()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync24?.wake();else{flushAllPending();sync24?.flush()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync24?.wake();checkRemoteLock18()}else{flushAllPending();sync24?.flush()}});
 window.addEventListener('pagehide',()=>{flushAllPending();sync24?.flush()});
 
 
@@ -773,9 +774,21 @@ const encode18=s=>new TextEncoder().encode(s);
 const decode18=s=>new TextDecoder().decode(s);
 const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
-let door18=null,online18=false;
+let door18=null,online18=false,loadedLockSig18='',lastLockCheck18=0;
+function checkRemoteLock18(){
+ if(!online18||!loadedLockSig18||location.hostname==='127.0.0.1')return;
+ const now=Date.now();if(now-lastLockCheck18<25000)return;
+ lastLockCheck18=now;
+ lockInfo18().then(lk=>{
+  const sig=lk.catalog+':'+(lk.supplement53||'').slice(0,24);
+  if(sig&&sig!==loadedLockSig18){
+   const m=$('#msg');
+   if(m){m.hidden=false;m.replaceChildren('书库或译文已更新 · ',h('button',{type:'button',style:'border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0',onclick:()=>location.reload()},'点击立即刷新载入最新版'));clearTimeout(msgTimer)}
+  }
+ }).catch(()=>{})
+}
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=83&_='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=84&_='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -905,6 +918,7 @@ async function prompt18(){
    }catch{if(root)try{sessionStorage.setItem(session18,btoa(String.fromCharCode(...root)))}catch{}}
    
    input.value='';root?.fill(0);if(panel.open)panel.close();panel.remove();door18=null;
+   loadedLockSig18=lock.catalog+':'+(lock.supplement53||'').slice(0,24);lastLockCheck18=Date.now();
    pack?.view?.close();pack={index:idx,view:remote,online:true};online18=true;lastShelf='';assetsWindow.clear();
    setLibrary();route();doorControl18();
    if(lock.notes24)connectNotes24(lock,access).catch(()=>message('笔记保存在本机，正在重试同步。'))

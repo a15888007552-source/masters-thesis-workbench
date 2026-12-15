@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-v57c', scope=new URL(self.registration.scope);
-const shell=['','index.html','sync24.js?v=single40','app.js?v=57c','catalog.js?v=21','ink.css?v=33bn','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=23','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
+const release='wb-masters-app-v57d', scope=new URL(self.registration.scope);
+const shell=['','index.html','sync24.js?v=single40','app.js?v=57d','catalog.js?v=21','ink.css?v=33bn','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=23','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  await Promise.allSettled(shell.slice(0,10).map(async f=>{
