@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-v57d', scope=new URL(self.registration.scope);
-const shell=['','index.html','sync24.js?v=single40','app.js?v=57d','catalog.js?v=21','ink.css?v=33bn','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=23','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
+const release='wb-masters-app-v57e', scope=new URL(self.registration.scope);
+const shell=['','index.html','sync24.js?v=single40','app.js?v=57e','catalog.js?v=21','ink.css?v=33bn','editorial.css?v=14','stage76/player.css?v=3','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=23','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  await Promise.allSettled(shell.slice(0,10).map(async f=>{
@@ -23,6 +23,7 @@ self.addEventListener('fetch',e=>{
   const c=await caches.open(release),stored=await c.match(r);
   if(stored&&(f===''||f==='index.html')){
     const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected){await c.put(r,res.clone());return res}return stored}).catch(()=>stored);
+    e.waitUntil(fresh);
     return Promise.race([fresh,new Promise(ok=>setTimeout(()=>ok(stored),4000))])
   }
   if(stored)return stored;
