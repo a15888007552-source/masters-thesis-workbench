@@ -2643,7 +2643,7 @@ function reader(root,r,d,iv,v,a,rev){
 
  const switchBtn=btn('原页',()=>setMode('scan'),{disabled:!scan});
  const textBtn=btn('文字',()=>{if(!page.text){setMode('text');doOcr()}else setMode('text')},{title:'切换到可选文字和 OCR 文本'});
- const rectBtn=btn('框选',()=>{rectMode=!rectMode;plane.classList.toggle('pdfBoxMode',rectMode);rectBtn.setAttribute('aria-pressed',String(rectMode));if(rectMode)message('拖动框选谱面或扫描区，松开后选颜色或写笔记。')});
+ const rectBtn=btn('框选',()=>{rectMode=!rectMode;plane.classList.toggle('pdfBoxMode',rectMode);plane.style.touchAction=rectMode?'none':'';rectBtn.setAttribute('aria-pressed',String(rectMode));if(rectMode)message('拖动框选谱面或扫描区，松开后选颜色或写笔记。')});
  const mag=btn(zoom+'%',()=>scale(zoom===100?67:100),{title:'切换 67% 与适宽'});
  let crispTimer=0,renderSeq=0,lastRenderTier=0;
  const wantWidth56=()=>Math.max(1200,(plane.getBoundingClientRect().width||innerWidth)*(devicePixelRatio||1));
@@ -2741,7 +2741,7 @@ function reader(root,r,d,iv,v,a,rev){
   }
   if(focus)detail.querySelector('textarea,.rich-ed')?.focus({preventScroll:true})
  }
- function pop({x,y,...mark}){
+ function pop({x,y,below59,...mark}){
   if(disposed)return;$('.inkpop')?.remove();
   if(linking){
    if((linking.to==='translation')===(mark.lang==='translation'))applyLink48(mark);
@@ -2749,7 +2749,7 @@ function reader(root,r,d,iv,v,a,rev){
    return
   }
   let el=h('div',{class:'inkpop'},palette(i=>{if(i!==errorInk51&&i!==doubtInk55){lastInk=i;save('thesis:ink',i)}create(mark,i,false,ctxScope55&&i===ctxInk55?ctxScope55:defaultScopeForInk55(i))}),btn('写笔记',()=>create(mark,ctxScope55?ctxInk55:lastInk,true,ctxScope55)),btn('×',()=>el.remove(),{'aria-label':'取消'}));
-  document.body.append(el);el.style.left=Math.max(6,Math.min(innerWidth-el.offsetWidth-8,x-el.offsetWidth/2))+'px';el.style.top=Math.max(6,Math.min(innerHeight-el.offsetHeight-8,y<el.offsetHeight+16?y+14:y-el.offsetHeight-12))+'px'
+  document.body.append(el);el.style.left=Math.max(6,Math.min(innerWidth-el.offsetWidth-8,x-el.offsetWidth/2))+'px';el.style.top=Math.max(6,Math.min(innerHeight-el.offsetHeight-8,below59!=null?(below59+el.offsetHeight+16<innerHeight?below59+14:y-el.offsetHeight-12):y<el.offsetHeight+16?y+14:y-el.offsetHeight-12))+'px'
  }
  function selectable(text,lang){
   const box=h('div',{class:'typeset',lang:lang==='translation'?'zh-CN':''});
@@ -2768,13 +2768,29 @@ function reader(root,r,d,iv,v,a,rev){
    if(notes47&&start===cut47)box.append(notes47);
    (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(linking){useExisting50(match[0].n,lang);return}if(getSelection().isCollapsed)showNote(match.map(m=>m.n),lang==='translation')}},s):marked(s,terms(r.P.get('q')||'')));start=end
   }
-  box.addEventListener('pointerup',()=>setTimeout(()=>{
-   let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return;
+  const grab59=touch=>{
+   let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return false;
    let rg=s.getRangeAt(0),before=rg.cloneRange();before.selectNodeContents(box);before.setEnd(rg.startContainer,rg.startOffset);
-   let at=before.toString().length,quote=rg.toString();if(!quote.trim()||text.slice(at,at+quote.length)!==quote)return;
-   let b=rg.getBoundingClientRect();pop({lang,at,quote,x:b.left+b.width/2,y:b.top})
-  },10));return box
+   let at=before.toString().length,quote=rg.toString();if(!quote.trim()||text.slice(at,at+quote.length)!==quote)return false;
+   let b=rg.getBoundingClientRect();pop({lang,at,quote,x:b.left+b.width/2,y:b.top,...(touch?{below59:b.bottom}:{})});return true
+  };
+  box.sel59=grab59;box.classList.add('sel59');
+  box.addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;setTimeout(()=>grab59(false),10)});return box
  }
+ // 平板/手机：长按选字后系统不会给页面 pointerup，改为监听选区变化，选区停稳后在选区下方弹出记笔记（系统的拷贝菜单在上方）。
+ let selTimer59=0;
+ const onSel59=()=>{
+  clearTimeout(selTimer59);if(disposed||!touch59())return;
+  selTimer59=setTimeout(()=>{
+   if(disposed)return;const s=getSelection();
+   if(!s?.rangeCount||s.isCollapsed){return}
+   const host=(s.anchorNode?.nodeType===1?s.anchorNode:s.anchorNode?.parentElement)?.closest('.sel59');
+   if(host?.sel59&&root.contains(host))host.sel59(true)
+  },420)
+ };
+ const touch59=()=>lastPointer59==='touch'||lastPointer59==='pen'||(lastPointer59===''&&matchMedia('(pointer: coarse)').matches);
+ let lastPointer59='';const notePointer59=e=>{lastPointer59=e.pointerType||''};
+ document.addEventListener('selectionchange',onSel59);document.addEventListener('pointerdown',notePointer59,true);
  function noteBody(n,mine){
   const t=n.body||'仅高亮';
   if(mine||n.source!=='Zotero')return rich19(t);
@@ -3198,7 +3214,7 @@ function reader(root,r,d,iv,v,a,rev){
   setMode(mode);scale(zoom);if(onHere57(chosen))showNote([chosen],mode==='text');else paintSide();
  }
  render();
- return {dispose(){pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
+ return {dispose(){document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
 }
 
 
