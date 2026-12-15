@@ -2755,7 +2755,7 @@ function reader(root,r,d,iv,v,a,rev){
   repaint();showNote([n],false);message('已接上 '+label(n.page)+' 的笔记')
  }
  function pop({x,y,below59,...mark}){
-  if(disposed)return;$('.inkpop')?.remove();
+  if(disposed)return;const had59=!!document.querySelector('.inkpop.dock59');$('.inkpop')?.remove();
   if(linking){
    if((linking.to==='translation')===(mark.lang==='translation'))applyLink48(mark);
    else message(linking.to==='translation'?'请在右侧选中译文。':'请在左侧选中原句。');
@@ -2763,6 +2763,7 @@ function reader(root,r,d,iv,v,a,rev){
   }
   const cont59=own.filter(n=>!n.hidden&&n.lang!=='page'&&last59(n)===pg-1&&side59(n.lang)===side59(mark.lang)).sort((x,y)=>Math.max(y.created||0,...parts59(y).map(p=>p.created||0))-Math.max(x.created||0,...parts59(x).map(p=>p.created||0)))[0];
   let el=h('div',{class:'inkpop'},palette(i=>{if(i!==errorInk51&&i!==doubtInk55){lastInk=i;save('thesis:ink',i)}create(mark,i,false,ctxScope55&&i===ctxInk55?ctxScope55:defaultScopeForInk55(i))}),btn('写笔记',()=>create(mark,ctxScope55?ctxInk55:lastInk,true,ctxScope55)),cont59?btn('接上页',()=>join59(cont59,mark),{class:'join59',title:'接到第 '+label(cont59.page)+' 的笔记：'+String(cont59.quote||'框选').slice(0,40)}):null,btn('×',()=>el.remove(),{'aria-label':'取消'}));
+  if(below59!=null){el.classList.add('dock59');if(had59)el.classList.add('still59');if(mark.quote)el.prepend(h('span',{class:'count59'},'已选 '+mark.quote.replace(/\s+/g,'').length+' 字'));document.body.append(el);return}
   document.body.append(el);el.style.left=Math.max(6,Math.min(innerWidth-el.offsetWidth-8,x-el.offsetWidth/2))+'px';el.style.top=Math.max(6,Math.min(innerHeight-el.offsetHeight-8,below59!=null?(below59+el.offsetHeight+16<innerHeight?below59+14:y-el.offsetHeight-12):y<el.offsetHeight+16?y+14:y-el.offsetHeight-12))+'px'
  }
  function selectable(text,lang){

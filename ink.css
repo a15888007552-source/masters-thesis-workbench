@@ -815,3 +815,7 @@ body.wb .rank60.pop60{animation:pop60 .5s var(--db-ease)}
 body.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>span.ch-c-title{display:flex;align-items:center;gap:0}
 body.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>span.ch-c-title>a{flex:1;min-width:0}
 body.wb .ch-clean-main .ch-table .ch-row span.ch-c-title .rank60{margin:0 6px 0 -3px;vertical-align:0}
+/* 平板选字：记笔记条固定在屏幕顶部，不盖正文和选区把手 */
+body.wb .inkpop.dock59{left:50%!important;top:6px!important;transform:translateX(-50%);max-width:calc(100vw - 16px)}
+body.wb .inkpop.dock59.still59{animation:none!important}
+body.wb .inkpop .count59{font-size:13px;color:var(--db-ink-2,#6b6157);white-space:nowrap;padding-right:2px}
