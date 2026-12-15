@@ -2390,7 +2390,11 @@ function reader(root,r,d,iv,v,a,rev){
    if(origins?.length===1&&origins[0].quote)fixedPairs48.push({ch:t.quote,de:origins[0].quote})
   }
  }
- const onHere57=n=>!!(n&&(n.page===pg||n.origin?.page===pg||n.translation48?.page===pg));
+ // 跨页连续笔记：笔记主体留在起始页，后续页的引文存在 n.next59 [{page,lang,quote,at,boxes,created}]
+ const parts59=n=>Array.isArray(n?.next59)?n.next59.filter(p=>p&&Number.isInteger(p.page)&&(p.quote||p.boxes?.length)):[];
+ const side59=l=>l==='translation'?'t':'o';
+ const last59=n=>Math.max(n.page||0,...parts59(n).map(p=>p.page));
+ const onHere57=n=>!!(n&&(n.page===pg||n.origin?.page===pg||n.translation48?.page===pg||parts59(n).some(p=>p.page===pg)));
  function other48(n){
   const t48=n.translation48;
   if(t48?.page&&t48.page!==n.page)return t48.page===pg&&page.zh&&at48(page.zh,t48)?t48:null;
@@ -2679,7 +2683,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(f==='小论文')return scs.some(s=>s.kind==='paper');
   if(f==='通用')return scs.some(s=>s.kind==='common');
   if(f==='阅读卡')return isCard19(n);
-  if(f==='本页')return n.page===pg;
+  if(f==='本页')return n.page===pg||parts59(n).some(p=>p.page===pg);
   if(f==='我的')return mineHit;
   if(f==='对话笔记')return String(n.source||'').startsWith('对话笔记');
   if(f==='Zotero')return n.source==='Zotero';
@@ -2741,6 +2745,15 @@ function reader(root,r,d,iv,v,a,rev){
   }
   if(focus)detail.querySelector('textarea,.rich-ed')?.focus({preventScroll:true})
  }
+ function join59(n,mark){
+  $('.inkpop')?.remove();getSelection()?.removeAllRanges();
+  if(disposed||!own.includes(n))return;
+  const part={page:pg,label:label(pg),lang:mark.lang,created:Date.now(),...(mark.quote?{quote:mark.quote,at:mark.at}:{}),...(mark.boxes?.length?{boxes:mark.boxes}:{})};
+  if(part.lang==='original'&&!part.boxes?.length&&part.quote){const b=phraseBoxes(plane,part.quote);if(b?.length)part.boxes=b}
+  rememberEdit();n.next59=[...parts59(n),part];
+  if(!storeNote()){message('没有保存成功。');return}
+  repaint();showNote([n],false);message('已接上 '+label(n.page)+' 的笔记')
+ }
  function pop({x,y,below59,...mark}){
   if(disposed)return;$('.inkpop')?.remove();
   if(linking){
@@ -2748,7 +2761,8 @@ function reader(root,r,d,iv,v,a,rev){
    else message(linking.to==='translation'?'请在右侧选中译文。':'请在左侧选中原句。');
    return
   }
-  let el=h('div',{class:'inkpop'},palette(i=>{if(i!==errorInk51&&i!==doubtInk55){lastInk=i;save('thesis:ink',i)}create(mark,i,false,ctxScope55&&i===ctxInk55?ctxScope55:defaultScopeForInk55(i))}),btn('写笔记',()=>create(mark,ctxScope55?ctxInk55:lastInk,true,ctxScope55)),btn('×',()=>el.remove(),{'aria-label':'取消'}));
+  const cont59=own.filter(n=>!n.hidden&&n.lang!=='page'&&last59(n)===pg-1&&side59(n.lang)===side59(mark.lang)).sort((x,y)=>Math.max(y.created||0,...parts59(y).map(p=>p.created||0))-Math.max(x.created||0,...parts59(x).map(p=>p.created||0)))[0];
+  let el=h('div',{class:'inkpop'},palette(i=>{if(i!==errorInk51&&i!==doubtInk55){lastInk=i;save('thesis:ink',i)}create(mark,i,false,ctxScope55&&i===ctxInk55?ctxScope55:defaultScopeForInk55(i))}),btn('写笔记',()=>create(mark,ctxScope55?ctxInk55:lastInk,true,ctxScope55)),cont59?btn('接上页',()=>join59(cont59,mark),{class:'join59',title:'接到第 '+label(cont59.page)+' 的笔记：'+String(cont59.quote||'框选').slice(0,40)}):null,btn('×',()=>el.remove(),{'aria-label':'取消'}));
   document.body.append(el);el.style.left=Math.max(6,Math.min(innerWidth-el.offsetWidth-8,x-el.offsetWidth/2))+'px';el.style.top=Math.max(6,Math.min(innerHeight-el.offsetHeight-8,below59!=null?(below59+el.offsetHeight+16<innerHeight?below59+14:y-el.offsetHeight-12):y<el.offsetHeight+16?y+14:y-el.offsetHeight-12))+'px'
  }
  function selectable(text,lang){
@@ -2756,25 +2770,27 @@ function reader(root,r,d,iv,v,a,rev){
   const cut47=noteBoundary47(text,lang,page.zh);
   const notes47=cut47>0?h('span',{class:'fn47',role:'doc-endnotes','aria-label':'脚注'}):null;
   const layout49=lang==='translation'?paper49(text,box,notes47?cut47:text.length,pg):null;
-  let ranges=all.flatMap((n,i)=>{
+  let ranges=all.flatMap((n,i)=>[...parts59(n).filter(p=>p.page===pg&&side59(p.lang)===side59(lang)).map(p=>at48(text,p,true)).filter(Boolean).map(r=>({...r,n,i})),...((n,i)=>{
    const crossT=lang==='translation'&&n.translation48?.page===pg&&n.page!==pg;
    const crossO=lang==='original'&&n.origin?.page===pg&&n.page!==pg;
    if(!crossT&&!crossO&&(n.page!==pg||!precise(n)))return [];
    if(crossO)return [at48(text,n.origin,true)].filter(Boolean).map(r=>({...r,n,i}));
    return links48(n,lang,text).map(r=>({...r,n,i}))
-  }),stops=vals([text.length,...(layout49?.edges||[]),...(notes47?[cut47]:[]),...ranges.flatMap(x=>[x.start,x.end])]).sort((a,b)=>a-b);
+  })(n,i)]),stops=vals([text.length,...(layout49?.edges||[]),...(notes47?[cut47]:[]),...ranges.flatMap(x=>[x.start,x.end])]).sort((a,b)=>a-b);
   let start=0;for(let end of stops){
    let match=ranges.filter(z=>start>=z.start&&end<=z.end),s=text.slice(start,end);
    if(notes47&&start===cut47)box.append(notes47);
    (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(linking){useExisting50(match[0].n,lang);return}if(getSelection().isCollapsed)showNote(match.map(m=>m.n),lang==='translation')}},s):marked(s,terms(r.P.get('q')||'')));start=end
   }
-  const grab59=touch=>{
-   let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return false;
+  const mark59=()=>{
+   let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return null;
    let rg=s.getRangeAt(0),before=rg.cloneRange();before.selectNodeContents(box);before.setEnd(rg.startContainer,rg.startOffset);
-   let at=before.toString().length,quote=rg.toString();if(!quote.trim()||text.slice(at,at+quote.length)!==quote)return false;
-   let b=rg.getBoundingClientRect();pop({lang,at,quote,x:b.left+b.width/2,y:b.top,...(touch?{below59:b.bottom}:{})});return true
+   let at=before.toString().length,quote=rg.toString();if(!quote.trim()||text.slice(at,at+quote.length)!==quote)return null;
+   let b=rg.getBoundingClientRect();return {lang,at,quote,x:b.left+b.width/2,y:b.top,bottom:b.bottom}
   };
-  box.sel59=grab59;box.classList.add('sel59');
+  const grab59=touch=>{const m=mark59();if(!m)return false;const {bottom,...mk}=m;pop({...mk,...(touch?{below59:bottom}:{})});return true};
+  box.sel59=grab59;box.mark59=mark59;box.classList.add('sel59');
+  box.addEventListener('contextmenu',()=>{if(touch59())onSel59()});
   box.addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;setTimeout(()=>grab59(false),10)});return box
  }
  // 平板/手机：长按选字后系统不会给页面 pointerup，改为监听选区变化，选区停稳后在选区下方弹出记笔记（系统的拷贝菜单在上方）。
@@ -2788,6 +2804,7 @@ function reader(root,r,d,iv,v,a,rev){
    if(host?.sel59&&root.contains(host))host.sel59(true)
   },420)
  };
+ const selMark59=()=>{const s=getSelection();if(!s?.rangeCount||s.isCollapsed)return null;const host=(s.anchorNode?.nodeType===1?s.anchorNode:s.anchorNode?.parentElement)?.closest('.sel59');return host?.mark59&&root.contains(host)?host.mark59():null};
  const touch59=()=>lastPointer59==='touch'||lastPointer59==='pen'||(lastPointer59===''&&matchMedia('(pointer: coarse)').matches);
  let lastPointer59='';const notePointer59=e=>{lastPointer59=e.pointerType||''};
  document.addEventListener('selectionchange',onSel59);document.addEventListener('pointerdown',notePointer59,true);
@@ -2828,7 +2845,7 @@ function reader(root,r,d,iv,v,a,rev){
   const item=(name,fn,kind='')=>list.append(btn(name,e=>{e.stopPropagation();clear41();fn()},{class:kind,role:'menuitem'}));
   if(jump)item('定位原页',jump);
   item('修改笔记',()=>{showNote([n],false);setTimeout(()=>{const c=detail.querySelector('.memo.chosen');const b=[...(c?.querySelectorAll('.edit-controls button')||[])].find(b=>b.textContent==='修改');if(b)b.click();else c?.querySelector('.rich-ed,textarea')?.focus()},80)});
-  item('复制笔记',async()=>{try{await navigator.clipboard.writeText([n.quote,plain19(n.body||'')].filter(Boolean).join('\n\n'));message('已复制')}catch{message('请选中文字复制')}});
+  item('复制笔记',async()=>{try{await navigator.clipboard.writeText([n.quote,...parts59(n).map(p=>p.quote),plain19(n.body||'')].filter(Boolean).join('\n\n'));message('已复制')}catch{message('请选中文字复制')}});
   item('归入章节',()=>assignChapter(d,iv,n.page||pg,n,all.indexOf(n)+1));
   item('删除笔记',()=>delete41(n),'remove41');
   list.onkeydown=e=>{
@@ -2872,6 +2889,7 @@ function reader(root,r,d,iv,v,a,rev){
    if(ok&&n.lang==='original'&&page.text&&!(n.rectangles?.length||n.boxes?.length))setMode('text');
    if(ok&&scan&&(['area','pdf'].includes(n.lang)||n.lang==='translation'&&peerBox(n).length))setMode('scan');
    showNote([n])};
+  if(parts59(n).length)t+=' → '+label(last59(n));
   const scopeList=noteScopes55(n,mine);
   const barColors56=[];
   const pushBar56=c=>{if(c&&!barColors56.includes(c))barColors56.push(c)};
@@ -2890,7 +2908,7 @@ function reader(root,r,d,iv,v,a,rev){
   const jumpQuote57=n.origin?.page&&n.origin.page!==n.page?()=>go(n.origin.page,{n:all.indexOf(n)+1,...(scan?{mode:'scan'}:{})}):jump;
   const box=h('article',{class:'memo'+(expanded?' chosen':''),'data-ink':String(n.ink||0),style:'--ink:'+colors[n.ink||0]+';--accent:'+barColors56[0]+';--bar-w:'+barTotal56+'px;--bar-bg:'+barBg56},
    h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),...scopeList.map(sc=>{const ti=scopeInk55(sc);return h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[ti]+';--tag-bg:'+colors[ti]},shortScopeLabel55(sc))}),isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,legacyHit56?h('span',{class:'legacy-tag56',title:'旧版译文已自动对齐到现行精校译文'},'旧译重对位'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
-   n.quote?h('blockquote',{onclick:jumpQuote57},cleanQuote57(n.quote)):null,legacyHit56?h('blockquote',{class:'legacy-zh56',onclick:jump},h('span',{class:'legacy-k56'},'现行译文 · '),legacyHit56.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
+   n.quote?h('blockquote',{onclick:jumpQuote57},cleanQuote57(n.quote)):null,...parts59(n).map(p=>h('blockquote',{class:'cont59',onclick:()=>p.page===pg?showNote([n]):go(p.page,{n:all.indexOf(n)+1,...(p.lang==='area'||p.lang==='pdf'?{mode:'scan'}:{})})},h('span',{class:'legacy-k56'},'接 '+label(p.page)+' · '),p.quote?cleanQuote57(p.quote):'框选')),legacyHit56?h('blockquote',{class:'legacy-zh56',onclick:jump},h('span',{class:'legacy-k56'},'现行译文 · '),legacyHit56.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
   bind41(box,n,jump);
   box.append(btn('···',e=>{const r=e.currentTarget.getBoundingClientRect();menu41(n,r.right-110,r.bottom+3,jump)},{class:'more41','aria-label':'笔记操作','aria-haspopup':'menu',title:'笔记操作'}));
   if(mine&&expanded){
@@ -3046,7 +3064,7 @@ function reader(root,r,d,iv,v,a,rev){
  }
  function paintSide(ns=[]){
   flushEditors56();
-  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>create({lang:'page'},ctxScope55?ctxInk55:lastInk,true,ctxScope55),{class:'add-note'}));
+  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>{const m=selMark59();if(m){const {x,y,bottom,...mk}=m;create(mk,ctxScope55?ctxInk55:lastInk,true,ctxScope55)}else create({lang:'page'},ctxScope55?ctxInk55:lastInk,true,ctxScope55)},{class:'add-note',onpointerdown:e=>e.preventDefault(),onmousedown:e=>e.preventDefault(),title:'先选中原文或译文再点，就记在选中的文字上'}));
   if(linking)waitLink50();
   detail.replaceChildren();detail.scrollTop=0;
   if(tab==='中译'){
@@ -3124,6 +3142,7 @@ function reader(root,r,d,iv,v,a,rev){
    }else if(n.page!==pg&&n.origin?.page===pg&&(n.origin.boxes?.length||n.origin.quote)){
     boxes=n.origin.boxes?.length?n.origin.boxes:phraseBoxes(plane,n.origin.quote);
    }
+   for(const p of parts59(n))if(p.page===pg&&p.lang!=='translation')boxes=boxes.concat(p.boxes?.length?p.boxes:p.quote?phraseBoxes(plane,p.quote):[]);
    if(!boxes.length)continue;
    for(let [x,y,w,h] of boxes)plane.append(btn('',()=>{if(!linking&&getSelection().isCollapsed)showNote([n],false)},{class:'overlay'+(n===active?' hit':'')+(isError51(n)?' err51':''),'data-note':i,'aria-label':n.quote||'查看框选笔记',style:'--ink:'+colors[n.ink||0]+';left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%'}))
   }
