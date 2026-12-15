@@ -63,7 +63,7 @@ function route(){
   const r=parse(),key=r.name==='doc'?'doc:'+r.id+':'+(r.P.get('v')||''):location.hash.replace(/[?&]edit=1/,'');
   const go=prevView&&key!==prevView&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   prevView=key;
-  if(go){document.documentElement.dataset.vt=r.name;document.startViewTransition(routeNow).finished.finally(()=>delete document.documentElement.dataset.vt)}else routeNow()
+  if(go){document.documentElement.dataset.vt=r.name;document.startViewTransition(routeNow).finished.catch(()=>{}).finally(()=>delete document.documentElement.dataset.vt)}else routeNow()
 }
 function routeNow() {
   if(door18?.open)return;
