@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-ved2660r', scope=new URL(self.registration.scope);
-const shell=['','index.html','sync24.js?v=single40','app.js?v=ed2660r','catalog.js?v=21','ink.css?v=33bn','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=22','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
+const release='wb-masters-app-v57c', scope=new URL(self.registration.scope);
+const shell=['','index.html','sync24.js?v=single40','app.js?v=57c','catalog.js?v=21','ink.css?v=33bn','duet.css','theme.js','dashboard.js','t2s.js','pdf-selection.js?v=23','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  await Promise.allSettled(shell.slice(0,10).map(async f=>{
@@ -18,7 +18,7 @@ self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);
  if(r.method!=='GET'||r.headers.has('range')||r.headers.has('authorization')||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  const f=u.pathname.slice(scope.pathname.length)+u.search;
- if(f==='vault/lock.json'){e.respondWith(fetch(r,{cache:'no-store'}));return}if(!shell.includes(f)&&!/^(?:standard_fonts|cmaps|wasm|ocr)\/[\w.-]+$/.test(f))return;
+ if(u.pathname.slice(scope.pathname.length)==='vault/lock.json'){e.respondWith(fetch(r,{cache:'no-store'}));return}if(!shell.includes(f)&&!/^(?:standard_fonts|cmaps|wasm|ocr)\/[\w.-]+$/.test(f))return;
  e.respondWith((async()=>{
   const c=await caches.open(release),stored=await c.match(r);
   if(stored&&(f===''||f==='index.html')){
