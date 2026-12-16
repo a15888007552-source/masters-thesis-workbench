@@ -367,6 +367,16 @@ async function scanImage(v,n,alt,priority='high'){
  if(alt)rec.alt=alt;
  return rec
 }
+// The bundled PDF.js shares its page-count check between open documents.
+// Restore this read-only document's range immediately before each getPage,
+// including previews and prefetches that alternate between different books.
+const mappers88=new WeakMap();
+function readPage88(pdf,n){
+ const mapper=mappers88.get(pdf);
+ if(!Number.isInteger(n)||n<1||n>pdf.numPages)throw RangeError('page outside document');
+ if(mapper&&mapper.pagesNumber!==pdf.numPages)mapper.pagesNumber=pdf.numPages;
+ return pdf.getPage(n)
+}
 const renderWindow=new Map();
 let lastPDF=null;
 function paintPage(pdf,pg,targetW=0){
@@ -377,7 +387,7 @@ function paintPage(pdf,pg,targetW=0){
  const dpr=devicePixelRatio||1,wantW=Math.max(1200,targetW||innerWidth*dpr),tier=Math.ceil(wantW/400),ck=pg+':'+tier;
  for(const [k,p] of renderWindow){const [kp,kt]=k.split(':').map(Number);if(kp===pg&&kt>=tier&&kt<=tier*2)return p}
  return retain(renderWindow,ck,async()=>{
-  const p=await pdf.getPage(pg);
+  const p=await readPage88(pdf,pg);
   const baseVp=p.getViewport({scale:1}),maxPxScale=Math.sqrt(16e6/Math.max(1,baseVp.width*baseVp.height));
   const viewport=p.getViewport({scale:Math.min(4,maxPxScale,wantW/baseVp.width)});
   const canvas=h('canvas',{width:Math.ceil(viewport.width),height:Math.ceil(viewport.height)});
@@ -585,7 +595,7 @@ function addPage87(p,data){
  if(data.source){
   if(p.text&&p.text!==data.source)p.priorText87=p.text;
   p.text=data.source;
-  p.order87=data.ordered?'按栏排列':'原页 OCR'
+  p.order87=data.proof88?'据原页校读':data.ordered?'按栏排列':'原页 OCR'
  }
  if(data.zh){p.priorZh87=p.zh;p.zh=data.zh;p.from87=data.from}
  if(data.other)p.other87=data.other;
@@ -600,8 +610,8 @@ function linkedContent87(v){
  if(!v.content||v.inline||!view?.hasPairs87?.(v.content))return content(v);
  if(!pairJobs87.has(v)){
   const job=Promise.all([content(v),view.pairs87(v.content)]).then(([a,table])=>{
-   for(const p of a.pages||[])addPage87(p,table[p.page]);
-   a.paired87=true;return a
+   const pages=(a.pages||[]).map(p=>{const copy={...p};addPage87(copy,table[p.page]);return copy});
+   return {...a,pages,paired87:true}
   }).catch(e=>{pairJobs87.delete(v);throw e});
   pairJobs87.set(v,job)
  }
@@ -662,7 +672,14 @@ function translationRef(v,a,page,n){
    for(const r of page.links87){
     if(r[0]>=to)break;
     if(r[1]<=from||hits.some(x=>x.start<=Math.max(from,r[0])&&x.end>=Math.min(to,r[1])))continue;
-    const row=row87(a,page,r);if(row)hits.push(row)
+    const row=row87(a,page,r);if(!row)continue;
+    const runs=[row];
+    // A single translation may include a clause on the preceding or following leaf.
+    for(const [sheet,at,end,boxes]of r[7]||[]){
+     const extra=row87(a,page,[r[0],r[1],at,end,r[4],boxes,sheet]);
+     if(extra)runs.push(extra)
+    }
+    hits.push(...runs.sort((x,y)=>x.page-y.page||x.at-y.at))
    }
   }else{
    for(const pair of page.pairs53||[])add(pair.ch,pair.de,pair.rect,pair.boxes);
@@ -682,7 +699,7 @@ function translationRef(v,a,page,n){
  }
  if(real(next,to))partial=true;
  const pages=[...new Set(parts.map(p=>p.page))],items=parts.map(p=>p.quote);
- const ref={quote:items.join(' '),items,parts87:parts,zh87:hits.map(({start,end})=>({start,end})),
+ const ref={quote:items.join(' '),items,parts87:parts,zh87:hits.filter((r,i)=>!i||r.start!==hits[i-1].start||r.end!==hits[i-1].end).map(({start,end})=>({start,end})),
   boxes:parts.flatMap(r=>r.boxes||[]),rectangles:parts.flatMap(r=>r.rectangles||[]),
   quality87:Math.min(...parts.map(p=>p.q)),partial87:partial};
  if(pages.length===1)ref.page=pages[0];
@@ -2236,7 +2253,7 @@ function pdfFile(v,file,key){
    Object.assign(options,{range:new LocalRange(file.size,new Uint8Array(data)),length:file.size,rangeChunkSize:131072,disableAutoFetch:true,disableStream:true})
   }
   const job=item.job=lib.getDocument(options);loader=job;prevKey=key;
-  const pdf=await job.promise;return [lib,pdf,item]
+  const pdf=await job.promise;mappers88.set(pdf,lib.PagesMapper?.instance);return [lib,pdf,item]
  })().catch(e=>{if(activePDF24.get(id)===item)activePDF24.delete(id);throw e});
  return item.task
 }
@@ -2619,7 +2636,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(reason)info.push(reason);
   if(ref?.quality87===1)info.push('待核');
   if(ref?.partial87)info.push('部分匹配');
-  if(other.length)info.push('原文在第 '+other.join('、')+' 页');
+  if(pages.length>1)info.push('原文跨 '+pages.length+' 页');else if(other.length)info.push('原文在第 '+other.join('、')+' 页');
   if(!info.length&&ref?.quality87===2)info.push('自动对照');
   state.textContent=info.join(' · ');state.hidden=!info.length;
   state.classList.toggle('check87',!!reason||ref?.quality87===1||!!ref?.partial87)
@@ -3037,7 +3054,7 @@ function reader(root,r,d,iv,v,a,rev){
     let canvas;
     if(isPDF&&!v.publicText){
      const [,pdf,,num54]=await section54(v,file,key,num);if(!valid())return;
-     const p=await pdf.getPage(num54);if(!valid())return;
+     const p=await readPage88(pdf,num54);if(!valid())return;
      const vp=p.getViewport({scale:1}),width=Math.max(1200,(panel.clientWidth||900)*devicePixelRatio*zoom/100);
      const viewport=p.getViewport({scale:Math.min(4,width/vp.width,Math.sqrt(14000000/(vp.width*vp.height)))});
      canvas=h('canvas',{width:Math.ceil(viewport.width),height:Math.ceil(viewport.height),'aria-label':'原件 · '+label(num)});
