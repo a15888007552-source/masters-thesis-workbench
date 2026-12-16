@@ -2582,3 +2582,12 @@ body.wb .note-hit56 p {
   font-size: 13.5px;
   color: var(--db-ink);
 }
+
+/* big-note tables (t42) */
+body.wb dialog.drawer42.wide42{width:min(1180px,100vw)!important}
+body.wb dialog.drawer42 .read42 .txt42{white-space:pre-wrap}
+body.wb dialog.drawer42 .read42 .tw42{overflow-x:auto;margin:6px 0 14px}
+body.wb dialog.drawer42 .read42 table.t42{border-collapse:collapse;width:100%;white-space:normal;font-size:14.5px;line-height:1.6}
+body.wb dialog.drawer42 .read42 table.t42 th,body.wb dialog.drawer42 .read42 table.t42 td{border:1px solid var(--db-line);padding:7px 10px;vertical-align:top;text-align:left}
+body.wb dialog.drawer42 .read42 table.t42 th{background:var(--db-clay-soft);font-weight:600;color:var(--db-ink)}
+body.wb dialog.drawer42 .read42 table.t42 td:first-child{font-weight:600;white-space:nowrap}
