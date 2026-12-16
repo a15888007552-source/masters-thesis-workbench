@@ -2733,14 +2733,15 @@ function reader(root,r,d,iv,v,a,rev){
   return ok
  }
  function create(mark,ink,focus,scopeOverride=null){
+  stopEcho();
   $('.inkpop')?.remove();getSelection()?.removeAllRanges();
   const scope=scopeOverride||(ctxScope55&&ink===ctxInk55?structuredClone(ctxScope55):defaultScopeForInk55(ink))||(ctxScope55?structuredClone(ctxScope55):null);
   const note={...mark,key:newId56(),page:pg,label:label(pg),body:'',source:'我的笔记',ink,created:Date.now(),matched:mark.lang!=='page',...(scope?{scope,scopes:[scope]}:{}),...(ink===doubtInk55?{doubt:true}:{}),...(ink===errorInk51?{error:true}:{})};
   if(note.lang==='translation')note.origin=translationRef(v,a,page,note);
   if(note.lang==='original'&&!note.boxes?.length)note.boxes=phraseBoxes(plane,note.quote);
   rememberEdit();own.push(note);query='';storeNote();repaint();showNote([note],false);if(note.lang==='translation'){
-   if(note.origin&&scan)setMode('scan');
-   const hit=plane.querySelector('.overlay.hit');if(hit)hit.scrollIntoView({block:'center'});
+   if(note.origin&&scan&&mode==='scan')setMode('scan');else if(note.origin)focusPair48(note,true);
+   const hit=mode==='scan'&&plane.querySelector('.overlay.hit');if(hit)hit.scrollIntoView({block:'center'});
    else if(!note.origin)message('已保存中译批注。点“关联原句”可在左侧选中原句。')
   }
   if(focus)detail.querySelector('textarea,.rich-ed')?.focus({preventScroll:true})
@@ -2766,6 +2767,116 @@ function reader(root,r,d,iv,v,a,rev){
   if(below59!=null){el.classList.add('dock59');if(had59)el.classList.add('still59');if(mark.quote)el.prepend(h('span',{class:'count59'},'已选 '+mark.quote.replace(/\s+/g,'').length+' 字'));document.body.append(el);return}
   document.body.append(el);el.style.left=Math.max(6,Math.min(innerWidth-el.offsetWidth-8,x-el.offsetWidth/2))+'px';el.style.top=Math.max(6,Math.min(innerHeight-el.offsetHeight-8,below59!=null?(below59+el.offsetHeight+16<innerHeight?below59+14:y-el.offsetHeight-12):y<el.offsetHeight+16?y+14:y-el.offsetHeight-12))+'px'
  }
+ let echo=null,echoFrame=0,echoTimer=0;
+ function wipeEcho(){
+  plane.querySelectorAll('.echo-line').forEach(el=>el.remove());
+  globalThis.CSS?.highlights?.delete('reader-echo')
+ }
+ function stopEcho(){
+  echo=null;clearTimeout(echoTimer);cancelAnimationFrame(echoFrame);wipeEcho()
+ }
+ function echoRange(box,lo,hi){
+  if(!box)return;
+  const walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT),range=document.createRange();
+  let offset=0,started=false;
+  while(walk.nextNode()){
+   const node=walk.currentNode,end=offset+node.length;
+   if(!started&&lo<end){range.setStart(node,lo-offset);started=true}
+   if(started&&hi<=end){range.setEnd(node,hi-offset);return range}
+   offset=end
+  }
+ }
+ function drawEcho(){
+  if(!echo||disposed)return;
+  wipeEcho();
+  const {ref,zh}=echo,items=ref.items?.length?ref.items:[ref.quote].filter(Boolean);
+  const ranges=[],right=detail.querySelector('.typeset');
+  if(right&&globalThis.CSS?.highlights)for(const r of zh)ranges.push(echoRange(right,r.start,r.end));
+  let target;
+  if(mode==='text'||!scan){
+   const box=source.querySelector('.typeset');
+   for(const quote of items){
+    const pos=at48(page.text,{quote,at:items.length===1?ref.at:undefined},true);
+    if(!pos)continue;
+    const range=echoRange(box,pos.start,pos.end);
+    if(range){ranges.push(range);target??=range}
+   }
+  }else{
+   const boxes=ref.boxes?.length?ref.boxes:ref.rectangles?.length&&viewport?pdfBoxes(ref.rectangles):items.flatMap(t=>phraseBoxes(plane,t));
+   for(const [x,y,w,h] of boxes){
+    const line=document.createElement('span');
+    line.className='echo-line';line.setAttribute('aria-hidden','true');
+    line.style.cssText='position:absolute;pointer-events:none;z-index:4;border-radius:3px;background:rgba(255,190,38,.36);box-shadow:inset 0 -2px #cc8500;left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';
+    plane.append(line);target??=line
+   }
+  }
+  if(!target)return;
+  if(globalThis.CSS?.highlights)CSS.highlights.set('reader-echo',new Highlight(...ranges.filter(Boolean)));
+  const rect=target.getBoundingClientRect(),frame=source.getBoundingClientRect();
+  if(rect.top<frame.top+8||rect.bottom>frame.bottom-20)
+   source.scrollTop+=(rect.top-frame.top-frame.height*.28)/(frame.width/source.offsetWidth||1)
+ }
+ function scheduleEcho(){
+  if(!echo)return;
+  cancelAnimationFrame(echoFrame);echoFrame=requestAnimationFrame(drawEcho)
+ }
+ function echoMark(m){
+  if(disposed||linking||!m?.quote.trim())return;
+  const hit=r=>r&&r.start<m.at+m.quote.length&&r.end>m.at;
+  const manual=[];
+  for(const n of own){
+   if(n.hidden||n.page!==pg)continue;
+   const link=n.translation48?.manual?n.translation48:n.lang==='translation'&&n.origin?.manual?n:null;
+   if(!link||link.page!==pg)continue;
+   const original=n.origin||(n.lang!=='translation'?n:null),r=at48(page.zh,link);
+   if(original&&(!original.page||original.page===pg)&&hit(r)&&r.start<=m.at&&r.end>=m.at+m.quote.length)
+    manual.push({original,r})
+  }
+  const ref=manual.length===1?manual[0].original:translationRef(v,a,page,{...m,page:pg,lang:'translation'});
+  if(!ref){stopEcho();return}
+  const pairs=v.publicText?(window.BILINGUAL?.[pg]||[]).map(([ch,de])=>({ch,de})):page.pairs53||[];
+  let zh=manual.length===1?[manual[0].r]:pairs.filter(p=>ref.items?.includes(p.de)).map(p=>at48(page.zh,{quote:p.ch})).filter(hit);
+  if(!zh.length)zh=[{start:m.at,end:m.at+m.quote.length}];
+  echo={ref,zh};scheduleEcho()
+ }
+ function echoSelection(){
+  clearTimeout(echoTimer);
+  if(disposed||linking||getSelection()?.isCollapsed)return;
+  echoTimer=setTimeout(()=>{
+   const mark=detail.querySelector('.typeset')?.mark59?.();
+   if(mark)echoMark(mark)
+  },75)
+ }
+ function clickEcho(e){
+  if(disposed||linking||!getSelection()?.isCollapsed||e.target.closest('[data-note],button,a'))return;
+  const box=e.target.closest('.typeset');
+  if(!box||!page.zh)return;
+  const pt=document.caretPositionFromPoint?.(e.clientX,e.clientY),caret=pt?null:document.caretRangeFromPoint?.(e.clientX,e.clientY);
+  const node=pt?.offsetNode||caret?.startContainer;
+  if(!node||!box.contains(node))return;
+  const before=document.createRange();before.selectNodeContents(box);before.setEnd(node,pt?.offset??caret.startOffset);
+  const idx=before.toString().length;
+  for(const at of [idx,idx-1]){
+   if(at<0||at>=page.zh.length)continue;
+   const r=echoRange(box,at,at+1),b=r?.getBoundingClientRect();
+   if(b&&e.clientX>=b.left-1&&e.clientX<=b.right+1&&e.clientY>=b.top-3&&e.clientY<=b.bottom+3){
+    echoMark({at,quote:page.zh[at]});return
+   }
+  }
+ }
+ const exitEcho=e=>{if(e.key==='Escape')stopEcho()};
+ const pressEcho=e=>{if(echo&&!e.target.closest('.inkpop')&&e.target!==switchBtn&&e.target!==textBtn)stopEcho()};
+ detail.addEventListener('click',clickEcho);
+ document.addEventListener('selectionchange',echoSelection);
+ document.addEventListener('keydown',exitEcho);
+ document.addEventListener('pointerdown',pressEcho,true);
+ function disposeEcho(){
+  stopEcho();detail.removeEventListener('click',clickEcho);
+  document.removeEventListener('selectionchange',echoSelection);
+  document.removeEventListener('keydown',exitEcho);
+  document.removeEventListener('pointerdown',pressEcho,true)
+ }
+
  function selectable(text,lang){
   const box=h('div',{class:'typeset',lang:lang==='translation'?'zh-CN':''});
   const cut47=noteBoundary47(text,lang,page.zh);
@@ -3070,7 +3181,10 @@ function reader(root,r,d,iv,v,a,rev){
   detail.replaceChildren();detail.scrollTop=0;
   if(tab==='中译'){
    detail.append(h('div',{class:'side-caption'},label(pg),'　/　',page.edition53||'中译',v.translated?'　·　有译文 '+v.translated+' 页':''));
-   if(page.zh)detail.append(selectable(page.zh,'translation'));
+   if(page.zh){
+    if(page.pairs53?.length||(v.publicText&&window.BILINGUAL?.[pg]?.length))detail.firstChild.append('　·　点译文定位原句');
+    detail.append(selectable(page.zh,'translation'))
+   }
    else detail.append(h('p',{class:'empty'},'此页暂无对照译文。'),...(a.pages||[]).filter(p=>p.zh).slice(0,12).map(p=>link(label(p.page),param(p.page),'jump')));
    if(a.edition?.scope)detail.append(h('p',{class:'subtle'},a.edition.scope));return
   }
@@ -3133,6 +3247,7 @@ function reader(root,r,d,iv,v,a,rev){
   detail.append(list);fill()
  }
  function overlays(){
+  scheduleEcho();
   plane.querySelectorAll('.overlay').forEach(el=>el.remove());
   for(const [i,n] of all.entries()){
    let boxes=[];
@@ -3153,7 +3268,7 @@ function reader(root,r,d,iv,v,a,rev){
   else {if(!source.contains(plane))source.replaceChildren(plane);overlays()}
  }
  function setMode(m){
-  mode=m;switchBtn.setAttribute('aria-pressed',String(mode==='scan'));textBtn.setAttribute('aria-pressed',String(mode==='text'));rectBtn.hidden=mode==='text';repaint();if(active)focusPair48(active,true)
+  mode=m;switchBtn.setAttribute('aria-pressed',String(mode==='scan'));textBtn.setAttribute('aria-pressed',String(mode==='text'));rectBtn.hidden=mode==='text';repaint();scheduleEcho();if(active)focusPair48(active,true)
  }
  plane.onpointerdown=e=>{
   if(!rectMode||e.button!==0)return;e.preventDefault();let r=plane.getBoundingClientRect();let left=e.clientX-r.left,top=e.clientY-r.top;
@@ -3234,7 +3349,7 @@ function reader(root,r,d,iv,v,a,rev){
   setMode(mode);scale(zoom);if(onHere57(chosen))showNote([chosen],mode==='text');else paintSide();
  }
  render();
- return {dispose(){document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
+ return {dispose(){disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
 }
 
 

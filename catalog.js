@@ -2827,7 +2827,57 @@ window.CATALOG.push({
                 "Erzählung"
               ]
             ],
-            "ocr": true
+            "ocr": true,
+            "pairs53": [
+              {
+                "ch": "为 E. T. A. 霍夫曼《幻想故事》作序",
+                "de": "Zum Geleit von E. T. A. Hoffmanns „Phantastischen Geschichten“."
+              },
+              {
+                "ch": "巴黎，1914 年 2 月",
+                "de": "Paris, Februar 1914."
+              },
+              {
+                "ch": "“别跟他提那些市民。”",
+                "de": "„Ne lui parlez pas des bourgeois.“"
+              },
+              {
+                "ch": "（巴黎一幅艺术家漫画的题词）",
+                "de": "(Pariser Künstlerkarikatur.)"
+              },
+              {
+                "ch": "要认识一种艺术现象，最危险的莫过于一句给人贴标签的“套话”。",
+                "de": "Nichts ist dem Erkennen einer Kunsterscheinung gefährlicher als das „Schlagwort“."
+              },
+              {
+                "ch": "它听来仿佛一语中的，既省口舌，又省思量，还把一切争论都截断了。",
+                "de": "Es klingt scheinbar treffend, es erspart Atem und Nachdenken und schneidet jede Debatte ab."
+              },
+              {
+                "ch": "不知谁想出了“写鬼怪的霍夫曼”这么一句笼统而又不幸的套话。长久以来，人们受它影响，很难公允地评价这位作家。",
+                "de": "Durch das unglücklich eingegebene, summarische Schlagwort „der Gespenster-Hoffmann“ hat die richtige Schätzung des Dichters lange und gründlich gelitten."
+              },
+              {
+                "ch": "这么一来，他归入了哪一类，有些什么特征，也就全说定了。",
+                "de": "Damit war er klassifiziert und auch gekennzeichnet."
+              },
+              {
+                "ch": "“鬼故事”这一文学体裁同一切堪称典范的中短篇小说背道而驰，它有意同一切真实的东西作对。",
+                "de": "„Gespenstergeschichten“ sind, zum Gegensatz aller Musternovellistik, eine literarische Gattung, die allem, das wahr ist, absichtlich entgegenwirkt."
+              },
+              {
+                "ch": "然而，目光若更习惯于浪漫主义那深沉的暮色，便会看出，霍夫曼很少“虚构”，他所叙述的事，大都亲眼见过，或是在书里读到过。",
+                "de": "Ein mit den tiefen Dämmerungen der Romantik vertrauterer Blick wird indessen wahrnehmen, daß Hoffmann selten „erfindet“, vielmehr das, was er berichtet, gesehen oder gelesen hat."
+              },
+              {
+                "ch": "我曾有机会把《福尔米卡先生》的内容同一部年代早得多的萨尔瓦托尔·罗萨传记加以比照（起因是我打算就同一题材写一部歌剧脚本）。",
+                "de": "Als ich den Inhalt von „Signor Formica“ mit einer viel älteren Biographie Salvator Rosas zu vergleichen Gelegenheit fand (die Veranlassung dazu gab mir ein geplanter Operntext über das nämliche Sujet),"
+              },
+              {
+                "ch": "我惊讶地发现，霍夫曼在这篇小说里",
+                "de": "mußte ich zu meiner Verwunderung feststellen, daß Hoffmann in seiner Erzählung"
+              }
+            ]
           },
           {
             "page": 194,
@@ -4257,7 +4307,57 @@ window.CATALOG.push({
                 "Hoffmann"
               ]
             ],
-            "ocr": true
+            "ocr": true,
+            "pairs53": [
+              {
+                "ch": "竟一步一步地紧跟着传记所记的生平事迹，忠实到了近乎刻板的地步。",
+                "de": "Schritt für Schritt und mit pedantischer Treue dem biographischen Lauf gefolgt war."
+              },
+              {
+                "ch": "可奇妙之处恰恰就在这里。",
+                "de": "Aber hier vollzieht sich das Wunderbare."
+              },
+              {
+                "ch": "霍夫曼懂得怎样在亲历的事情和往往逐字借来的材料上，笼上一层微光，一层半明半暗的光，使一切显得超乎寻常、超乎现实，既不确定，也无从确定。",
+                "de": "Denn, wie Hoffmann über Erlebtes und oft wörtlich Entlehntes diesen Schimmer, dieses Zwielicht des Außergewöhnlichen, Außerwirklichen, Unbestimmten und Unbestimmbaren zu breiten versteht,"
+              },
+              {
+                "ch": "他又懂得怎样把一个滑稽可笑的人物推向怪诞，使之举世无双，让一缕说不清的阴森之光透过这个人物。",
+                "de": "wie er eine possierliche Figur zur Groteske, zum Unikum potenziert, sie mit einem undefinierbaren Strahl von Unheimlichkeit durchleuchtet — :"
+              },
+              {
+                "ch": "这便是他那洞见幽微的眼力，是他那独一无二、颤动不息的心灵。",
+                "de": "das ist sein Sehertum, sein einziger oszillierender Geist."
+              },
+              {
+                "ch": "常人的头脑认定观察已经结束的地方，这种东西才开始颤动起来。",
+                "de": "Dieses Element beginnt erst dort zu vibrieren, wo ein normales Gehirn die Beobachtung für abgeschlossen hält"
+              },
+              {
+                "ch": "这种着色的手法及其效果，唯有夜色中那股神秘的力量堪与相比，它使我们熟悉的事物变了一副模样。",
+                "de": "und dieses Auftragen und dessen Ergebnis sind nur mit jenem Etwas vergleichbar, das uns die Dinge in der Nacht anders erscheinen läßt, als wir sie kennen."
+              },
+              {
+                "ch": "霍夫曼的确很少背离生活的真实。",
+                "de": "Es ist in der Tat selten, daß Hoffmann die Wahrheit des Lebens verläßt,"
+              },
+              {
+                "ch": "即使他的描写给我们留下了难以置信、有违常理、超乎自然的印象，我们也几乎无从指出，究竟是什么因素在我们心中引出了这种印象。",
+                "de": "und wenn wir den Eindruck des Unwahrscheinlichen, Ungesetzmäßigen und Übernatürlichen aus seinen Darstellungen gewinnen, so wird es kaum möglich, das Moment nachzuweisen, aus welchem dieser Eindruck in uns geboren wird."
+              },
+              {
+                "ch": "闹鬼和施魔法的事，他从未明说当真发生过，霍夫曼让读者始终拿不准。",
+                "de": "Spuk und Zauberei sind nie ausdrücklich als wirkliche Geschehnisse hingestellt, Hoffmann läßt den Leser darüber im Ungewissen."
+              },
+              {
+                "ch": "隔墙偷听来的一句话，什么也证明不了，却能引人遐想无穷。",
+                "de": "Ein aufgefangenes Wort, hinter Wänden erlauscht, läßt Unbegrenztes ahnen, ohne daß es etwas erweist;"
+              },
+              {
+                "ch": "凭着几经转述的流言，人们便给一个人编造出种种难以置信、骇人听闻的身世，而霍夫曼却",
+                "de": "aus Gerüchten dritter Hand werden unglaubhafte und haarsträubende Vorgeschichten einer Person konstruiert, die Hoffmann"
+              }
+            ]
           },
           {
             "page": 195,
@@ -5617,7 +5717,49 @@ window.CATALOG.push({
                 "ausgiebigsten"
               ]
             ],
-            "ocr": true
+            "ocr": true,
+            "pairs53": [
+              {
+                "ch": "以最合乎规矩的方式把这个人介绍出场。",
+                "de": "in korrektester Form einführt."
+              },
+              {
+                "ch": "不过，那些幻象和戏法到头来大多归结为一点，原来是个做梦的人、醉汉、发高烧的病人或疯子，把所叙述的经历看成了那副模样，或自以为看",
+                "de": "Meistens aber laufen die Erscheinungen und Taschenspielerstücke darauf aus, daß ein Träumer, ein Berauschter, ein Fieberkranker, ein Wahnsinniger die berichteten Erlebnisse so gesehen oder zu sehen gewähnt habe;"
+              },
+              {
+                "ch": "到了那副模样。到了第二天早晨，在清明的日光下，一切又都各归其位，奇幻与崇高的色彩剥落殆尽，显得十足市民气，平庸而陈腐。",
+                "de": "und am nächsten Morgen steht alles im nüchternen Tageslichte auf seinem gehörigen Platz, vom Phantastischen und Erhabenen gänzlich entkleidet, bürgerlich und gemeinplätzig."
+              },
+              {
+                "ch": "对于那些难以置信的事是否属实，霍夫曼一句话也不作担保。",
+                "de": "Für die Wirklichkeit jener Unglaubhaftigkeiten bürgt Hoffmann mit keinem Wort;"
+              },
+              {
+                "ch": "事实与幻象之间的界线该划在哪里，他总是交给读者自己判断。",
+                "de": "immer überantwortet er dem Urteile des Lesers, die Grenzlinie zu ziehen, zwischen dem Tatsächlichen und dem Visionären;"
+              },
+              {
+                "ch": "不过，他在这里又使出一手无人能仿效的绝技，先让听故事的人陷入疑惑，随即便撒手让他独自去想。",
+                "de": "wobei er allerdings, mit einem wiederum unnachahmlichen Kunstgriffe seinen Zuhörer in den Zustand des Zweifels versetzt und ihn so sich selber überläßt."
+              },
+              {
+                "ch": "另一方面，有些象征性的东西，有些形而上的东西，化作实实在在的图景、可触可感的人物和行动，在日常琐事间倏忽闪过，犹如蜥蜴窜过苔藓。",
+                "de": "Andererseits ist manches Symbolische und manches Metaphysische da, das als reelles Bild, als greifbare Figur und Handlung durch die Alltäglichkeit der Vorkommnisse, wie die Eidechse durch das Moos, flieht und blitzt,"
+              },
+              {
+                "ch": "譬如善与恶这两种原则，在霍夫曼笔下就总是变换着形貌反复出现。",
+                "de": "wie z. B. die in wechselnder Gestalt immer bei Hoffmann wiederkehrenden Prinzipien des Guten und des Bösen."
+              },
+              {
+                "ch": "最后，凡是霍夫曼亲自出面，让我们听见他自己声音的地方，现实便从他的故事里透了出来。他既是艺术的痴迷者，又是艺术的鉴赏家，既是幽默家，又是讽刺家，既亲切可爱，又严厉可畏，修养精深，精神始终独立。",
+                "de": "Endlich bricht die Realität in Hoffmanns Erzählungen überall da durch, wo er, subjektiv auftretend, als Kunstschwärmer und Kunstkenner, als Humorist und Satiriker, liebenswürdig und grimmig, erlesen gebildet und stets unabhängigen Geistes, sich vernehmen läßt."
+              },
+              {
+                "ch": "这一点表现得最充分的，",
+                "de": "Am ausgiebigsten"
+              }
+            ]
           },
           {
             "page": 196,
@@ -7012,7 +7154,53 @@ window.CATALOG.push({
                 "München.)"
               ]
             ],
-            "ocr": true
+            "ocr": true,
+            "pairs53": [
+              {
+                "ch": "要数“塞拉皮翁兄弟”彼此间的那些谈话。",
+                "de": "in jenen Gesprächen, welche die „Serapionsbrüder“ miteinander führen"
+              },
+              {
+                "ch": "在谈话中，霍夫曼仿佛把自己分解成五个不同的人物，让自己天性中的多面性和种种矛盾各自有了血肉。",
+                "de": "und worin Hoffmann gleichsam sich selber in fünf verschiedene Gestalten zerlegt, die Vielseitigkeit und die Widersprüche seiner Natur also personifizierend."
+              },
+              {
+                "ch": "这些谈话就像一口箱子，装满了妙趣横生、逗人开心的旧什物，间或还会翻出几件价值不菲的珍品",
+                "de": "Einer Truhe voll köstlichen und belustigenden Trödels vergleichbar, unter welchem Stücke bedeutenden Wertes auftauchen"
+              },
+              {
+                "ch": "（我想到的是一篇论新旧教会音乐的文章，篇末余音袅袅，奇妙地消逝在尘世之外的高远之境）。",
+                "de": "(ich denke hierbei an einen Aufsatz über alte und neue Kirchenmusik, der am Schlusse wundersam in unirdische Fernen und Höhen ausklingt),"
+              },
+              {
+                "ch": "要理解霍夫曼本人的性情，这些谈话提供了重要的说明。",
+                "de": "enthalten diese Gespräche wichtige Erläuterungen zu Hoffmanns eigenem Wesen."
+              },
+              {
+                "ch": "我在这里试图对他笔下的幻想世界作一番解释，而在那里，特奥多尔用下面几句话就说得简洁而令人信服了。",
+                "de": "Die Deutung seiner Phantastik, wie sie hier versucht wurde, ist dort — knapp und überzeugend — in den folgenden Sätzen aus Theodors Munde, formuliert:"
+              },
+              {
+                "ch": "“我以为，人若想沿着天梯攀登到更高的境界，那梯子的底脚就得牢牢安在生活之中，好让人人都能跟着爬上去。",
+                "de": "„Ich meine, daß die Basis der Himmelsleiter, auf der man hinaufsteigen will in höhere Regionen, befestigt sein müsse im Leben, so daß jeder nachzusteigen vermag."
+              },
+              {
+                "ch": "等他越爬越高，置身于一个奇幻的魔法王国时，他便会相信，这王国也还属于他的生活，实在是其中最为奇妙壮丽的一部分。",
+                "de": "Befindet er sich dann, immer höher und höher hinaufgeklettert, in einem phantastischen Zauberreich, so wird er glauben, dies Reich gehöre auch noch in sein Leben hinein und sei eigentlich der wunderbar herrlichste Teil desselben."
+              },
+              {
+                "ch": "对他说来，那就是城门外美丽灿烂的花园，只消他下定决心走出城里阴暗的围墙，便可以在园中自在徜徉，尽享无穷乐趣。”",
+                "de": "Es ist ihm der schöne prächtige Blumengarten vor dem Tore, in dem er zu seinem hohen Ergötzen lustwandeln kann, hat er sich nur entschlossen, die düsteren Mauern der Stadt zu verlassen.“"
+              },
+              {
+                "ch": "巴黎，1914 年 2 月 2 日",
+                "de": "Paris, 2. Februar 1914."
+              },
+              {
+                "ch": "（慕尼黑，格奥尔格·米勒出版社）",
+                "de": "(Georg Müller Verlag, München.)"
+              }
+            ]
           }
         ],
         "notes": []
