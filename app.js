@@ -577,23 +577,123 @@ function phraseBoxes(plane,text){
  }
  return mergeRectangles(rects)
 }
+// The link index is authenticated separately, and only applies to the matching text revision.
+// Readers without a current index and ordinary searches still work with the original content.
+const pairJobs87=new WeakMap();
+function addPage87(p,data){
+ if(!data)return;
+ if(data.source){
+  if(p.text&&p.text!==data.source)p.priorText87=p.text;
+  p.text=data.source;
+  p.order87=data.ordered?'按栏排列':'原页 OCR'
+ }
+ if(data.zh){p.priorZh87=p.zh;p.zh=data.zh;p.from87=data.from}
+ if(data.other)p.other87=data.other;
+ if(data.ocr?.length){
+  p.ocr53=data.ocr.map(([x,y,w,h,t])=>[x/100,y/100,w/100,h/100,t]);
+  p.words87=true
+ }
+ if(data.links?.length)p.links87=data.links
+}
+function linkedContent87(v){
+ const view=pack?.online&&pack.view;
+ if(!v.content||v.inline||!view?.hasPairs87?.(v.content))return content(v);
+ if(!pairJobs87.has(v)){
+  const job=Promise.all([content(v),view.pairs87(v.content)]).then(([a,table])=>{
+   for(const p of a.pages||[])addPage87(p,table[p.page]);
+   a.paired87=true;return a
+  }).catch(e=>{pairJobs87.delete(v);throw e});
+  pairJobs87.set(v,job)
+ }
+ return pairJobs87.get(v)
+}
+async function readerData87(v){
+ const base=content(v),job=linkedContent87(v);
+ if(base===job)return base;
+ const a=await base;
+ if(a.paired87)return a;
+ let timer;
+ try{
+  const linked=await Promise.race([job,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),6000)})]);
+  if(linked)return linked
+ }catch{}finally{clearTimeout(timer)}
+ // Do not mutate the currently open page when a late request finally completes.
+ return {...a,pages:(a.pages||[]).map(p=>({...p})),retry87:true}
+}
+function firstAt87(text,quote,at){
+ return !text||!quote?-1:Number.isInteger(at)&&at>=0&&text.slice(at,at+quote.length)===quote?at:uniqueAt(text,quote)
+}
+const pageLists87=new WeakMap();
+function pageAt87(a,n){
+ let map=pageLists87.get(a);
+ if(!map){map=new Map((a.pages||[]).map(p=>[p.page,p]));pageLists87.set(a,map)}
+ return map.get(n)
+}
+function row87(a,page,r){
+ const [start,end,at,stop,q,rects,other]=r;
+ const target=other||page.page,source=other?pageAt87(a,other):page;
+ if(!source?.text||!(start>=0&&end<=page.zh.length&&end>start&&at>=0&&stop>at&&stop<=source.text.length))return null;
+ return {start,end,at,quote:source.text.slice(at,stop),page:target,q,
+  boxes:rects?.map(([x,y,w,h])=>[x/100,y/100,w/100,h/100])||[]}
+}
 function translationRef(v,a,page,n){
  if(n.lang!=='translation'||!n.quote||!page?.zh)return null;
- const from=Number.isInteger(n.at)&&page.zh.slice(n.at,n.at+n.quote.length)===n.quote?n.at:uniqueAt(page.zh,n.quote);if(from<0)return null;
- let pairs=Array.isArray(page.pairs53)?page.pairs53.slice():[];
- if(v.publicText)pairs=(window.BILINGUAL?.[n.page]||[]).map(([ch,de])=>({ch,de}));
+ const from=firstAt87(page.zh,n.quote,n.at);
+ if(from<0)return null;
+ const to=from+n.quote.length,number=page.page;
+ let hits=[];
+ // Use integer offsets for repeated lyrics, names and phrases. Existing annotation pairs take precedence.
+ const add=(ch,de,rectangles,boxes,zhAt,at)=>{
+  const i=firstAt87(page.zh,ch,zhAt);
+  if(!de||i<0||i>=to||i+ch.length<=from)return;
+  hits.push({start:i,end:i+ch.length,quote:de,at:firstAt87(page.text,de,at),boxes:boxes||[],rectangles:rectangles||[],q:3,page:number})
+ };
  for(const t of a.notes||[]){
-  if(!t.matched||t.page!==n.page||t.lang!=='translation'||!t.body||!t.quote)continue;
-  const match=(a.notes||[]).filter(o=>o.page===n.page&&o.lang==='original'&&o.matched&&o.source===t.source&&o.body===t.body);
-  if(match.length===1)pairs.push({ch:t.quote,de:match[0].quote,rect:match[0].rectangles,boxes:match[0].boxes})
+  if(!t.matched||t.page!==number||t.lang!=='translation'||!t.body||!t.quote)continue;
+  const match=a.notes.filter(o=>o.page===number&&o.lang==='original'&&o.matched&&o.source===t.source&&o.body===t.body);
+  if(match.length===1){const o=match[0];add(t.quote,o.quote,o.rectangles,o.boxes,t.at,o.at)}
  }
- const found=pairs.flatMap(pair=>{
-  const i=uniqueAt(page.zh,pair.ch);
-  return i>=0&&i<from+n.quote.length&&i+pair.ch.length>from?[pair]:[]
- });
- if(!found.length)return null;
- const text=found.map(x=>x.de).join(' ');
- return {quote:text,items:found.map(x=>x.de),boxes:found.flatMap(x=>x.boxes||[]),rectangles:found.flatMap(x=>x.rect||[])}
+ if(hits.length>1){
+  const keys=new Set();
+  hits=hits.filter(x=>{const key=JSON.stringify([x.start,x.end,x.quote]);if(keys.has(key))return false;keys.add(key);return true})
+ }
+ if(!hits.length||!hits.some(x=>x.start<=from&&x.end>=to)){
+  if(page.links87){
+   for(const r of page.links87){
+    if(r[0]>=to)break;
+    if(r[1]<=from||hits.some(x=>x.start<=Math.max(from,r[0])&&x.end>=Math.min(to,r[1])))continue;
+    const row=row87(a,page,r);if(row)hits.push(row)
+   }
+  }else{
+   for(const pair of page.pairs53||[])add(pair.ch,pair.de,pair.rect,pair.boxes);
+   if(v.publicText)for(const [ch,de]of window.BILINGUAL?.[number]||[])add(ch,de)
+  }
+ }
+ if(!hits.length)return null;
+ hits.sort((a,b)=>a.start-b.start||a.end-b.end);
+ let next=from,partial=false;
+ const real=(l,r)=>l<r&&/[\p{L}\p{N}]/u.test(page.zh.slice(l,r));
+ const parts=[],seen=new Set();
+ for(const row of hits){
+  if(real(next,row.start))partial=true;
+  next=Math.max(next,row.end);
+  const k=row.page+'/'+row.at+'/'+row.quote;
+  if(!seen.has(k)){parts.push(row);seen.add(k)}
+ }
+ if(real(next,to))partial=true;
+ const pages=[...new Set(parts.map(p=>p.page))],items=parts.map(p=>p.quote);
+ const ref={quote:items.join(' '),items,parts87:parts,zh87:hits.map(({start,end})=>({start,end})),
+  boxes:parts.flatMap(r=>r.boxes||[]),rectangles:parts.flatMap(r=>r.rectangles||[]),
+  quality87:Math.min(...parts.map(p=>p.q)),partial87:partial};
+ if(pages.length===1)ref.page=pages[0];
+ if(parts.length===1&&parts[0].at>=0)ref.at=parts[0].at;
+ return ref
+}
+function savedOrigin87(ref){
+ if(!ref?.parts87)return ref;
+ // Keep notes portable and small. Recover cached rectangles at read time.
+ const {quote,page,at,quality87,partial87}=ref;
+ return {auto87:true,quote,page,at,quality87,partial87,spots87:ref.parts87.map(p=>[p.page,p.at,p.quote.length])}
 }
 
 const decoded=bytes=>new TextDecoder().decode(bytes);
@@ -776,7 +876,7 @@ const decode18=s=>new TextDecoder().decode(s);
 const key18=b=>crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
 const open18=(key,b,label='payload')=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:encode18('thesis18:'+label),tagLength:128},key,b.slice(12));
 let door18=null,online18=false,loadedLockSig18='',lastLockCheck18=0;
-const lockSig18=lk=>lk?JSON.stringify([lk.catalog||'',(lk.shelf||'').slice(0,32),(lk.supplement53||'').slice(0,32),lk.notes24?1:0]):'';
+const lockSig18=lk=>lk?JSON.stringify([lk.catalog||'',(lk.shelf||'').slice(0,32),(lk.supplement53||'').slice(0,32),(lk.pairs87||'').slice(0,32),lk.notes24?1:0]):'';
 function checkRemoteLock18(){
  if(!online18||!loadedLockSig18||location.hostname==='127.0.0.1')return;
  const now=Date.now();if(now-lastLockCheck18<25000)return;
@@ -790,7 +890,7 @@ function checkRemoteLock18(){
  }).catch(()=>{})
 }
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=84&_='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error'});
+ const r=await fetch('vault/lock.json?v=87&_='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error('network');
  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
 }
@@ -852,7 +952,20 @@ function remote18(key){
   const [,type,parts]=row;
   if(type==='application/pdf')for(const h of new Set(row[0]<=6291456?parts:[parts[0],parts.at(-1)]))payload('p',h).catch(()=>{})
  }
- return {load,source,prime,read:async(k)=>(await textBlock(k))[k],scanKey:()=>null,close:()=>{closed=true;reads.clear();sheets.clear();sources.clear();covers=book=key=null}}
+ let pairIndex87=Object.create(null);
+ function register87(table){
+  for(const [k,row]of Object.entries(table)){
+   if(Array.isArray(row)&&book.texts[k]===row[0]&&/^[0-9a-f]{64}$/.test(row[1]))pairIndex87[k]=row
+  }
+ }
+ const pairs87=async k=>{
+  const [hash,id]=pairIndex87[k]||[];
+  if(!id||hash!==book.texts[k])throw Error('stale link index');
+  const data=await jsonBlock('t',id);
+  if(data.hash!==hash||data.key!==k||!data.pages)throw Error('wrong link index');
+  return data.pages
+ };
+ return {load,source,prime,register87,pairs87,hasPairs87:k=>!!pairIndex87[k],addsText87:k=>!!pairIndex87[k]?.[2],read:async(k)=>(await textBlock(k))[k],scanKey:()=>null,close:()=>{closed=true;reads.clear();sheets.clear();sources.clear();covers=book=key=null}}
 }
 const device19='thesis:reader:v19';
 const lockChannel19=typeof BroadcastChannel==='function'?new BroadcastChannel('workbench:lock19'):null;
@@ -913,6 +1026,10 @@ async function prompt18(){
      v.translated=info.pages;v.text=true;v.ocrLanguage=info.language
     }
    }
+   if(lock.pairs87)try{
+    const table=JSON.parse(decode18(await unpack(new Uint8Array(await open18(access,bytes18(lock.pairs87),'pairs87')))));
+    remote.register87(table)
+   }catch{message('原句索引未能读取，仍可阅读和批注。')}
    if(lock.shelf)idx.shelf=JSON.parse(decode18(await unpack(await open18(access,bytes18(lock.shelf),'shelf'))));
    try{
     if(viaSession!=='stored')await sessionDB('put',device19,access);
@@ -1783,7 +1900,7 @@ function viewSearch(r){
    if(checkNotes||cond.some((c,i)=>!tags[i]&&!['题名','作者'].includes(c[1])))for(const [iv,v] of d.versions.entries()){
     if(!needTextBody&&!v.notes&&!read(code(d.id,iv),[]).length)continue;
     let a={pages:[],notes:[],attachments:[]};
-    if(needTextBody||v.notes){try{a=await content(v)}catch{errors++;if(!read(code(d.id,iv),[]).length)continue}}
+    if(needTextBody||v.notes){try{a=await (needTextBody&&pack?.view?.addsText87?.(v.content)?readerData87(v):content(v))}catch{errors++;if(!read(code(d.id,iv),[]).length)continue}}
     const ownList=read(code(d.id,iv),[]),sh=new Set(ownList.filter(x=>x.from).map(x=>x.from));
     const mergedNotes=(a.notes||[]).filter(x=>!sh.has(sigG(x))).concat(ownList.filter(x=>!x.hidden));
     const lines=[];
@@ -2157,7 +2274,7 @@ function viewDoc(r){
  document.body.classList.add('reading');
  const iv=Math.max(0,Math.min(d.versions.length-1,parseInt(r.P.get('v')||1)-1||0)),v=d.versions[iv];
  let root=h('article',{class:'reader'},h('p',{class:'loading'},'正在打开原件…')),rev=revision;
- loadStatus52(v,root);const pageData=content(v),notesData=outlineData19||loadOutline19().catch(()=>null);pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);Promise.all([pageData,notesData]).then(([a])=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'文献数据暂时无法载入。',btn('重新载入',route)))});
+ loadStatus52(v,root);const pageData=readerData87(v),notesData=outlineData19||loadOutline19().catch(()=>null);pack?.view?.prime?.(v);ahead24(d,iv,v,r,rev);Promise.all([pageData,notesData]).then(([a])=>{if(rev===revision)current=reader(root,r,d,iv,v,a,rev)}).catch(e=>{console.error(e.name);root.replaceChildren(back,h('p',{},'文献数据暂时无法载入。',btn('重新载入',route)))});
  return root
 }
 // Page text is immutable. Return a UTF-16 offset into it, shared with the annotation renderer.
@@ -2405,6 +2522,12 @@ function reader(root,r,d,iv,v,a,rev){
   if(!n.quote||(!own.includes(n)&&n.lang==='original'&&n.body&&pair19(n)))return null;
   const original=at48(page.text,n,true);
   const found=new Map();
+  if(original&&page.links87)for(const row of page.links87){
+   const [a,b,c,d,,,other]=row;
+   if(other&&other!==pg)continue;
+   if(original.start>=c&&original.end<=d)found.set(a,{quote:page.zh.slice(a,b),at:a})
+  }
+  if(found.size===1)return [...found.values()][0];
   const pairs=v.publicText&&window.BILINGUAL?.[pg]?[...window.BILINGUAL[pg].map(([ch,de])=>({ch,de})),...fixedPairs48]:fixedPairs48;
   for(const p of pairs){
    const sourceRef=at48(page.text,{quote:p.de},true),dest=at48(page.zh,{quote:p.ch});
@@ -2456,6 +2579,72 @@ function reader(root,r,d,iv,v,a,rev){
   if(ne<=ns||ne-ns>Math.max(480,n.quote.length*4))return null;
   return {start:ns,end:ne,quote:p.zh.slice(ns,ne),legacy56:true}
  }
+ // Resolve these at display time so a manual correction always outranks the computed index.
+ function origin87(n){
+  if(!n)return null;
+  if(n.origin&&!n.origin.auto87)return n.origin;
+  return translationRef(v,a,findPage(n.page),n)||n.origin||null
+ }
+ function parts87(ref,fallback=pg){
+  if(!ref)return [];
+  if(ref.parts87?.length)return ref.parts87;
+  if(ref.spots87?.length){
+   const saved=ref.spots87.flatMap(([page,at,len])=>{
+    const pos=pageAt87(a,page);
+    return at>=0&&at+len<=pos?.text?.length?[{page,at,quote:pos.text.slice(at,at+len)}]:[]
+   });
+   if(saved.length&&saved.map(p=>p.quote).join(' ')===ref.quote)return saved
+  }
+  if(ref.items?.length>1&&!ref.boxes?.length&&!ref.rectangles?.length)return ref.items.map(quote=>({quote,page:ref.page||fallback}));
+  return [{...ref,page:ref.page||fallback}]
+ }
+ function here87(ref,text){
+  return parts87(ref).filter(x=>x.page===pg).flatMap(x=>x.items?.length>1?x.items.map(quote=>({quote})):[x]).map(x=>at48(text,x,true)).filter(Boolean)
+ }
+ function rectangles87(part){
+  if(part.boxes?.length)return part.boxes;
+  if(part.rectangles?.length&&viewport)return pdfBoxes(part.rectangles);
+  return (part.items||[part.quote]).filter(Boolean).flatMap(x=>phraseBoxes(plane,x))
+ }
+ function mixed87(ref){
+  const pieces=parts87(ref);
+  return pieces.some(p=>p.page!==pg)||((mode==='scan'&&scan)&&pieces.some(p=>!p.boxes?.length&&!p.rectangles?.length&&!rectangles87(p).length&&p.quote&&at48(page.text,p,true)))
+ }
+ function status87(ref,reason=''){
+  const state=detail.querySelector('.state87');
+  if(!state)return;
+  const pages=ref?[...new Set(parts87(ref).map(x=>x.page))]:[];
+  const other=pages.filter(x=>x!==pg);
+  const info=[];
+  if(reason)info.push(reason);
+  if(ref?.quality87===1)info.push('待核');
+  if(ref?.partial87)info.push('部分匹配');
+  if(other.length)info.push('原文在第 '+other.join('、')+' 页');
+  if(!info.length&&ref?.quality87===2)info.push('自动对照');
+  state.textContent=info.join(' · ');state.hidden=!info.length;
+  state.classList.toggle('check87',!!reason||ref?.quality87===1||!!ref?.partial87)
+ }
+ function savedPreview87(n){
+  if(disposed||linking||!n)return;
+  const hit=[n,...parts59(n)].find(p=>p.lang==='translation'&&p.page===pg);
+  if(!hit)return;
+  const ref=origin87(hit);
+  if(!ref){if(tab==='中译')status87(null,'已保存 · 可在笔记中关联原句');return}
+  status87(ref);
+  if(mixed87(ref))preview87(ref,n.ink)
+ }
+ function crossHere87(n){
+  const rows=[];
+  for(const p of [n,...parts59(n)]){
+   if(p.lang!=='translation'||p.page===pg)continue;
+   if(p.origin?.manual)continue;
+   if(p.origin?.spots87&&!p.origin.spots87.some(r=>r[0]===pg))continue;
+   if(!p.origin?.spots87&&Math.abs(pg-p.page)>8)continue;
+   const ref=origin87(p);if(!ref)continue;
+   for(const part of parts87(ref,p.page))if(part.page===pg)rows.push(part)
+  }
+  return rows
+ }
  function links48(n,lang,text){
   if(lang==='translation'){
    const peer=other48(n);
@@ -2463,9 +2652,9 @@ function reader(root,r,d,iv,v,a,rev){
    return r?[r]:[]
   }
   if(n.lang==='translation'&&!own.includes(n)&&n.body&&!n.origin&&all.some(o=>o.lang==='original'&&o.page===pg&&o.body===n.body&&o.source===n.source&&precise(o)))return [];
-  const ref=n.lang==='translation'?(n.origin?.manual&&n.origin.page&&n.origin.page!==pg?null:((!n.origin?.page||n.origin.page===pg?n.origin:null)||translationRef(v,a,page,n))):n;
+  const ref=n.lang==='translation'?origin87(n):n;
   if(!ref?.quote)return [];
-  return (ref.items?.length?ref.items.map(quote=>({quote})):[ref]).map(t=>at48(text,t,true)).filter(Boolean)
+  return here87(ref,text)
  }
  function waitLink50(){
   const pending=linking;
@@ -2486,9 +2675,9 @@ function reader(root,r,d,iv,v,a,rev){
    if(ref?.quote)applyLink48({lang,quote:ref.quote,at:ref.at});
    return
   }
-  const ref=n.lang==='translation'?(n.origin?.manual&&n.origin.page&&n.origin.page!==pg?null:((!n.origin?.page||n.origin.page===pg?n.origin:null)||translationRef(v,a,page,n))):n;
-  if(!ref)return;
-  const boxes=ref.boxes?.length?ref.boxes:ref.rectangles?.length&&viewport?pdfBoxes(ref.rectangles):phraseBoxes(plane,ref.quote);
+  const ref=n.lang==='translation'?origin87(n):n;
+  if(!ref||ref.page&&ref.page!==pg)return;
+  const boxes=parts87(ref).filter(r=>r.page===pg).flatMap(rectangles87);
   const range=at48(page.text,ref,true);
   if(mode==='text'&&range){
    applyLink48({lang:'original',quote:page.text.slice(range.start,range.end),at:range.start,boxes});return
@@ -2620,6 +2809,7 @@ function reader(root,r,d,iv,v,a,rev){
  }
  async function onSource(hasText,pdfPage){
   if(disposed)return;
+  if(page.words87&&page.ocr53?.length&&applyWords({words:page.ocr53,text:page.text}))return;
   if(hasText){
    if(!page.text&&pdfPage){
     const data=await pdfPage.getTextContent();
@@ -2635,11 +2825,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(isPDF&&!v.publicText&&!isScore&&!isMs){clearTimeout(autoTimer);autoTimer=setTimeout(doOcr,1200)}
  }
  function peerBox(n){
-  const ref=n.origin||translationRef(v,a,findPage(n.page),n);
-  if(!ref||(ref.page&&ref.page!==pg))return [];
-  if(ref.boxes?.length)return ref.boxes;
-  if(ref.rectangles?.length&&viewport)return pdfBoxes(ref.rectangles);
-  return (ref.items||[ref.quote]).flatMap(t=>phraseBoxes(plane,t))
+  return parts87(origin87(n),n.page).filter(p=>p.page===pg).flatMap(rectangles87)
  }
  function pdfBoxes(rects){
   return rects.map(rr=>{const [x,y,x1,y1]=viewport.convertToViewportRectangle(rr);return [Math.min(x,x1)/viewport.width*100,Math.min(y,y1)/viewport.height*100,Math.abs(x1-x)/viewport.width*100,Math.abs(y1-y)/viewport.height*100]})
@@ -2706,7 +2892,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(mineOnly)filter='我的';
   else if(filter&&!matchFilter55(n,filter))filter='';
   if(query&&!matchNoteQuery56(n,query))query='';
-  paintSide(ns);focusPair48(n,reveal);
+  stopEcho();paintSide(ns);focusPair48(n,reveal);savedPreview87(n);
   requestAnimationFrame(()=>{if(active===n&&!disposed)focusPair48(n,reveal)});
   if(matchMedia('(max-width:800px)').matches)side.scrollIntoView({block:'start'})
  }
@@ -2742,7 +2928,10 @@ function reader(root,r,d,iv,v,a,rev){
    const tail={page:pg,label:label(pg),lang:'translation',at:0,quote:page.zh.slice(0,note.at+note.quote.length),created:Date.now()};
    Object.assign(note,carryZh.part,{next59:[tail]})
   }
-  if(note.lang==='translation')note.origin=translationRef(v,a,findPage(note.page),note);
+  if(note.lang==='translation'){
+   note.origin=savedOrigin87(translationRef(v,a,findPage(note.page),note));
+   for(const p of parts59(note))p.origin=savedOrigin87(translationRef(v,a,findPage(p.page),p))
+  }
   if(note.lang==='original'&&!note.boxes?.length)note.boxes=phraseBoxes(plane,note.quote);
   rememberEdit();own.push(note);query='';
   if(!storeNote()){own.pop();stack.back.pop();all=view19();syncUndo();message('保存失败，请重新选择。');return}
@@ -2764,6 +2953,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(disposed||!own.includes(n))return;
   const part={page:pg,label:label(pg),lang:mark.lang,created:Date.now(),...(mark.quote?{quote:mark.quote,at:mark.at}:{}),...(mark.boxes?.length?{boxes:mark.boxes}:{})};
   if(part.lang==='original'&&!part.boxes?.length&&part.quote){const b=phraseBoxes(plane,part.quote);if(b?.length)part.boxes=b}
+  if(part.lang==='translation')part.origin=savedOrigin87(translationRef(v,a,page,part));
   rememberEdit();n.next59=[...parts59(n),part];
   if(!storeNote()){message('没有保存成功。');return}
   if(part.lang==='translation'){stopEcho();keepZh(n)}else{repaint();showNote([n],false)}message('已接上 '+label(n.page)+' 的笔记')
@@ -2780,13 +2970,100 @@ function reader(root,r,d,iv,v,a,rev){
   if(below59!=null){el.classList.add('dock59');if(had59)el.classList.add('still59');if(mark.quote)el.prepend(h('span',{class:'count59'},'已选 '+mark.quote.replace(/\s+/g,'').length+' 字'));document.body.append(el);return}
   document.body.append(el);el.style.left=Math.max(6,Math.min(innerWidth-el.offsetWidth-8,x-el.offsetWidth/2))+'px';el.style.top=Math.max(6,Math.min(innerHeight-el.offsetHeight-8,below59!=null?(below59+el.offsetHeight+16<innerHeight?below59+14:y-el.offsetHeight-12):y<el.offsetHeight+16?y+14:y-el.offsetHeight-12))+'px'
  }
+ let previewNode87=null,previewTask87=null,previewRef87=null,previewMode87=null;
+ function clearPreview87(){
+  if(!previewNode87)return;
+  previewTask87?.cancel?.();previewTask87=null;
+  previewNode87.remove();previewNode87=null;previewRef87=null;
+  source.classList.remove('away87')
+ }
+ function center87(panel,el){
+  if(!el||!panel.isConnected)return;
+  const r=el.getBoundingClientRect(),f=panel.getBoundingClientRect(),scale=f.width/panel.offsetWidth||1;
+  panel.scrollTop+=(r.top-f.top-f.height*.3)/scale
+ }
+ function line87(container,box,ink,uncertain=false){
+  const [x,y,w,height]=box;
+  const mark=h('span',{class:'echo-line'+(uncertain?' unsure87':''),'aria-hidden':'true',
+   style:'left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+height+'%;'+(ink!=null?'--mark87:'+colors[ink]+';':'')});
+  container.append(mark);return mark
+ }
+ function preview87(ref,ink){
+  if(disposed||!ref)return;
+  if(previewNode87&&previewRef87===ref&&previewMode87===mode)return;
+  clearPreview87();
+  const parts=parts87(ref),pages=[...new Set(parts.map(p=>p.page))];
+  if(!pages.length)return;
+  const panel=previewNode87=h('div',{class:'read-source view87',role:'region','aria-label':'原句对照'});
+  previewRef87=ref;previewMode87=mode;
+  const bar=h('div',{class:'bar87'}),body=h('div',{class:'body87'});
+  let seq=0;
+  const hide=()=>{stopEcho();clearPreview87();status87(null)};
+  async function display(idx){
+   const round=++seq;
+   previewTask87?.cancel?.();previewTask87=null;
+   const valid=()=>panel===previewNode87&&!disposed&&round===seq;
+   const num=pages[idx],target=findPage(num),runs=parts.filter(p=>p.page===num);
+   const boxes=runs.flatMap(p=>p.boxes||[]);
+   const asScan=mode==='scan'&&scan&&boxes.length>0&&runs.every(p=>p.boxes?.length);
+   const title=h('strong',{},label(num)+(asScan?'':' · 原文文字'));
+   const close=btn(num===pg?'返回原页':'回到第 '+pg+' 页',hide,{class:'wb-ghost'});
+   bar.replaceChildren(title,...(pages.length>1?[
+    btn('‹',()=>display(idx-1),{disabled:!idx,'aria-label':'上一个原文页'}),
+    h('span',{},(idx+1)+' / '+pages.length),
+    btn('›',()=>display(idx+1),{disabled:idx===pages.length-1,'aria-label':'下一个原文页'})
+   ]:[]),...(num!==pg?[btn('打开此页',()=>go(num),{class:'wb-ghost'})]:[]),close);
+   function textView(){
+    const transcript=h('div',{class:'transcript'}),box=h('div',{class:'typeset',dir:'auto'});
+    const full=target?.text||'';
+    const ranges=runs.map(x=>at48(full,x,true)).filter(Boolean).sort((a,b)=>a.start-b.start);
+    const addMarked=s=>box.append(h('mark',{class:'excerpt87'+(ref.quality87===1?' unsure87':''),style:ink!=null?'--mark87:'+colors[ink]:null},s));
+    if(ranges.length===runs.length){
+     let end=0;
+     for(const hit of ranges){
+      if(hit.start>end)box.append(full.slice(end,hit.start));
+      if(hit.end>end)addMarked(full.slice(Math.max(end,hit.start),hit.end));
+      end=Math.max(end,hit.end)
+     }
+     box.append(full.slice(end))
+    }else for(const p of runs){if(p.quote){addMarked(p.quote);box.append('\n\n')}}
+    if(!box.textContent)box.append('此处仅有框选记录，可打开原页查看。');
+    transcript.append(box);body.replaceChildren(transcript);
+    panel.scrollTop=0;requestAnimationFrame(()=>{if(valid())center87(panel,box.querySelector('mark'))})
+   }
+   textView();
+   if(!asScan)return;
+   try{
+    let canvas;
+    if(isPDF&&!v.publicText){
+     const [,pdf,,num54]=await section54(v,file,key,num);if(!valid())return;
+     const p=await pdf.getPage(num54);if(!valid())return;
+     const vp=p.getViewport({scale:1}),width=Math.max(1200,(panel.clientWidth||900)*devicePixelRatio*zoom/100);
+     const viewport=p.getViewport({scale:Math.min(4,width/vp.width,Math.sqrt(14000000/(vp.width*vp.height)))});
+     canvas=h('canvas',{width:Math.ceil(viewport.width),height:Math.ceil(viewport.height),'aria-label':'原件 · '+label(num)});
+     previewTask87=p.render({canvasContext:canvas.getContext('2d'),viewport});
+     await previewTask87.promise;if(!valid())return;previewTask87=null
+    }else{
+     const img=await scanImage(v,num,d.title+' · '+label(num));if(!valid())return;
+     canvas=img.cloneNode(true);await canvas.decode?.()
+    }
+    if(!valid())return;
+    const sheet=h('div',{class:'plane',style:'width:'+zoom+'%'},canvas);
+    for(const p of runs)for(const box of p.boxes||[])line87(sheet,box,ink,p.q===1);
+    body.replaceChildren(sheet);panel.scrollTop=0;
+    requestAnimationFrame(()=>{if(valid())center87(panel,sheet.querySelector('.echo-line'))})
+   }catch{if(valid())title.textContent=label(num)+' · 原页暂不可用，已显示文字'}
+  }
+  panel.append(bar,body);source.classList.add('away87');source.after(panel);
+  display(0)
+ }
  let echo=null,echoFrame=0,echoTimer=0;
  function wipeEcho(){
   plane.querySelectorAll('.echo-line').forEach(el=>el.remove());
   globalThis.CSS?.highlights?.delete('reader-echo')
  }
  function stopEcho(){
-  echo=null;clearTimeout(echoTimer);cancelAnimationFrame(echoFrame);wipeEcho()
+  echo=null;clearTimeout(echoTimer);cancelAnimationFrame(echoFrame);wipeEcho();clearPreview87();status87(null)
  }
  function echoRange(box,lo,hi){
   if(!box)return;
@@ -2802,54 +3079,60 @@ function reader(root,r,d,iv,v,a,rev){
  function drawEcho(){
   if(!echo||disposed)return;
   wipeEcho();
-  const {ref,zh}=echo,items=ref.items?.length?ref.items:[ref.quote].filter(Boolean);
-  const ranges=[],right=detail.querySelector('.typeset');
-  if(right&&globalThis.CSS?.highlights)for(const r of zh)ranges.push(echoRange(right,r.start,r.end));
+  const {ref,zh}=echo,ranges=[],right=detail.querySelector('.typeset'),pieces=parts87(ref);
   let target;
-  if(mode==='text'||!scan){
+  const canMark=globalThis.CSS?.highlights&&typeof Highlight!=='undefined';
+  if(right&&canMark)for(const r of zh)ranges.push(echoRange(right,r.start,r.end));
+  const offPage=pieces.some(p=>p.page!==pg);
+  if(!offPage&&(mode==='text'||!scan)&&canMark){
    const box=source.querySelector('.typeset');
-   for(const quote of items){
-    const pos=at48(page.text,{quote,at:items.length===1?ref.at:undefined},true);
-    if(!pos)continue;
+   for(const pos of here87(ref,page.text)){
     const range=echoRange(box,pos.start,pos.end);
     if(range){ranges.push(range);target??=range}
    }
+   if(!target)preview87(ref);else clearPreview87()
+  }else if(offPage||mode==='text'||!scan){
+   preview87(ref)
   }else{
-   const boxes=ref.boxes?.length?ref.boxes:ref.rectangles?.length&&viewport?pdfBoxes(ref.rectangles):items.flatMap(t=>phraseBoxes(plane,t));
-   for(const [x,y,w,h] of boxes){
-    const line=document.createElement('span');
-    line.className='echo-line';line.setAttribute('aria-hidden','true');
-    line.style.cssText='position:absolute;pointer-events:none;z-index:4;border-radius:3px;background:rgba(255,190,38,.36);box-shadow:inset 0 -2px #cc8500;left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%';
-    plane.append(line);target??=line
+   let missing=false;
+   for(const part of pieces){
+    const boxes=rectangles87(part);
+    if(!boxes.length){missing=true;continue}
+    for(const bb of boxes){
+     const line=line87(plane,bb,null,part.q===1);
+     target??=line
+    }
    }
+   if(missing||!target){preview87(ref);target=null}
+   else clearPreview87()
   }
+  status87(ref);
+  if(canMark)CSS.highlights.set('reader-echo',new Highlight(...ranges.filter(Boolean)));
   if(!target)return;
-  if(globalThis.CSS?.highlights)CSS.highlights.set('reader-echo',new Highlight(...ranges.filter(Boolean)));
-  const rect=target.getBoundingClientRect(),frame=source.getBoundingClientRect();
-  if(rect.top<frame.top+8||rect.bottom>frame.bottom-20)
-   source.scrollTop+=(rect.top-frame.top-frame.height*.28)/(frame.width/source.offsetWidth||1)
+  const bounds=target.getBoundingClientRect(),frame=source.getBoundingClientRect();
+  if(bounds.top<frame.top+8||bounds.bottom>frame.bottom-20)center87(source,target)
  }
  function scheduleEcho(){
   if(!echo)return;
   cancelAnimationFrame(echoFrame);echoFrame=requestAnimationFrame(drawEcho)
  }
  function echoMark(m){
-  if(disposed||linking||!m?.quote.trim())return;
+  if(disposed||linking||!m?.quote)return;
+  if(!m.quote.trim()&&!(m.quote.length===1&&page.links87?.some(r=>r[0]<=m.at&&m.at<r[1])))return;
   const hit=r=>r&&r.start<m.at+m.quote.length&&r.end>m.at;
   const manual=[];
   for(const n of own){
-   if(n.hidden||n.page!==pg)continue;
+   if(n.hidden||n.page!==pg&&n.translation48?.page!==pg)continue;
    const link=n.translation48?.manual?n.translation48:n.lang==='translation'&&n.origin?.manual?n:null;
    if(!link||link.page!==pg)continue;
    const original=n.origin||(n.lang!=='translation'?n:null),r=at48(page.zh,link);
-   if(original&&(!original.page||original.page===pg)&&hit(r)&&r.start<=m.at&&r.end>=m.at+m.quote.length)
+   if(original&&hit(r)&&r.start<=m.at&&r.end>=m.at+m.quote.length)
     manual.push({original,r})
   }
   if(carryZh)m={...m,quote:page.zh.slice(0,m.at+m.quote.length),at:0};
   const ref=!carryZh&&manual.length===1?manual[0].original:translationRef(v,a,page,{...m,page:pg,lang:'translation'});
-  if(!ref){stopEcho();return}
-  const pairs=v.publicText?(window.BILINGUAL?.[pg]||[]).map(([ch,de])=>({ch,de})):page.pairs53||[];
-  let zh=!carryZh&&manual.length===1?[manual[0].r]:pairs.filter(p=>ref.items?.includes(p.de)).map(p=>at48(page.zh,{quote:p.ch})).filter(hit);
+  if(!ref){stopEcho();status87(null,'此处未匹配 · 可手动关联');return}
+  let zh=!carryZh&&manual.length===1?[manual[0].r]:ref.zh87||[];
   if(!zh.length)zh=[{start:m.at,end:m.at+m.quote.length}];
   echo={ref,zh};scheduleEcho()
  }
@@ -2861,8 +3144,25 @@ function reader(root,r,d,iv,v,a,rev){
    if(mark)echoMark(mark)
   },75)
  }
- function clickEcho(e){
-  if(disposed||linking||!getSelection()?.isCollapsed||e.target.closest('[data-note],button,a'))return;
+ let chosenMarks87=[];
+ function noteButton87(ns=[]){
+  chosenMarks87=ns;
+  const open=detail.querySelector('.open87');
+  if(open){open.hidden=!ns.length;open.textContent=ns.length>1?'查看笔记 '+ns.length:'查看笔记'}
+ }
+ function tapAnchor87(ns,lang,e){
+  if(linking){useExisting50(ns[0],lang);return}
+  if(!getSelection().isCollapsed)return;
+  if(lang!=='translation'||tab!=='中译'||e.detail===0||e.detail>1){showNote(ns,lang==='translation');return}
+  const n=ns[0];
+  active=n;focusPair48(n,true);
+  // The translation tab and its page controls stay mounted on single tap.
+  const pos=pageIndex87(e);
+  if(pos!=null)echoMark({at:pos,quote:page.zh[pos]});
+  else savedPreview87(n);
+  noteButton87(ns)
+ }
+ function pageIndex87(e){
   const box=e.target.closest('.typeset');
   if(!box||!page.zh)return;
   const pt=document.caretPositionFromPoint?.(e.clientX,e.clientY),caret=pt?null:document.caretRangeFromPoint?.(e.clientX,e.clientY);
@@ -2873,13 +3173,18 @@ function reader(root,r,d,iv,v,a,rev){
   for(const at of [idx,idx-1]){
    if(at<0||at>=page.zh.length)continue;
    const r=echoRange(box,at,at+1),b=r?.getBoundingClientRect();
-   if(b&&e.clientX>=b.left-1&&e.clientX<=b.right+1&&e.clientY>=b.top-3&&e.clientY<=b.bottom+3){
-    echoMark({at,quote:page.zh[at]});return
-   }
+   if(b&&e.clientX>=b.left-1&&e.clientX<=b.right+1&&e.clientY>=b.top-3&&e.clientY<=b.bottom+3)return at
   }
  }
+ function clickEcho(e){
+  if(disposed||linking||!getSelection()?.isCollapsed||e.target.closest('[data-note],button,a'))return;
+  const at=pageIndex87(e);
+  if(at!=null){noteButton87();echoMark({at,quote:page.zh[at]})}
+ }
  const exitEcho=e=>{if(e.key==='Escape')stopEcho()};
- const pressEcho=e=>{if(echo&&!e.target.closest('.inkpop')&&e.target!==switchBtn&&e.target!==textBtn)stopEcho()};
+ const pressEcho=e=>{
+  if((echo||previewNode87)&&!e.target.closest('.inkpop,.view87')&&e.target!==switchBtn&&e.target!==textBtn)stopEcho()
+ };
  detail.addEventListener('click',clickEcho);
  document.addEventListener('selectionchange',echoSelection);
  document.addEventListener('keydown',exitEcho);
@@ -2896,9 +3201,9 @@ function reader(root,r,d,iv,v,a,rev){
   const cut47=noteBoundary47(text,lang,page.zh);
   const notes47=cut47>0?h('span',{class:'fn47',role:'doc-endnotes','aria-label':'脚注'}):null;
   const layout49=lang==='translation'?paper49(text,box,notes47?cut47:text.length,pg):null;
-  let ranges=all.flatMap((n,i)=>[...(lang==='original'?parts59(n).filter(p=>p.page===pg&&p.lang==='translation').flatMap(p=>(translationRef(v,a,page,p)?.items||[]).map(quote=>at48(text,{quote},true)).filter(Boolean).map(r=>({...r,n,i}))):[]),...parts59(n).filter(p=>p.page===pg&&side59(p.lang)===side59(lang)).map(p=>at48(text,p,true)).filter(Boolean).map(r=>({...r,n,i})),...((n,i)=>{
+  let ranges=all.flatMap((n,i)=>[...(lang==='original'?crossHere87(n).map(p=>at48(text,p,true)).filter(Boolean).map(r=>({...r,n,i})):[]),...(lang==='original'?parts59(n).filter(p=>p.page===pg&&p.lang==='translation').flatMap(p=>here87(origin87(p),text).map(r=>({...r,n,i}))):[]),...parts59(n).filter(p=>p.page===pg&&side59(p.lang)===side59(lang)).map(p=>at48(text,p,true)).filter(Boolean).map(r=>({...r,n,i})),...((n,i)=>{
    const crossT=lang==='translation'&&n.translation48?.page===pg&&n.page!==pg;
-   const crossO=lang==='original'&&n.origin?.page===pg&&n.page!==pg;
+   const crossO=lang==='original'&&!n.origin?.auto87&&n.origin?.page===pg&&n.page!==pg;
    if(!crossT&&!crossO&&(n.page!==pg||!precise(n)))return [];
    if(crossO)return [at48(text,n.origin,true)].filter(Boolean).map(r=>({...r,n,i}));
    return links48(n,lang,text).map(r=>({...r,n,i}))
@@ -2906,7 +3211,7 @@ function reader(root,r,d,iv,v,a,rev){
   let start=0;for(let end of stops){
    let match=ranges.filter(z=>start>=z.start&&end<=z.end),s=text.slice(start,end);
    if(notes47&&start===cut47)box.append(notes47);
-   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:()=>{if(linking){useExisting50(match[0].n,lang);return}if(getSelection().isCollapsed)showNote(match.map(m=>m.n),lang==='translation')}},s):marked(s,terms(r.P.get('q')||'')));start=end
+   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:e=>tapAnchor87(match.map(m=>m.n),lang,e)},s):marked(s,terms(r.P.get('q')||'')));start=end
   }
   const mark59=()=>{
    let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return null;
@@ -3126,9 +3431,14 @@ function reader(root,r,d,iv,v,a,rev){
    if(n.lang==='page'&&page.zh)box.append(btn('关联中译',()=>armChinese48(n),{class:'wb-ghost sync48'}))
   }
   if(expanded&&n.lang==='translation'){
-   const ref=n.origin||translationRef(v,a,findPage(n.page),n);
+   const ref=origin87(n);
    const jumpOrigin=()=>{if(ref?.page&&ref.page!==pg)return go(ref.page,{n:all.indexOf(n)+1,...(scan?{mode:'scan'}:{})});jump()};
-   if(ref?.quote)box.append(h('blockquote',{class:'original-quote',onclick:jumpOrigin},cleanQuote57(ref.quote)));
+   if(ref?.quote){
+    const pages=[...new Set(parts87(ref,n.page).map(p=>p.page))];
+    const info=[ref.quality87===1?'自动对照 · 待核':ref.quality87===2?'自动对照':'',ref.partial87?'部分匹配':'',pages.some(x=>x!==n.page)?'原文第 '+pages.join('、')+' 页':''].filter(Boolean);
+    if(info.length)box.append(h('div',{class:'side-caption'+(ref.quality87===1?' warn87':'')},info.join(' · ')));
+    box.append(h('blockquote',{class:'original-quote',onclick:jumpOrigin},cleanQuote57(ref.quote)))
+   }
    if(ok||n.page!==pg)box.append(btn(ref?'重新关联原句':'关联原句',()=>armLink(n),{class:'wb-ghost sync48'}))
   }
   if(expanded&&ok&&n.page===pg&&page.zh&&['original','pdf','area','translation'].includes(n.lang)){
@@ -3213,12 +3523,15 @@ function reader(root,r,d,iv,v,a,rev){
     go(pg+1)
    }))
   }
+  const open=action('查看笔记',()=>{if(chosenMarks87.length)showNote(chosenMarks87,true)});
+  open.classList.add('open87');open.hidden=true;wrap.append(open);
+  wrap.append(h('span',{class:'state87',role:'status','aria-live':'polite',hidden:true}));
   return wrap
  }
  function keepZh(note){
   const top=detail.scrollTop;
   active=note;tab='中译';repaint();paintSide();detail.scrollTop=top;
-  focusPair48(note,false);
+  focusPair48(note,false);savedPreview87(note);noteButton87([note]);
   requestAnimationFrame(()=>{
    if(disposed||active!==note)return;
    const hit=source.querySelector('.hit[data-note]');
@@ -3237,7 +3550,10 @@ function reader(root,r,d,iv,v,a,rev){
    detail.append(pagingZh());
    detail.append(h('div',{class:'side-caption'},label(pg),'　/　',page.edition53||'中译',v.translated?'　·　有译文 '+v.translated+' 页':''));
    if(page.zh){
-    if(page.pairs53?.length||(v.publicText&&window.BILINGUAL?.[pg]?.length))detail.lastChild.append('　·　点译文定位原句');
+    const caption=detail.lastChild;
+    if(page.from87)caption.append('　·　译文见第 '+page.from87+' 页');
+    if(page.links87?.length||page.pairs53?.length||(v.publicText&&window.BILINGUAL?.[pg]?.length))caption.append('　·　点译文定位原句');
+    if(a.retry87)caption.append('　·　原句索引暂不可用 ',btn('重试',route,{class:'retry87'}));
     detail.append(selectable(page.zh,'translation'))
    }
    else detail.append(h('p',{class:'empty'},'此页暂无对照译文。'),...(a.pages||[]).filter(p=>p.zh).slice(0,12).map(p=>link(label(p.page),param(p.page),'jump')));
@@ -3310,9 +3626,10 @@ function reader(root,r,d,iv,v,a,rev){
     boxes=n.lang==='translation'?peerBox(n):n.boxes||[];
     if(!boxes.length&&n.lang==='original'&&!n.rectangles?.length)boxes=phraseBoxes(plane,n.quote);
     if(viewport&&n.lang!=='translation'&&n.rectangles?.length)boxes=n.rectangles.map(rr=>{let [x,y,x1,y1]=viewport.convertToViewportRectangle(rr);return [Math.min(x,x1)/viewport.width*100,Math.min(y,y1)/viewport.height*100,Math.abs(x1-x)/viewport.width*100,Math.abs(y1-y)/viewport.height*100]});
-   }else if(n.page!==pg&&n.origin?.page===pg&&(n.origin.boxes?.length||n.origin.quote)){
+   }else if(n.page!==pg&&!n.origin?.auto87&&n.origin?.page===pg&&(n.origin.boxes?.length||n.origin.quote)){
     boxes=n.origin.boxes?.length?n.origin.boxes:phraseBoxes(plane,n.origin.quote);
    }
+   for(const p of crossHere87(n))boxes=boxes.concat(rectangles87(p));
    for(const p of parts59(n))if(p.page===pg&&p.lang==='translation')boxes=boxes.concat(peerBox(p));
    for(const p of parts59(n))if(p.page===pg&&p.lang!=='translation')boxes=boxes.concat(p.boxes?.length?p.boxes:p.quote?phraseBoxes(plane,p.quote):[]);
    if(!boxes.length)continue;
@@ -3320,11 +3637,16 @@ function reader(root,r,d,iv,v,a,rev){
   }
  }
  function repaint(){
-  if(mode==='text'||!scan){source.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原文文字层'),page.text?selectable(page.text,'original'):h('p',{},v.arriving?'本页扫描件正在传输，稍后重新打开即可查看。':'本页暂无文字。可点 OCR 识别，或回原页框选批注。')))}
+  if(mode==='text'||!scan){source.replaceChildren(h('div',{class:'transcript'},h('div',{class:'side-caption'},label(pg)+'　/　原文文字层'+(page.order87?'　·　'+page.order87:'')),page.text?selectable(page.text,'original'):h('p',{},v.arriving?'本页扫描件正在传输，稍后重新打开即可查看。':'本页暂无文字。可点 OCR 识别，或回原页框选批注。')))}
   else {if(!source.contains(plane))source.replaceChildren(plane);overlays()}
+  if((mode==='text'||!scan)&&page.priorText87){
+   const older=h('details',{class:'older87'},h('summary',{},'查看原有文字层'));
+   older.addEventListener('toggle',()=>{if(older.open&&!older.querySelector('.typeset'))older.append(selectable(page.priorText87,'original'))});
+   source.append(older)
+  }
  }
  function setMode(m){
-  mode=m;switchBtn.setAttribute('aria-pressed',String(mode==='scan'));textBtn.setAttribute('aria-pressed',String(mode==='text'));rectBtn.hidden=mode==='text';repaint();scheduleEcho();if(active)focusPair48(active,true)
+  mode=m;switchBtn.setAttribute('aria-pressed',String(mode==='scan'));textBtn.setAttribute('aria-pressed',String(mode==='text'));rectBtn.hidden=mode==='text';repaint();scheduleEcho();if(active){focusPair48(active,true);if(!echo){clearPreview87();savedPreview87(active)}}
  }
  plane.onpointerdown=e=>{
   if(!rectMode||e.button!==0)return;e.preventDefault();let r=plane.getBoundingClientRect();let left=e.clientX-r.left,top=e.clientY-r.top;
@@ -3353,7 +3675,7 @@ function reader(root,r,d,iv,v,a,rev){
      disposeLayer();media.replaceWith(canvas);media=canvas;viewport=cached.viewport;overlays();
      if(window.pdfSelection){
       window.pdfSelection(lib,p,viewport,plane,sel=>pop({...sel,lang:'pdf'}))
-       .then(ok=>{if(disposed||seq!==renderSeq)return;if(!ok&&ocrLayer){if(page.ocr53?.length)applyWords({words:page.ocr53,text:page.text});else sessionDB('get',ocrKey).then(saved=>{if(!disposed&&seq===renderSeq)applyWords(saved)}).catch(()=>{})}})
+       .then(ok=>{if(disposed||seq!==renderSeq)return;if(page.words87||!ok&&ocrLayer){if(page.ocr53?.length)applyWords({words:page.ocr53,text:page.text});else sessionDB('get',ocrKey).then(saved=>{if(!disposed&&seq===renderSeq)applyWords(saved)}).catch(()=>{})}})
        .catch(()=>{});
       disposeLayer=()=>window.pdfSelection.clear?.(plane)
      }
