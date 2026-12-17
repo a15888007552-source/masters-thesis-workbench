@@ -2110,7 +2110,7 @@ function viewSearch(r){
  }
  function draw(){
   drawNotes();
-  hits.sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?-1:1)*((+a.d.year||0)-(+b.d.year||0)):b.rank-a.rank);
+  hits.sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?-1:1)*((parseInt(a.d.year,10)||0)-(parseInt(b.d.year,10)||0)):b.rank-a.rank);
   const grouped=new Map();
   for(const x of hits){const root=rootOf21(x.d);if(!grouped.has(root.id))grouped.set(root.id,[]);grouped.get(root.id).push(x)}
   out.replaceChildren(...Array.from(grouped.values(),matches=>{
@@ -2120,7 +2120,7 @@ function viewSearch(r){
  }
  sort.onchange=draw;
  (async()=>{
-  let list=bookRows.filter(d=>(formal21(d)||!!P.get('level'))&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||+d.year<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
+  let list=bookRows.filter(d=>(formal21(d)||!!P.get('level'))&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||(parseInt(d.year,10)||0)>=+P.get('from'))&&(!P.get('until')||(parseInt(d.year,10)||Infinity)<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).length:v.translated))));
   list=list.flatMap(row=>parts21(row).filter(d=>d.id===row.id||row.level==='工作区'||d.level!=='工作区'||['书中章节','期刊'].includes(row.kind)||d.versions.some(v=>v.count>200)));
   // First pass: instant search across all local notes in localStorage (0 network)
   const seenNote=new Set();
@@ -2130,6 +2130,11 @@ function viewSearch(r){
     noteHits.push({d:null,pgLabel:'总随记',mine:true,href:'#/',n:{body:jot,source:'总随记',created:0}})
    }
    for(const d of list){
+    const bn=read(bigKey42(d),null);
+    if(bn?.text&&matchCondNotes(norm(plain19(bn.text)))){
+     const bk='big|'+d.id;
+     if(!seenNote.has(bk)){seenNote.add(bk);noteHits.push({d,pgLabel:'大笔记',mine:true,href:slug(d.id),n:{body:bn.text,source:'大笔记',created:bn.updated||0}})}
+    }
     for(const [iv,v] of d.versions.entries()){
      const ownList=read(code(d.id,iv),[]);
      for(const n of ownList){
@@ -2305,7 +2310,7 @@ function richEditor19(value,onchange,placeholder){
  ed.addEventListener('compositionstart',()=>{composing=true});
  ed.addEventListener('compositionend',()=>{composing=false;sync()});
  ed.addEventListener('input',sched);
- ed.addEventListener('blur',()=>{if(!composing&&edTimer)sync()});
+ ed.addEventListener('blur',()=>{if(composing){composing=false;sync()}else if(edTimer)sync()});
  ed.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey){e.preventDefault();document.execCommand('insertLineBreak')}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='b'){e.preventDefault();cmd('bold')}});
  ed.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'))});
  const cmd=(c,v)=>{ed.focus();document.execCommand('styleWithCSS',false,false);document.execCommand(c,false,v);sync()};
