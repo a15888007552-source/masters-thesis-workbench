@@ -29,6 +29,7 @@ function marked(text, ts) {
 const views = { home: document.getElementById('v-home'), other: document.getElementById('v-other') };
 const nav = document.querySelector('.wb-nav'), pill = document.querySelector('.wb-nav-pill');
 const dash = document.querySelector('.is-dashboard');
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 function parse() {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, qs] = raw.split('?');
@@ -38,7 +39,7 @@ function parse() {
   if (seg[0] === 'advanced') return { name: 'adv', key: 'adv' };
   if (seg[0] === 'search') return { name: 'search', key: 'adv', P };
   if (seg[0] === 'nav') return { name: 'nav', key: 'nav', P };
-  if (seg[0] === 'doc' && seg[1]) return { name: 'doc', key: 'nav', id: decodeURIComponent(seg[1]), P };
+  if (seg[0] === 'doc' && seg[1]) return { name: 'doc', key: 'nav', id: safeDecode(seg[1]), P };
   if (seg[0] === 'help'||seg[0]==='data') return { name: 'data', key: 'chapters', P };
   if(seg[0]==='opera')return {name:'opera',key:'opera',P};
   if(seg[0]==='roundtable')return {name:'roundtable',key:'roundtable',P};
@@ -107,7 +108,7 @@ const pageHead = (crumbs, title, lead) => h('header', { class: 'wb-pagehead' },
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const btn=(t,fn,attrs={})=>h('button',{type:'button',class:'wb-ghost',onclick:fn,...attrs},t);
-const link=(t,href,cls='')=>h('a',{href,class:cls},t);
+const link=(t,href,cls='')=>h('a',{href,class:cls,...(/^https?:\/\//i.test(String(href||''))?{target:'_blank',rel:'noopener noreferrer'}:{})},t);
 const slug=(id,p={})=>'#/doc/'+encodeURIComponent(id)+(Object.keys(p).length?'?'+new URLSearchParams(p):'');
 const code=(id,v)=>'thesis:v1:'+id+':'+v;
 const read=(k,d)=>{try{
@@ -469,7 +470,7 @@ function lead(d){
 let intent;
 document.addEventListener('pointerover',e=>{
  const a=e.target.closest('a[href^="#/doc/"]');if(!a||a.contains(e.relatedTarget))return;
- clearTimeout(intent);intent=setTimeout(()=>{if(a.matches(':hover'))lead(byId(decodeURIComponent(a.hash.split('/')[2].split('?')[0])))},65)
+ clearTimeout(intent);intent=setTimeout(()=>{if(a.matches(':hover'))lead(byId(safeDecode(a.hash.split('/')[2].split('?')[0])))},65)
 },{passive:true});
 window.addEventListener('load',()=>setTimeout(()=>{
  if(navigator.connection?.saveData||location.hash.startsWith('#/doc/'))return;
@@ -1799,7 +1800,7 @@ function bibtexKey88(d){
  }
  const w=(String(d?.title||'').match(/[A-Za-z]{3,}/)||[''])[0].toLowerCase();
  const idPart=String(d?.id||'ref').toLowerCase().replace(/[^a-z0-9]/g,'');
- return (sur||idPart)+yr+(sur&&w?w:'')
+ return (sur||idPart)+yr+(sur?(w||idPart.slice(-4)):'')
 }
 function formatCitations88(d,opts={}){
  const isZh=isZhDoc88(d),v=opts.v||d.versions?.[0];
