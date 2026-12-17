@@ -1705,6 +1705,10 @@ body.wb .reader {
   color: var(--db-ink) !important;
 }
 
+body.wb .reader.focus {
+  z-index: 80 !important;
+}
+
 body.wb .rd-title {
   background: var(--db-bg) !important;
   border-bottom: 1px solid var(--db-line) !important;
@@ -2337,6 +2341,10 @@ body.wb dialog.drawer42 .top42 button:nth-of-type(1) {
   font-weight: 600;
 }
 
+body.wb dialog.drawer42 .memo .rich-bar {
+  background: var(--db-sheet) !important;
+}
+
 body.wb dialog.drawer42 .read42,
 body.wb dialog.drawer42 .rich-ed {
   background: transparent !important;
@@ -2412,6 +2420,11 @@ body.wb .library-door .enter-library {
   border-radius: 3px !important;
 }
 
+:root[data-theme="dark"] body.wb .library-door .enter-library {
+  color: #161411 !important;
+  font-weight: 600;
+}
+
 body.wb .inkpop button:not(.ink) {
   background: transparent !important;
   border: 0 !important;
@@ -2436,6 +2449,27 @@ body.wb .menu41 a:hover {
   color: var(--db-clay-ink) !important;
 }
 
+body.wb .menu41 button.remove41 {
+  color: #b42029 !important;
+  border-top: 1px solid var(--db-line) !important;
+}
+
+body.wb .menu41 button.remove41:hover,
+body.wb .menu41 button.remove41:focus-visible {
+  color: #9e151d !important;
+  background: rgba(229, 57, 64, 0.12) !important;
+}
+
+:root[data-theme="dark"] body.wb .menu41 button.remove41 {
+  color: #ff8e92 !important;
+}
+
+:root[data-theme="dark"] body.wb .menu41 button.remove41:hover,
+:root[data-theme="dark"] body.wb .menu41 button.remove41:focus-visible {
+  color: #ffb3b6 !important;
+  background: rgba(229, 57, 64, 0.22) !important;
+}
+
 /* 伙伴交流台去纯白输入盒并兼容明暗底色 */
 body.wb .workbench-table {
   --paper: var(--db-bg);
@@ -2444,6 +2478,10 @@ body.wb .workbench-table {
   --ink: var(--db-ink);
   --weak: var(--db-ink-3);
   --border: var(--db-line);
+}
+
+:root[data-theme="dark"] body.wb .workbench-table {
+  color-scheme: dark;
 }
 
 body.wb .workbench-table #composer {

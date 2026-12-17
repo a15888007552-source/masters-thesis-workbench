@@ -136,7 +136,7 @@ body.reading{overflow:hidden}
  .strip,.side-tabs,.controls{gap:3px}.strip .wb-ghost,.side-tabs .wb-ghost{font-size:13px;padding:4px 7px}
  .side-tabs{position:sticky;top:0;background:var(--db-raise);z-index:4}.turn{gap:2px}
  .read-source{padding:9px}.record{gap:12px;grid-template-columns:58px minmax(0,1fr) 14px}.record .cover{width:58px;height:82px}.record h3{font-size:16px}
- .wb .wb-vers ul{position:fixed;inset:22dvh 4vw auto;z-index:30;max-width:92vw}
+ .wb .wb-vers ul{position:fixed;inset:22dvh 4vw auto;z-index:90;max-width:92vw}
  .wb .wb-quick{display:none}.choices{gap:4px}.choices b{width:100%}.choices a{padding:4px 8px}
 }
 
@@ -251,6 +251,7 @@ body:has(.library) .wb-foot{display:none}
 .reading .wb-head{height:37px}
 .wb .wb-brand{align-self:center}
 .wb #msg{pointer-events:none}
+.wb #msg button,.wb #msg a{pointer-events:auto}
 .reading .memo .typeset,.reading .attachment .typeset{cursor:text}
 .reading .turn input[type=number]{width:57px}
 .wb .wb-main .denied{max-width:1050px}
