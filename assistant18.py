@@ -518,6 +518,8 @@ def use_snapshot(cat,data):
                 issues.append({"key":k})
                 continue
             for index,n in enumerate(val):
+                if isinstance(n,dict) and n.get("hidden"):
+                    continue
                 notes+=1
                 try:location(d,i,v,n["page"])
                 except (ReaderError,KeyError,TypeError):
@@ -557,7 +559,7 @@ def document(cipher,cat,args):
         p=next((p for p in pages if p["page"]==page_num),None)
         if p is None:raise ReaderError("此页缺少页记录。")
         fixed=record.get("notes",[])
-        all_notes=fixed+local_notes(cat,d,i)
+        all_notes=[n for n in fixed+local_notes(cat,d,i) if not (isinstance(n,dict) and n.get("hidden"))]
         out.update(label=p.get("label",""),text=p.get("text",""),zh=p.get("zh",""),
                    notes=[{**n,"number":j,"reader_url":link(d,i,page_num,j,n.get("created"))}
                           for j,n in enumerate(all_notes,1) if n.get("page")==page_num])
@@ -574,10 +576,19 @@ def document(cipher,cat,args):
 
 def excerpt(text,q):
     value=" ".join(unicodedata.normalize("NFKC",text or "").split())
-    at=value.casefold().find(q)
+    folded=value.casefold()
+    at=folded.find(q)
     if at<0:return None
-    lo=max(0,at-65)
-    hi=at+len(q)+95
+    if len(folded)!=len(value):
+        pos=[]
+        for idx,ch in enumerate(value):
+            pos.extend([idx]*len(ch.casefold()))
+        start=pos[at]
+        end=pos[min(len(pos)-1,at+len(q)-1)]+1 if q else start
+    else:
+        start,end=at,at+len(q)
+    lo=max(0,start-65)
+    hi=end+95
     return ("…" if lo else "")+value[lo:hi]+("…" if hi<len(value) else "")
 
 
@@ -606,7 +617,8 @@ def search_text(cipher,cat,args):
             for d,i,v,k in members:
                 fixed=records.get(k,[])
                 local=local_notes(cat,d,i)
-                for j,n in enumerate(fixed+local,1):
+                active=[n for n in fixed+local if not (isinstance(n,dict) and n.get("hidden"))]
+                for j,n in enumerate(active,1):
                     if isinstance(n,dict):
                         num,body,quoted,precise,lang,source=(n.get(a)for a in ("page","body","quote","matched","lang","source"))
                     else:num,body,quoted,precise,lang,source=n

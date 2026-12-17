@@ -2482,6 +2482,69 @@ body.wb .workbench-table {
 
 :root[data-theme="dark"] body.wb .workbench-table {
   color-scheme: dark;
+  --green: #7bc097;
+  --accent: var(--db-clay);
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .bubble {
+  background: #2b2620 !important;
+  color: var(--db-ink) !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .own .bubble {
+  background: #22352c !important;
+  color: var(--db-ink) !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .ref,
+:root[data-theme="dark"] body.wb .workbench-table #quote-text {
+  background: rgba(242, 236, 224, 0.07) !important;
+  border-left-color: #7bc097 !important;
+  color: var(--db-ink-2) !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .topic.chosen {
+  background: rgba(123, 192, 151, 0.16) !important;
+  color: #9dd4b3 !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .new-topic {
+  border-color: var(--db-line-2) !important;
+  color: #9dd4b3 !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .new-topic:not(:disabled):hover {
+  background: rgba(123, 192, 151, 0.14) !important;
+  color: #c2e8d1 !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .heading {
+  border-bottom-color: var(--db-line) !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .place-name,
+:root[data-theme="dark"] body.wb .workbench-table .me {
+  background: rgba(123, 192, 151, 0.16) !important;
+  color: #b7e2c8 !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .icon {
+  color: var(--db-ink-2) !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .icon:hover,
+:root[data-theme="dark"] body.wb .workbench-table .icon:focus-visible {
+  background: rgba(242, 236, 224, 0.1) !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table .reply,
+:root[data-theme="dark"] body.wb .workbench-table .day,
+:root[data-theme="dark"] body.wb .workbench-table .eyebrow {
+  color: var(--db-ink-3) !important;
+}
+
+:root[data-theme="dark"] body.wb .workbench-table dialog p {
+  color: var(--db-ink-2) !important;
 }
 
 body.wb .workbench-table #composer {

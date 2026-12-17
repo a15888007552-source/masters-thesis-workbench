@@ -125,6 +125,7 @@ def main():
   time.sleep(6)
  emit({'seat':s.role,'messages':[]})
 if __name__=='__main__':
+ if hasattr(sys.stdin,'reconfigure'):sys.stdin.reconfigure(encoding='utf8')
  if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(encoding='utf8')
  try:main()
  except KeyboardInterrupt:pass
