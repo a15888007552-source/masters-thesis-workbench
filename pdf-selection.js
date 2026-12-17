@@ -33,6 +33,7 @@
       const style = getComputedStyle(canvas);
       const width = parseFloat(style.width) || canvas.clientWidth;
       const height = parseFloat(style.height) || canvas.clientHeight;
+      if (!width || !height || !viewport.width || !viewport.height) return;
       layer.style.left = canvas.offsetLeft + 'px';
       layer.style.top = canvas.offsetTop + 'px';
       layer.style.transform = 'scale(' + width / viewport.width + ',' +
@@ -250,10 +251,10 @@
     clear(wrapper);
     const canvas=wrapper.querySelector('canvas,img');
     if(!canvas||!words?.length)return false;
-    const layer=document.createElement('div');layer.className='pdfTextLayer scanText';
-    const view={layer,canvas,select,pending:false};views.set(wrapper,view);
     const W=canvas.naturalWidth||canvas.width,H=canvas.naturalHeight||canvas.height;
     if(!W||!H)return false;
+    const layer=document.createElement('div');layer.className='pdfTextLayer scanText';
+    const view={layer,canvas,select,pending:false};views.set(wrapper,view);
     layer.style.width=W+'px';layer.style.height=H+'px';
     const ctx=document.createElement('canvas').getContext('2d');
     let last=null;
@@ -271,9 +272,11 @@
     }
     wrapper.append(layer);
     const size=()=>{const st=getComputedStyle(canvas);
+      const cw=parseFloat(st.width)||canvas.clientWidth,ch=parseFloat(st.height)||canvas.clientHeight;
+      if(!cw||!ch)return;
       layer.style.left=canvas.offsetLeft+'px';
       layer.style.top=canvas.offsetTop+'px';
-      layer.style.transform='scale('+(parseFloat(st.width)||canvas.clientWidth)/W+','+(parseFloat(st.height)||canvas.clientHeight)/H+')'
+      layer.style.transform='scale('+cw/W+','+ch/H+')'
     };
     size();view.observer=new ResizeObserver(size);view.observer.observe(canvas);view.observer.observe(layer.parentElement);
     return true

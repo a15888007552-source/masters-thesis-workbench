@@ -237,7 +237,7 @@ function groupedTile21(row,filter,query){
  const active=mine?g.items.find(written21):filter==='有中译'?g.items.find(d=>d.versions.some(v=>v.translated)):filter==='有批注'?g.items.find(d=>written21(d)||d.versions.some(v=>v.notes)):null;
  const card=active&&active!==main?tile(active,mine?myNotesLink(active):{}):tile({...row,members21:g.items},mine&&hasMainNote?myNotesLink(main):{});
  if(!children.length&&!g.def.sections?.[main.id])return card;
- const match=d=>query&&norm(d.title+' '+publine(d)+' '+familyName21(g,d)).includes(norm(query));
+ const match=d=>{if(!query)return false;const hay=norm(d.title+' '+publine(d)+' '+familyName21(g,d));return terms(query).every(t=>hay.includes(norm(t)))};
  const show=mine&&children.some(written21)||!!query&&children.some(match);
  const sub=h('details',{class:'family-list',open:!!show},h('summary',{},[
    g.list.length?(row.level==='工作区'?g.list.length+' 份关联文件':g.list.length+' 份选文、版本或笔记'):'',
@@ -311,7 +311,7 @@ function importNotes(j){
    if(changed)save(k,prior);continue
   }
   if(k==='thesis:v1:jot'&&typeof v==='string'){let w=read(k,'');if(!w.includes(v))save(k,[w,v].filter(Boolean).join('\n'));$('#jot').value=read(k,'')}
-  else if(Array.isArray(v)){let old=read(k,[]);save(k,old.concat(v.filter(n=>n&&typeof n.body==='string'&&!old.some(m=>JSON.stringify(m)===JSON.stringify(n)))))}
+  else if(Array.isArray(v)){let old=read(k,[]);save(k,old.concat(v.filter(n=>n&&(typeof n.body==='string'||n.hidden===true)&&!old.some(m=>JSON.stringify(m)===JSON.stringify(n)))))}
  }setLibrary();route();message('章节和笔记已保存。')
 }
 let jotTimer=0;
@@ -370,7 +370,7 @@ async function scanImage(v,n,alt,priority='high'){
   if(f)try{localURL=URL.createObjectURL(await f.native())}catch{}
   const img=new Image();img.referrerPolicy='no-referrer';img.draggable=false;img.fetchPriority=priority;
   if(!localURL&&!url)throw Error();
-  if(!localURL&&url&&'caches' in window)try{localURL=URL.createObjectURL(await savedURL(url,priority))}catch{}
+  if(!localURL&&url&&'caches' in window)try{const b=await savedURL(url,priority);if(b)localURL=URL.createObjectURL(b)}catch{}
   img.src=localURL||url;
   try{await img.decode()}catch(err){if(localURL){URL.revokeObjectURL(localURL);localURL=null}if(!url)throw err;img.src=url;await img.decode()}
   if(localURL)assetUrls.set(img,localURL);
@@ -522,16 +522,18 @@ function localOcr(media,lang,status,isStale){
    if(isStale?.())return null;
    status('正在识别本页…');
    const w=media.naturalWidth||media.width,H=media.naturalHeight||media.height;
+   if(!w||!H)throw Error('media');
    const canvas=h('canvas',{width:w,height:H});
-   const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,w,H);ctx.drawImage(media,0,0,w,H);
-   const {data}=await currentWorker.recognize(canvas,{}, {text:true,blocks:true});
-   const words=[];
-   for(const b of data.blocks||[])for(const para of b.paragraphs||[])for(const line of para.lines||[])for(const part of line.words||[]){
-    const {x0,y0,x1,y1}=part.bbox;if(!part.text.trim()||x1<=x0||y1<=y0)continue;
-    words.push([100*x0/w,100*y0/H,100*(x1-x0)/w,100*(y1-y0)/H,part.text])
-   }
-   canvas.width=1;
-   return {text:data.text.trim(),words}
+   try{
+    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,w,H);ctx.drawImage(media,0,0,w,H);
+    const {data}=await currentWorker.recognize(canvas,{}, {text:true,blocks:true});
+    const words=[];
+    for(const b of data.blocks||[])for(const para of b.paragraphs||[])for(const line of para.lines||[])for(const part of line.words||[]){
+     const {x0,y0,x1,y1}=part.bbox;if(!part.text.trim()||x1<=x0||y1<=y0)continue;
+     words.push([100*x0/w,100*y0/H,100*(x1-x0)/w,100*(y1-y0)/H,part.text])
+    }
+    return {text:data.text.trim(),words}
+   }finally{canvas.width=canvas.height=0}
   }finally{
    ocrIdleTimer=setTimeout(freeOcrWorker,60000)
   }
@@ -585,7 +587,7 @@ function phraseBoxes(plane,text){
   }
  }
  if(start<0)return [];
- const box=plane.getBoundingClientRect();if(!box.width)return [];
+ const box=plane.getBoundingClientRect();if(!box.width||!box.height)return [];
  let rects=[];
  for(const o of parts){
   if(o.end<=start||o.start>=end)continue;
@@ -593,8 +595,10 @@ function phraseBoxes(plane,text){
   let bounds=[],k=0;
   for(const c of raw){for(const unit of normSeq(c))bounds.push(k);k+=c.length}
   const r=document.createRange();
-  r.setStart(el.firstChild,bounds[Math.max(0,start-o.start)]||0);
-  r.setEnd(el.firstChild,bounds[end-o.start]??raw.length);
+  const sStart=Math.min(raw.length,bounds[Math.max(0,start-o.start)]??0);
+  const sEnd=Math.min(raw.length,Math.max(sStart,bounds[end-o.start]??raw.length));
+  r.setStart(el.firstChild,sStart);
+  r.setEnd(el.firstChild,sEnd);
   for(const s of r.getClientRects())if(s.width&&s.height)rects.push([(s.left-box.left)/box.width*100,(s.top-box.top)/box.height*100,s.width/box.width*100,s.height/box.height*100])
  }
  return mergeRectangles(rects)
@@ -780,8 +784,8 @@ async function installReading(file){
    }
    const used=new Set([...entries.values()].flatMap(x=>[x.file,x.cover]).filter(Boolean));
    info.map=Object.fromEntries(entries);
-   info.keys=[...used];
-   info.index=Object.fromEntries(info.keys.map(k=>[k,info.index[k]||prior.index[k]]));
+   info.index=Object.fromEntries([...used].map(k=>[k,info.index[k]||prior.index[k]]).filter(([,v])=>v));
+   info.keys=Object.keys(info.index);
   }
   await sessionDB('put','desk',info);
   if(prior?.keys)for(const k of prior.keys)if(!info.index[k])await sessionDB('del','asset/'+k);
@@ -1071,9 +1075,12 @@ async function prompt18(){
    setLibrary();route();doorControl18();
    if(lock.notes24)connectNotes24(lock,access).catch(()=>message('笔记保存在本机，正在重试同步。'))
   }catch(e){
-   if(!panel.open)panel.showModal();if(viaSession){try{sessionStorage.removeItem(session18)}catch{}}
+   if(!panel.open)panel.showModal();
+   if(viaSession){try{sessionStorage.removeItem(session18)}catch{}}
+   const staleStored=viaSession==='stored'&&e?.name==='OperationError';
+   if(staleStored)sessionDB('del',device19).catch(()=>{});
    busy=false;go.disabled=other.disabled=see.disabled=input.disabled=false;
-   line.textContent=e.message==='denied'?'密码或密钥不正确，请重新输入。':'书库暂时连接不上，请重试。';
+   line.textContent=e.message==='denied'?'密码或密钥不正确，请重新输入。':staleStored?'密码已更新，请重新输入。':'书库暂时连接不上，请重试。';
    input.focus();input.select()
   }
  }
@@ -1155,7 +1162,8 @@ async function loadView(view,raw=null){
 
 function viewData(){
  const info=h('p',{id:'data-state'},pack?(pack.online?'在线书库 · ':'我的书库 · ')+bookCount21()+' 条　'+(pack.online?'在线阅读':pack.view.scanKey('@ms/504')?'扫描页已载入':pack.index.docs.find(x=>x.id==='1917')?.versions[0]?.file?'阅读版已载入':''):'公开书库');
- return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,read('thesis:v1:project',null)?h('p',{},read('thesis:v1:project',null).progress.title):null,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack&&!pack.online?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,pack?.online?null:copyDesk())
+ const projTitle=read('thesis:v1:project',null)?.progress?.title;
+ return h('section',{class:'wb-data'},h('h1',{},'资料管理'),info,projTitle?h('p',{},projTitle):null,h('div',{class:'data-row'},btn('导入笔记或阅读资料',selectFile),btn('导出新增笔记',backup),link('打开书库 →','#/nav')),sizes(),pack&&!pack.online?h('details',{},h('summary',{},'阅读缓存'),btn('清除阅读缓存',detach)):null,pack?.online?null:copyDesk())
 }
 const outlineKey='thesis:v1:outline';
 function visible34(c,rs){return !rs||rs.has(c.doc)||c.linked34||c.added34||(!c.title&&!c.label)}
@@ -1291,11 +1299,11 @@ function bigNote42(d){
  pendingFlushes.add(syncLatest42);
  document.body.append(drawer);view();drawer.showModal();
 }
-let chListCache57={sig:'',val:null};
+let chListCache57={sig:'',pack:null,val:null};
 function chapterList(){
  const rawC=localStorage.getItem(outlineKey)||'',rawP=localStorage.getItem('thesis:v1:project')||'',pRef=pack?.index?.progress;
  const sig=rawC+'\0'+rawP+'\0'+(Array.isArray(pRef?.chapters)?pRef.chapters.length:0);
- if(chListCache57.val&&chListCache57.sig===sig)return chListCache57.val;
+ if(chListCache57.val&&chListCache57.sig===sig&&chListCache57.pack===pack)return chListCache57.val;
  const custom=read(outlineKey,null);
  const parts=read('thesis:v1:project',null)?.parts;
  let res;
@@ -1308,7 +1316,7 @@ function chapterList(){
    return {id:'part'+i,title:t.replace(/^([一二三四五六七八九十]+)\s+/,'第$1章　'),description,stage}
   })
  }
- chListCache57={sig,val:res};
+ chListCache57={sig,pack,val:res};
  return res
 }
 function chapterData(id){return read('thesis:v1:chapter:'+id,{text:'',cards:[]})}
@@ -3134,7 +3142,7 @@ function reader(root,r,d,iv,v,a,rev){
  area.style.setProperty('--col',initW+'%');
  const setSplit=w=>{const c=Math.round(Math.max(32,Math.min(76,w))*10)/10;area.style.setProperty('--col',c+'%');grip.setAttribute('aria-valuenow',String(Math.round(c)));return c};
  grip.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();e.stopPropagation();const cur=parseFloat(area.style.getPropertyValue('--col'))||60;const next=setSplit(cur+(e.key==='ArrowLeft'?-2:2));save('thesis:width',next);scheduleCrisp()};
- grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);grip.onpointermove=p=>{let b=area.getBoundingClientRect();setSplit(100*(p.clientX-b.left)/b.width)};grip.onlostpointercapture=()=>{grip.onpointermove=null;save('thesis:width',parseFloat(area.style.getPropertyValue('--col')));scheduleCrisp()}};
+ grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);grip.onpointermove=p=>{let b=area.getBoundingClientRect();if(b.width)setSplit(100*(p.clientX-b.left)/b.width)};grip.onlostpointercapture=()=>{grip.onpointermove=null;const w=parseFloat(area.style.getPropertyValue('--col'));if(Number.isFinite(w))save('thesis:width',w);scheduleCrisp()}};
  const palette=(fn,cur=-1)=>{
   const activeSet=cur instanceof Set?cur:(cur>=0?new Set([cur]):null);
   return h('span',{class:'palette',role:'group','aria-label':'批注颜色与分类（支持多选）'},colors.map((c,i)=>btn(inkTokens55[i],()=>fn(i),{class:'ink'+(activeSet?.has(i)?' picked':'')+(i===errorInk51?' mistake51':'')+(i===doubtInk55?' doubt55':''),style:'--ink:'+c+';--accent:'+inkAccents55[i],title:inkLabels51[i]+(activeSet?'（点击增删）':''),'aria-label':inkLabels51[i],'aria-pressed':activeSet?String(activeSet.has(i)):null})))
@@ -3461,7 +3469,7 @@ function reader(root,r,d,iv,v,a,rev){
   const at=pageIndex87(e);
   if(at!=null){noteButton87();echoMark({at,quote:page.zh[at]})}
  }
- const exitEcho=e=>{if(e.key==='Escape')stopEcho()};
+ const exitEcho=e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))stopEcho()};
  const pressEcho=e=>{
   if((echo||previewNode87)&&!e.target.closest('.inkpop,.view87')&&e.target!==switchBtn&&e.target!==textBtn)stopEcho()
  };
@@ -3491,7 +3499,7 @@ function reader(root,r,d,iv,v,a,rev){
   let start=0;for(let end of stops){
    let match=ranges.filter(z=>start>=z.start&&end<=z.end),s=text.slice(start,end);
    if(notes47&&start===cut47)box.append(notes47);
-   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key))e.currentTarget.click()},class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:e=>tapAnchor87(match.map(m=>m.n),lang,e)},s):marked(s,terms(r.P.get('q')||'')));start=end
+   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.currentTarget.click()}},class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:e=>tapAnchor87(match.map(m=>m.n),lang,e)},s):marked(s,terms(r.P.get('q')||'')));start=end
   }
   const mark59=()=>{
    let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return null;
@@ -4022,7 +4030,7 @@ function viewStage76(r){
  const area=h('section',{class:'stage76','aria-label':'歌剧分场'},h('p',{role:'status'},'正在读取分场目录…'));
  const life=new AbortController(),key=outlineKey19;
  current={dispose(){life.abort()}};
- import('./stage76/player.js?v=4').then(m=>{
+ import('./stage76/player.js?v=5').then(m=>{
   if(life.signal.aborted)return;
   return m.mount(area,r.P,life.signal,h,async data=>JSON.parse(decode18(await unpack(await open18(key,data,'stage-index76')))),data=>open18(key,data,'stage76'))
  }).catch(()=>{if(!life.signal.aborted)area.replaceChildren(h('p',{},'分场目录暂时无法载入。'),btn('重试',routeNow))});

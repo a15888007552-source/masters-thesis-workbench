@@ -206,8 +206,8 @@ export async function mount(root,P,life,h,decode,open){
    body=el('div','op-tracks');
    const box=el('div','op-section'),toggle=button('',()=>{expand(box,!box.classList.contains('op-expanded'))},'op-group');
    const letter=group||(i?'尾':'序');
-   const count=scenes.filter(q=>group?q.group===group:false).length;
-   toggle.append(el('i','op-rom',letter),el('b','',names[group]||(i?'谢幕':'开场')),el('span','op-amount',(count||(i?1:2))+' 段'),icon('down'));
+   let count=0;for(let j=i;j<scenes.length&&scenes[j].group===group;j++)count++;
+   toggle.append(el('i','op-rom',letter),el('b','',names[group]||(i?'谢幕':'开场')),el('span','op-amount',count+' 段'),icon('down'));
    const fold=el('div','op-fold',body);box.append(toggle,fold);list.append(box);section=box;sections.push(box);
    expand(box,true)
   }
@@ -220,7 +220,7 @@ export async function mount(root,P,life,h,decode,open){
   link.style.setProperty('--n',Math.min(i,10))
  }
  const resume=button('续看 '+fmt(previousTime),()=>{choose(pick(previousTime),previousTime);resume.hidden=true},'op-resume');
- resume.hidden=!(previousTime>4&&previousTime<length-3&&!P.has('scene'));
+ resume.hidden=!(previousTime>4&&previousTime<length-3&&!P.has('scene')&&!P.has('at'));
  const top=el('header','op-top',
   el('div','op-heading',el('h1','op-name',meta.title),el('i','op-ital','Arlecchino')),
   el('div','op-edition',el('span','op-lang','意中双语'),el('span','',meta.production+'　·　2007'),el('span','op-length',icon('time'),fmt(length))));
