@@ -2591,3 +2591,91 @@ body.wb dialog.drawer42 .read42 table.t42{border-collapse:collapse;width:100%;wh
 body.wb dialog.drawer42 .read42 table.t42 th,body.wb dialog.drawer42 .read42 table.t42 td{border:1px solid var(--db-line);padding:7px 10px;vertical-align:top;text-align:left}
 body.wb dialog.drawer42 .read42 table.t42 th{background:var(--db-clay-soft);font-weight:600;color:var(--db-ink)}
 body.wb dialog.drawer42 .read42 table.t42 td:first-child{font-weight:600;white-space:nowrap}
+
+/* 一键复制规范引文 / 脚注（cite88）· 宣纸克制风格，兼顾亮暗主题与平板触控 */
+body.wb .sr-only88{position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none}
+body.wb .rec-side88{display:inline-flex;align-items:center;gap:10px;justify-self:end;flex:none}
+body.wb .cite-row88,
+body.wb .cite-ch88{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:30px;padding:3px 9px;border-radius:3px;
+  font:500 13px/1.3 var(--ed-sans);letter-spacing:.02em;white-space:nowrap;
+  color:var(--db-ink-2);background:transparent;border:1px solid var(--db-line);
+  cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+}
+body.wb .cite-row88:hover,
+body.wb .cite-row88:focus-visible,
+body.wb .cite-ch88:hover,
+body.wb .cite-ch88:focus-visible{
+  background:var(--db-clay-soft)!important;color:var(--db-clay-ink)!important;
+  border-color:var(--db-clay)!important;outline:none;
+}
+body.wb .ch-clean-main .ch-row>.ch-c-rec .cite-ch88{
+  flex:none;margin:0;padding:3px 8px;min-height:28px;font-size:13px;
+}
+body.wb dialog.cite88{
+  width:min(680px,94vw);max-width:94vw;max-height:90dvh;
+  padding:22px 24px 20px;box-sizing:border-box;overflow:auto;
+  border-top:2.5px solid var(--db-clay)!important;
+}
+body.wb dialog.cite88::backdrop{background:rgba(20,16,12,.42)}
+body.wb .cite88-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}
+body.wb .cite88-head h2{margin:0;font:600 19px/1.35 var(--ed-serif);color:var(--db-ink)}
+body.wb .cite88-sub{margin:4px 0 0;font:13px/1.55 var(--ed-sans);color:var(--db-ink-3);overflow-wrap:anywhere}
+body.wb .cite88-x{
+  margin:0!important;flex:none;min-width:34px;min-height:34px;padding:0;
+  border:0!important;background:transparent!important;color:var(--db-ink-3)!important;
+  font-size:22px;line-height:1;border-radius:3px;cursor:pointer;
+}
+body.wb .cite88-x:hover,body.wb .cite88-x:focus-visible{background:var(--db-clay-soft)!important;color:var(--db-clay-ink)!important}
+body.wb .cite88-tabs{
+  display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px;margin-bottom:12px;
+  border-bottom:1px solid var(--db-line);
+}
+body.wb .cite88-tabs button{
+  margin:0!important;min-height:36px;padding:6px 13px;border-radius:3px!important;
+  border:1px solid var(--db-line)!important;background:transparent!important;
+  color:var(--db-ink-2)!important;font:500 14px/1.3 var(--ed-sans);cursor:pointer;
+}
+body.wb .cite88-tabs button:hover{background:var(--db-clay-soft)!important;color:var(--db-clay-ink)!important}
+body.wb .cite88-tabs button[aria-selected="true"]{
+  background:var(--db-clay-soft)!important;color:var(--db-clay-ink)!important;
+  border-color:var(--db-clay)!important;font-weight:600;
+}
+body.wb .cite88-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:12px}
+body.wb .cite88-field{display:inline-flex;align-items:center;gap:8px;font:13.5px/1.4 var(--ed-sans);color:var(--db-ink-2)}
+body.wb .cite88-page{width:136px;min-height:34px;padding:5px 10px!important;font-size:14px!important}
+body.wb .cite88-opt{display:inline-flex;align-items:center;gap:7px;font:13.5px/1.4 var(--ed-sans);color:var(--db-ink-2);cursor:pointer;user-select:none}
+body.wb .cite88-opt input{accent-color:var(--db-clay);width:16px;height:16px;margin:0;cursor:pointer}
+body.wb .cite88-preview{
+  margin:0 0 12px;padding:14px 16px;max-height:38dvh;overflow:auto;
+  background:var(--db-bg-2);border:1px solid var(--db-line);border-left:2.5px solid var(--db-clay);
+  border-radius:3px;color:var(--db-ink);white-space:pre-wrap;overflow-wrap:anywhere;
+  font:15px/1.75 var(--ed-serif);user-select:text;
+}
+body.wb .cite88-preview.is-code{font:13px/1.62 var(--ed-mono);white-space:pre;overflow-x:auto}
+body.wb .cite88-meta{display:grid;gap:6px;margin-bottom:14px}
+body.wb .cite88-orig{margin:0;font:12.5px/1.55 var(--ed-sans);color:var(--db-ink-3);overflow-wrap:anywhere}
+body.wb .cite88-orig b{font-weight:600;color:var(--db-ink-2)}
+body.wb .cite88-ref{font:13px/1.4 var(--ed-sans);color:var(--db-clay-ink);text-decoration:none;justify-self:start}
+body.wb .cite88-ref:hover{text-decoration:underline;text-underline-offset:3px}
+body.wb .cite88-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding-top:10px;border-top:1px solid var(--db-line)}
+body.wb .cite88-foot button{margin:0!important;min-height:38px;padding:7px 16px;border-radius:3px!important;font:500 14px/1.3 var(--ed-sans);cursor:pointer}
+body.wb .cite88-foot .cite88-primary{background:var(--db-clay)!important;color:#FAF6EE!important;border:1px solid var(--db-clay)!important;font-weight:600}
+body.wb .cite88-foot .cite88-primary:hover{filter:brightness(.94)}
+:root[data-theme="dark"] body.wb .cite88-foot .cite88-primary{color:#161411!important}
+body.wb .cite88-foot .cite88-close{background:transparent!important;color:var(--db-ink-2)!important;border:1px solid var(--db-line-2)!important}
+body.wb .cite88-foot .cite88-close:hover{background:var(--db-clay-soft)!important;color:var(--db-clay-ink)!important}
+@media (max-width:1024px),(pointer:coarse){
+  body.wb .cite-row88,body.wb .cite-ch88{min-height:38px;padding:6px 11px;font-size:13.5px}
+  body.wb .cite88-tabs button,body.wb .cite88-foot button{min-height:42px;padding:8px 15px}
+  body.wb .cite88-page{min-height:40px;width:150px}
+  body.wb .cite88-x{min-width:42px;min-height:42px}
+}
+@media (max-width:800px){
+  body.wb .record{grid-template-columns:58px minmax(0,1fr) auto}
+  body.wb .rec-side88{gap:6px}
+  body.wb dialog.cite88{padding:16px 16px 14px}
+  body.wb .cite88-foot{justify-content:stretch}
+  body.wb .cite88-foot button{flex:1 1 auto}
+}

@@ -1605,7 +1605,7 @@ function cleanChapter(s,data,sec,url){
     h('span',{class:'ch-c-muted ch-c-where',title:where},whereShort),
     h('span',{class:'ch-c-kind'},d?h('i',{class:'ch-kind'+(d.level==='一手'?' first':'')},d.kind):null),
     uses,
-    h('span',{class:'ch-c-rec'},d?bigButton42(d):null,notes?h('i',{class:'ch-mark'},'笔记 '+notes):null,(()=>{const r=d?resumeLink(d):{};return r.p?h('i',{class:'ch-mark todo'},'读到第 '+r.p+' 页'):null})(),!notes&&!(d&&resumeLink(d).p)?h('small',{class:'ch-nonote'},'还没读'):null));
+    h('span',{class:'ch-c-rec'},d?bigButton42(d):null,d?citeButton88(d,{v:d.versions?.[0],page:resumeLink(d).p||null,compact:true}):null,notes?h('i',{class:'ch-mark'},'笔记 '+notes):null,(()=>{const r=d?resumeLink(d):{};return r.p?h('i',{class:'ch-mark todo'},'读到第 '+r.p+' 页'):null})(),!notes&&!(d&&resumeLink(d).p)?h('small',{class:'ch-nonote'},'还没读'):null));
    for(const el of row.querySelectorAll('.ch-c-muted,.ch-kind,.ch-mark'))if(!el.title)el.title=el.textContent;
    if(linked.text)uses.querySelector('.cb-write').title=linked.text;
    table.append(row)
@@ -1707,6 +1707,235 @@ function publine(d){
  let issue=d.volume?(d.volume+(d.issue?'('+d.issue+')':'')):(d.issue?'第 '+d.issue+' 期':'');
  return vals([d.author,d.year,d.journal,issue,d.pages]).join(' · ')
 }
+async function copyText88(text,okMsg='已复制到剪贴板'){
+ const s=String(text||'');
+ if(!s)return false;
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(s);message(okMsg);return true}}catch{}
+ try{const ta=h('textarea',{class:'sr-only88',readonly:true});ta.value=s;document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();if(ok){message(okMsg);return true}}catch{}
+ message('请选中引文手动复制');return false
+}
+function isZhDoc88(d){
+ if(!d)return false;
+ if(d.region==='国内')return true;
+ if(d.region==='国外')return false;
+ const sample=[d.author,d.journal,d.publisher].filter(Boolean).join(' ');
+ const zh=(sample.match(/[\u3400-\u9fff]/g)||[]).length,lat=(sample.match(/[A-Za-z]/g)||[]).length;
+ return zh>0&&zh>=lat
+}
+function splitPlacePub88(raw){
+ const s=String(raw||'').trim();
+ if(!s)return {place:'',pub:''};
+ const dot=s.split(/\s*·\s*/);
+ if(dot.length>=2&&dot[0].length<=28&&!/^《/.test(dot[0]))return {place:dot[0].trim(),pub:dot.slice(1).join(' · ').trim()};
+ const col=s.split(/\s*[:：]\s*/);
+ if(col.length>=2&&col[0].length<=28&&!/^《/.test(col[0]))return {place:col[0].trim(),pub:col.slice(1).join(': ').trim()};
+ return {place:'',pub:s}
+}
+function gbtAuthor88(author,isZh){
+ const raw=String(author||'').trim();
+ if(!raw)return '';
+ if(isZh||/[\u3400-\u9fff]/.test(raw))return raw.replace(/\s*[;；]\s*/g,'，');
+ const parts=raw.split(/\s*(?:;|\band\b|\bund\b|&|\/)\s*/i).map(x=>x.trim()).filter(Boolean);
+ const fmtOne=name=>{
+  if(name.includes(',')){
+   const [last,...rest]=name.split(',').map(x=>x.trim()).filter(Boolean);
+   const init=rest.join(' ').split(/[\s.]+/).filter(Boolean).map(w=>w[0].toUpperCase()).join(' ');
+   return [last.toUpperCase(),init].filter(Boolean).join(' ')
+  }
+  const ws=name.split(/\s+/).filter(Boolean);
+  if(ws.length===1)return ws[0].toUpperCase();
+  const last=ws.pop();
+  const init=ws.map(w=>w.replace(/\./g,'')[0]?.toUpperCase()||'').filter(Boolean).join(' ');
+  return [last.toUpperCase(),init].filter(Boolean).join(' ')
+ };
+ const out=parts.slice(0,3).map(fmtOne).join(', ');
+ return parts.length>3?out+', et al.':out
+}
+function extractPageNum88(pageLabel,pageNum){
+ const raw=String(pageLabel||'').trim();
+ if(raw){
+  if(raw.includes('→')){
+   const ends=raw.split('→').map(x=>extractPageNum88(x.trim(),null)).filter(Boolean);
+   if(ends.length===2&&ends[0]!==ends[1])return ends[0]+'–'+ends[1];
+   if(ends[0])return ends[0]
+  }
+  if(/^(?:扫描|前置页)/.test(raw))return raw.split('·')[0].trim();
+  const m=raw.match(/(?:原页|印页|标注页|预发本第|PDF\s*第?|第)\s*([0-9ivxlcdmIVXLCDM]+(?:\s*[-–—]\s*[0-9ivxlcdmIVXLCDM]+)?)/);
+  if(m)return m[1].replace(/\s*[-–—]\s*/g,'–');
+  if(/^[0-9ivxlcdmIVXLCDM]+(?:[-–—][0-9ivxlcdmIVXLCDM]+)?$/.test(raw))return raw.replace(/-/g,'–');
+  return raw
+ }
+ return Number.isInteger(pageNum)&&pageNum>0?String(pageNum):''
+}
+function formatPage88(pageStr,isZh){
+ const p=String(pageStr||'').trim();
+ if(!p)return '';
+ if(/^(?:扫描|前置页|第|p\.|pp\.|S\.|fol\.)/i.test(p))return p;
+ const norm=p.replace(/\s*[-–—]\s*/g,'–');
+ if(isZh)return '第 '+norm+' 页';
+ return (/[-–—,]/.test(norm)?'pp. ':'p. ')+norm
+}
+function gbtTypeCode88(d){
+ const k=d?.kind||'',j=d?.journal||'';
+ if(k==='论文'||k==='期刊')return /Kongress|Proceedings|Bericht|Symposium|论文集/i.test(j)?'[C]':'[J]';
+ if(k==='学位论文')return '[D]';
+ if(k==='手稿')return '[Z]';
+ if(k==='著作'||k==='总谱'||k==='缩谱'||k==='日记'||k==='书信'||k==='台本'||k==='书中章节')return '[M]';
+ return '[Z]'
+}
+function bibtexEsc88(s){return String(s||'').replace(/([&%$#_{}])/g,'\\$1').replace(/\s+/g,' ').trim()}
+function bibtexKey88(d){
+ const author=String(d?.author||'').trim();
+ const yr=(String(d?.year||'').match(/\d{4}/)||['nd'])[0];
+ let sur='';
+ if(author&&!/[\u3400-\u9fff]/.test(author)){
+  const first=author.split(/\s*(?:;|\band\b|\bund\b|&)\s*/i)[0].trim();
+  sur=(first.includes(',')?first.split(',')[0]:first.split(/\s+/).pop()).toLowerCase().replace(/[^a-z0-9]/g,'')
+ }
+ const w=(String(d?.title||'').match(/[A-Za-z]{3,}/)||[''])[0].toLowerCase();
+ const idPart=String(d?.id||'ref').toLowerCase().replace(/[^a-z0-9]/g,'');
+ return (sur||idPart)+yr+(sur&&w?w:'')
+}
+function formatCitations88(d,opts={}){
+ const isZh=isZhDoc88(d),v=opts.v||d.versions?.[0];
+ const author=String(d.author||'').trim();
+ const title=[d.title,d.subtitle].filter(Boolean).join(isZh?'：':': ').trim();
+ const year=String(d.year||'').trim();
+ const journal=String(d.journal||d.publisher||'').trim();
+ const vol=String(d.volume||'').trim(),issue=String(d.issue||'').trim(),fullPages=String(d.pages||'').trim();
+ const pageStr=opts.customPage!==undefined?String(opts.customPage).trim():extractPageNum88(opts.pageLabel,opts.page);
+ const pageFmt=formatPage88(pageStr,isZh);
+ const typeCode=gbtTypeCode88(d);
+ const quote=String(opts.quote||'').replace(/\s+/g,' ').trim();
+ const withQuote=!!(opts.includeQuote&&quote);
+ // 1. GB/T 7714-2015
+ const gAuthor=gbtAuthor88(author,isZh);
+ let gbt='';
+ if(typeCode==='[J]'){
+  const volIss=vol?(vol+(issue?'('+issue+')':'')):(issue?'('+issue+')':'');
+  const pgOut=fullPages||pageStr;
+  const tail=[journal,year,volIss].filter(Boolean).join(', ')+(pgOut?': '+pgOut:'');
+  gbt=[gAuthor,title+typeCode,tail].filter(Boolean).join('. ')+'.'
+ }else if(typeCode==='[C]'){
+  const pgOut=fullPages||pageStr;
+  const tail=[journal,year].filter(Boolean).join(', ')+(pgOut?': '+pgOut:'');
+  gbt=[gAuthor,title+typeCode+'//'+tail].filter(Boolean).join('. ')+'.'
+ }else{
+  const {place,pub}=splitPlacePub88(journal);
+  const pubPart=place&&pub?place+': '+pub:(pub||place);
+  const pgOut=pageStr||fullPages;
+  const tail=[pubPart,year].filter(Boolean).join(', ')+(pgOut?': '+pgOut:'');
+  gbt=[gAuthor,title+typeCode,tail].filter(Boolean).join('. ')+'.'
+ }
+ gbt=gbt.replace(/\.\./g,'.').replace(/,\s*\./g,'.').trim();
+ // 2. 中文论文脚注格式
+ let footnote='';
+ if(isZh){
+  const cleanTitle=title.replace(/^《|》$/g,'').replace(/《/g,'〈').replace(/》/g,'〉');
+  if(typeCode==='[J]'||typeCode==='[C]'){
+   const qi=vol?(vol+'卷'+(issue?'第'+issue+'期':'')):(issue?'第'+issue+'期':'');
+   const src=journal?('载《'+journal.replace(/^《|》$/g,'')+'》'+(year?year+'年':'')+qi):[year?year+'年':'',qi].filter(Boolean).join('');
+   footnote=[(author?author+'：':'')+'《'+cleanTitle+'》',src,pageFmt||(fullPages?'第 '+fullPages+' 页':'')].filter(Boolean).join('，')+'。'
+  }else{
+   const {place,pub}=splitPlacePub88(journal);
+   const pubStr=place&&pub?place+'：'+pub:(pub||place);
+   footnote=[(author?author+'：':'')+'《'+cleanTitle+'》',pubStr,year?year+'年':'',pageFmt||(fullPages?'第 '+fullPages+' 页':'')].filter(Boolean).join('，')+'。'
+  }
+ }else{
+  if(typeCode==='[J]'){
+   const vi=[vol?'Vol. '+vol:'',issue?'No. '+issue:''].filter(Boolean).join(', ');
+   const head=[author,'“'+title+',”',journal].filter(Boolean).join(', ').replace(/,”,\s*/g,',” ');
+   const mid=[vi,year?'('+year+')':''].filter(Boolean).join(' ');
+   const pgPart=pageFmt||(fullPages?'pp. '+fullPages:'');
+   footnote=[head,mid,pgPart].filter(Boolean).join(', ')+'.'
+  }else if(typeCode==='[C]'){
+   const pgPart=pageFmt||(fullPages?'pp. '+fullPages:'');
+   footnote=[author,'“'+title+',” in '+journal+(year?' ('+year+')':''),pgPart].filter(Boolean).join(', ')+'.'
+  }else{
+   const {place,pub}=splitPlacePub88(journal);
+   const pubStr=place&&pub?place+': '+pub:(pub||place);
+   const paren=[pubStr,year].filter(Boolean).join(', ');
+   const head=[author,title+(paren?' ('+paren+')':'')].filter(Boolean).join(', ');
+   const pgPart=pageFmt||(fullPages?'pp. '+fullPages:'');
+   footnote=[head,pgPart].filter(Boolean).join(', ')+'.'
+  }
+ }
+ footnote=footnote.replace(/\.\./g,'.').replace(/，。/g,'。').trim();
+ // 3. BibTeX
+ const k=d.kind||'';
+ const entryType=typeCode==='[J]'?'article':typeCode==='[C]'?'inproceedings':k==='学位论文'?(/Diss\.|PhD|博士/i.test(title+' '+journal)?'phdthesis':'mastersthesis'):k==='书中章节'?'incollection':(k==='著作'||k==='总谱'||k==='缩谱'||k==='台本')?'book':'misc';
+ const {place,pub}=splitPlacePub88(journal);
+ const fields=[];
+ if(author)fields.push(['author',bibtexEsc88(author)]);
+ if(title)fields.push(['title','{'+bibtexEsc88(title)+'}']);
+ if(entryType==='article'&&journal)fields.push(['journal',bibtexEsc88(journal)]);
+ else if((entryType==='inproceedings'||entryType==='incollection')&&journal)fields.push(['booktitle',bibtexEsc88(journal)]);
+ else if((entryType==='mastersthesis'||entryType==='phdthesis')&&journal)fields.push(['school',bibtexEsc88(pub||journal)]);
+ else if(entryType==='book'&&pub)fields.push(['publisher',bibtexEsc88(pub)]);
+ else if(journal)fields.push(['howpublished',bibtexEsc88(journal)]);
+ if(place&&(entryType==='book'||entryType==='incollection'||entryType==='mastersthesis'||entryType==='phdthesis'))fields.push(['address',bibtexEsc88(place)]);
+ if(year)fields.push(['year',bibtexEsc88(year)]);
+ if(vol)fields.push(['volume',bibtexEsc88(vol)]);
+ if(issue)fields.push(['number',bibtexEsc88(issue)]);
+ const bibPages=fullPages||pageStr;
+ if(bibPages)fields.push(['pages',bibtexEsc88(bibPages.replace(/[–—]/g,'--'))]);
+ const doiM=String(d.ref||'').match(/doi\.org\/(.+)$/i);
+ if(doiM)fields.push(['doi',doiM[1].trim()]);
+ if(d.ref)fields.push(['url',String(d.ref).trim()]);
+ const noteParts=[];
+ if(pageStr&&fullPages&&pageStr!==fullPages)noteParts.push('Cited '+formatPage88(pageStr,isZh));
+ if(withQuote)noteParts.push('Excerpt: '+quote);
+ if(noteParts.length)fields.push(['note',bibtexEsc88(noteParts.join('; '))]);
+ const bibtex='@'+entryType+'{'+bibtexKey88(d)+',\n'+fields.map(([fk,fv])=>'  '+fk.padEnd(12)+' = {'+fv+'}').join(',\n')+'\n}';
+ const wrapQ=s=>withQuote?'“'+quote+'”\n—— '+s:s;
+ return {gbt:wrapQ(gbt),footnote:wrapQ(footnote),bibtex,pageStr,pageFmt}
+}
+function openCiteDialog88(d,opts={}){
+ if(!d)return;
+ const v=opts.v||d.versions?.[opts.iv||0]||d.versions?.[0];
+ const quote=String(opts.quote||'').replace(/\s+/g,' ').trim();
+ const initPage=extractPageNum88(opts.pageLabel,opts.page);
+ const fmtLabels=[['footnote','中文脚注'],['gbt','GB/T 7714'],['bibtex','BibTeX']];
+ const savedFmt=read('thesis:citeFmt88','');
+ let fmt=fmtLabels.some(x=>x[0]===savedFmt)?savedFmt:(initPage||quote?'footnote':'gbt');
+ let customPage=initPage;
+ let includeQuote=opts.includeQuote!==undefined?!!opts.includeQuote:!!quote;
+ const pre=h('pre',{class:'cite88-preview',tabindex:'0','aria-label':'引文预览'});
+ const pageInput=h('input',{type:'text',class:'cite88-page',value:customPage,placeholder:'如 283 或 50–51','aria-label':'引文页码'});
+ const qCheck=h('input',{type:'checkbox',checked:includeQuote});
+ const tabBtns=new Map();
+ const tabs=h('div',{class:'cite88-tabs',role:'tablist','aria-label':'引文格式'},fmtLabels.map(([k,labelTxt])=>{
+  const b=h('button',{type:'button',role:'tab','aria-selected':String(k===fmt),onclick:()=>{fmt=k;saveDevice('thesis:citeFmt88',k);render()}},labelTxt);
+  tabBtns.set(k,b);return b
+ }));
+ let currentOut={gbt:'',footnote:'',bibtex:''};
+ function render(){
+  currentOut=formatCitations88(d,{v,customPage,quote,includeQuote});
+  pre.textContent=currentOut[fmt]||'';
+  pre.classList.toggle('is-code',fmt==='bibtex');
+  for(const [k,b] of tabBtns)b.setAttribute('aria-selected',String(k===fmt))
+ }
+ pageInput.oninput=()=>{customPage=pageInput.value;render()};
+ qCheck.onchange=()=>{includeQuote=qCheck.checked;render()};
+ const copyBtn=btn('复制当前格式',()=>copyText88(currentOut[fmt],'已复制'+fmtLabels.find(x=>x[0]===fmt)[1]),{class:'cite88-primary'});
+ const closeBtn=btn('关闭',()=>dialog.close(),{class:'cite88-close'});
+ const head=h('header',{class:'cite88-head'},h('div',{},h('h2',{},'规范引文与脚注'),h('p',{class:'cite88-sub'},[d.title,publine(d)].filter(Boolean).join(' · '))),btn('×',()=>dialog.close(),{class:'cite88-x','aria-label':'关闭'}));
+ const controls=h('div',{class:'cite88-bar'},h('label',{class:'cite88-field'},h('span',{},'页码'),pageInput),quote?h('label',{class:'cite88-opt'},qCheck,h('span',{},'附带摘录文字')):null);
+ const origCite=v?.citation?h('p',{class:'cite88-orig'},h('b',{},'原目著录：'),v.citation):null;
+ const metaFoot=h('div',{class:'cite88-meta'},origCite,v?.catalogNote?h('p',{class:'cite88-orig'},v.catalogNote):null,d.ref?link('查看公开来源 ↗',d.ref,'cite88-ref'):null);
+ const dialog=h('dialog',{class:'cite cite88','aria-label':'规范引文与脚注'},head,tabs,controls,pre,metaFoot,h('footer',{class:'cite88-foot'},copyBtn,closeBtn));
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+ render();document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+ copyBtn.focus({preventScroll:true})
+}
+function citeButton88(d,opts={}){
+ const open=e=>{e.preventDefault();e.stopPropagation();openCiteDialog88(d,opts)};
+ const cls=opts.compact?'cite-ch88':'cite-row88';
+ const el=h(opts.compact?'button':'span',opts.compact?{type:'button',class:cls,title:'复制规范引文 / 脚注','aria-haspopup':'dialog'}:{role:'button',tabindex:'0',class:cls,title:'复制规范引文 / 脚注','aria-haspopup':'dialog'},'引文');
+ el.onclick=open;
+ if(!opts.compact)el.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')open(e)};
+ return el
+}
 function cover(d,v){
  let photo=d.publicCover;
  let root=h('span',{class:'cover'},photo?h('img',{src:photo,loading:'lazy',alt:d.title+' 封面'}):h('span',{},h('small',{},d.year||'—'),d.kind,h('b',{},'≋')));
@@ -1736,7 +1965,7 @@ function tile(d,p={},hit=''){
  const n=(d.members21||[d]).reduce((m,x)=>m+x.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(x.id,i),[]).length,0),0);
  let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},rankButton60(d.id),d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
- h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.arriving?(v.text?'文字版 · 原页传输中':'原页传输中'):v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›'));
+ h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.arriving?(v.text?'文字版 · 原页传输中':'原页传输中'):v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'rec-side88'},citeButton88(d,{v,page:resume.p||+p.p||null,pageLabel:resume.p?'第 '+resume.p+' 页':''}),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›')));
  if(d.id==='a298'&&!hit&&d.versions.length===11){
   const book=h('div',{class:'folio-set'},rec,h('nav',{class:'parts','aria-label':'手稿分册'},d.versions.map((x,i)=>link('第 '+(i+1)+' 册',slug(d.id,{v:i+1})))));
   return book
@@ -2443,12 +2672,11 @@ function reader(root,r,d,iv,v,a,rev){
  const titleEl=h('div',{class:'rd-heading'},h('h1',{title:d.title},d.title),titleMeta);
  const nVers=d.versions.filter((_,i)=>!hiddenVersion21(d,i)).length;
  const vers=h('div',{class:'wb-vers'},h('span',{class:'wb-vers-main',title:v.title},h('i'),v.title),nVers>1?h('details',{},h('summary',{},(isMs?'切换分册':'其他版本')+' · '+(isMs?nVers:nVers-1)),h('ul',{},d.versions.map((w,j)=>j!==iv&&!hiddenVersion21(d,j)?h('li',{},link(w.title,slug(d.id,{v:j+1,...ctx34?.params}))):null))):null);
- const cite=()=>{let dialog=h('dialog',{class:'cite'},h('h2',{},'引用与版本'),h('p',{},v.citation||[d.title,publine(d)].join(' · ')),h('p',{},label(pg)+(isPDF?'　/　PDF '+pg:'')),v.catalogNote?h('p',{},v.catalogNote):null,d.ref?link('查看公开来源 ↗',d.ref):null);
-  dialog.append(h('div',{},btn('复制引用',async()=>{try{await navigator.clipboard.writeText(dialog.querySelector('p').innerText+'　'+label(pg));message('已复制引用')}catch{message('请选中文字复制')}}),btn('关闭',()=>dialog.close())));document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()};
+ const cite=()=>{const sel=String(window.getSelection?.()||'').trim();openCiteDialog88(d,{v,iv,page:pg,pageLabel:label(pg),quote:sel,includeQuote:!!sel})};
  const back=link(lastShelf.startsWith('#/chapters')?'‹ 返回章节':'‹ 返回书库',lastShelf||'#/nav','back');
  const parts=isMs?h('select',{'aria-label':'手稿分册',onchange:e=>location.hash=slug(d.id,{v:e.target.value,...ctx34?.params})},d.versions.map((w,j)=>h('option',{value:j+1,selected:iv===j},'第 '+(j+1)+' 册'))):vers;
  const contextButton34=ctx34?readerNote34(ctx34,d,pg,iv,side,sideTop):null;
-  title.append(back,titleEl,parts,bigButton42(d),...(contextButton34?[contextButton34]:[]),btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
+  title.append(back,titleEl,parts,bigButton42(d),...(contextButton34?[contextButton34]:[]),btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite,{title:'复制规范引文 / 脚注（GB/T 7714 · 脚注 · BibTeX）'}),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
  const jumpTo=raw=>{let n=parseInt(String(raw).replace(/[^\d]+/g,''));if(!n)return;if(n<min||n>max){const row=(a.pages||[]).find(x=>x.label!=null&&String(x.label).trim()===String(n));const off=outlineData19?.pageOffset?.[d.id];if(row)n=row.page;else if(off!=null&&n+off>=min&&n+off<=max)n+=off;else n=Math.max(min,Math.min(max,n))}if(n===pg){input.value=pg;return}go(n)};
  const input=h('input',{type:'number',min,max,value:pg,title:'输入 PDF 页序；超出范围时按原书页码跳转','aria-label':'跳至页序',onchange:e=>jumpTo(e.target.value),onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();jumpTo(e.target.value)}}});
  const turn=h('div',{class:'turn'},btn('上一页',()=>go(pg-1),{disabled:pg===min,'aria-label':'上一页'}),input,h('small',{},'/ '+max),btn('下一页',()=>go(pg+1),{disabled:pg===max,'aria-label':'下一页'}),h('b',{},label(pg)));
@@ -3301,6 +3529,12 @@ function reader(root,r,d,iv,v,a,rev){
   if(jump)item('定位原页',jump);
   item('修改笔记',()=>{showNote([n],false);setTimeout(()=>{const c=detail.querySelector('.memo.chosen');const b=[...(c?.querySelectorAll('.edit-controls button')||[])].find(b=>b.textContent==='修改');if(b)b.click();else c?.querySelector('.rich-ed,textarea')?.focus()},80)});
   item('复制笔记',async()=>{try{await navigator.clipboard.writeText([n.quote,...parts59(n).map(p=>p.quote),plain19(n.body||'')].filter(Boolean).join('\n\n'));message('已复制')}catch{message('请选中文字复制')}});
+  item('复制引文',()=>{
+   const basePg=n.page?(n.label&&d.id!=='knyt'&&!isMs&&!isScore&&n.source==='Zotero'?'原页 '+n.label:label(n.page)):label(pg);
+   const notePg=parts59(n).length?basePg+' → '+label(last59(n)):basePg;
+   const noteQuote=[n.quote?cleanQuote57(n.quote):'',...parts59(n).map(p=>p.quote?cleanQuote57(p.quote):'')].filter(Boolean).join(' ');
+   openCiteDialog88(d,{v,iv,page:n.page||pg,pageLabel:notePg,quote:noteQuote,includeQuote:!!noteQuote})
+  });
   item('归入章节',()=>assignChapter(d,iv,n.page||pg,n,all.indexOf(n)+1));
   item('删除笔记',()=>delete41(n),'remove41');
   list.onkeydown=e=>{
