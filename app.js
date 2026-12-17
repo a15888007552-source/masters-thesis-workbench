@@ -1346,6 +1346,8 @@ function assignChapter(d,v,p,n=null,j=0){
  saveDevice('thesis:section:'+choice.value,card.section);
  if(addCard(choice.value,card)){modal.close();message('已保存到「'+choice.selectedOptions[0].textContent+'」')}};
  modal.append(h('div',{},btn('取消',()=>modal.close()),btn('保存到本章',saveThis,{class:'wb-btn'})));
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
+ text.onkeydown=e=>{if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();saveThis()}};
  document.body.append(modal);modal.onclose=()=>modal.remove();modal.showModal();text.focus()
 }
 function viewChapters(r){
@@ -1364,9 +1366,10 @@ function viewChapters(r){
  function nameDialog(fresh){
   const input=h('input',{'aria-label':'章节名称',placeholder:'输入章节名称',maxlength:100,value:fresh?'':s.title});
   const dlg=h('dialog',{class:'cite ch-modal'},h('h2',{},fresh?'新增章节':'修改章节名'),input);
-  const go=()=>{const t=input.value.trim();if(!t)return;let c=fresh?{id:crypto.randomUUID()}:s;c.title=t;if(fresh)chapters.push(c);
-   if(!save(outlineKey,chapters))return;dlg.close();if(fresh)location.hash=url(c.id);else route()};
+  const go=()=>{const t=input.value.trim();if(!t)return;const c=fresh?{id:crypto.randomUUID(),title:t}:{...s,title:t};const next=fresh?[...chapters,c]:chapters.map(x=>x===s?c:x);
+   if(!save(outlineKey,next))return;dlg.close();if(fresh)location.hash=url(c.id);else route()};
   dlg.append(h('div',{},btn('取消',()=>dlg.close()),btn('保存',go,{class:'wb-btn'})));
+  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();input.select()
  }
  tree.append(btn('＋ 新增章节',()=>nameDialog(true)),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
@@ -1381,7 +1384,7 @@ function viewChapters(r){
  function pick(){
   const q=norm(search.value.trim());found.hidden=false;found.replaceChildren();
   const list=(q?docs:bookRows.filter(formal21)).filter(d=>formal21(d)||q).filter(d=>!q||norm(d.title+' '+publine(d)).includes(q)).sort((a,b)=>Number(a.level==='工作区')-Number(b.level==='工作区')).slice(0,32);
-  for(const d of list)found.append(h('button',{type:'button',onclick:()=>{const p=resumeLink(d),v=(p.v||1)-1;const card=makeCard(d,v,p.p||d.versions[v].default||d.versions[v].start||1);card.added34=true;card.section=sec;card.key='book/'+d.id+'/'+sec;if(addCard(id,card))route()}},h('b',{},d.title),h('small',{},publine(d))));
+  for(const d of list)found.append(h('button',{type:'button',onclick:()=>{const p=resumeLink(d),v=(p.v||1)-1;const card=makeCard(d,v,p.p||d.versions?.[v]?.default||d.versions?.[v]?.start||1);card.added34=true;card.section=sec;card.key='book/'+d.id+'/'+sec;if(addCard(id,card))route()}},h('b',{},d.title),h('small',{},publine(d))));
   if(!list.length)found.append(h('p',{},'没有找到相关题名。'));
  }
  search.onfocus=search.oninput=pick;
@@ -2700,7 +2703,7 @@ function reader(root,r,d,iv,v,a,rev){
  const parts=isMs?h('select',{'aria-label':'手稿分册',onchange:e=>location.hash=slug(d.id,{v:e.target.value,...ctx34?.params})},d.versions.map((w,j)=>h('option',{value:j+1,selected:iv===j},'第 '+(j+1)+' 册'))):vers;
  const contextButton34=ctx34?readerNote34(ctx34,d,pg,iv,side,sideTop):null;
   title.append(back,titleEl,parts,bigButton42(d),...(contextButton34?[contextButton34]:[]),btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite,{title:'复制规范引文 / 脚注（GB/T 7714 · 脚注 · BibTeX）'}),btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'}));
- const jumpTo=raw=>{let n=parseInt(String(raw).replace(/[^\d]+/g,''));if(!n)return;if(n<min||n>max){const row=(a.pages||[]).find(x=>x.label!=null&&String(x.label).trim()===String(n));const off=outlineData19?.pageOffset?.[d.id];if(row)n=row.page;else if(off!=null&&n+off>=min&&n+off<=max)n+=off;else n=Math.max(min,Math.min(max,n))}if(n===pg){input.value=pg;return}go(n)};
+ const jumpTo=raw=>{let n=parseInt(String(raw).replace(/[^\d]+/g,''),10);if(!n){input.value=pg;return}if(n<min||n>max){const row=(a.pages||[]).find(x=>x.label!=null&&String(x.label).trim()===String(n));const off=outlineData19?.pageOffset?.[d.id];if(row)n=row.page;else if(off!=null&&n+off>=min&&n+off<=max)n+=off;else n=Math.max(min,Math.min(max,n))}if(n===pg){input.value=pg;return}go(n)};
  const input=h('input',{type:'number',min,max,value:pg,title:'输入 PDF 页序；超出范围时按原书页码跳转','aria-label':'跳至页序',onchange:e=>jumpTo(e.target.value),onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();jumpTo(e.target.value)}}});
  const turn=h('div',{class:'turn'},btn('上一页',()=>go(pg-1),{disabled:pg===min,'aria-label':'上一页'}),input,h('small',{},'/ '+max),btn('下一页',()=>go(pg+1),{disabled:pg===max,'aria-label':'下一页'}),h('b',{},label(pg)));
  const undoBtn=btn('↶ 撤回',()=>restoreEdit(-1),{title:'撤回上一步批注（Ctrl+Z）'});
@@ -3088,6 +3091,7 @@ function reader(root,r,d,iv,v,a,rev){
   if(hasText){
    if(!page.text&&pdfPage){
     const data=await pdfPage.getTextContent();
+    if(disposed)return;
     page.text=data.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').trim();
     if(page.text){textBtn.disabled=false;if(mode==='text')repaint()}
    }
