@@ -113,8 +113,9 @@ export async function mount(root,P,life,h,decode,open){
  const key='wb:stage76:position';
  const pick=t=>startAt(times,t);
  const limit=(x,i)=>Math.min(times[i+1]||length,Math.max(x,times[i]));
- const requestedScene=Math.max(0,scenes.findIndex(s=>s.id===P.get('scene')));
- let entry=requestedScene,target=limit(Number(P.get('at'))||0,entry);
+ const hasScene=P.has('scene'),atParam=Number(P.get('at'));
+ const requestedScene=hasScene?Math.max(0,scenes.findIndex(s=>s.id===P.get('scene'))):(Number.isFinite(atParam)&&atParam>0?pick(Math.min(atParam,length)):0);
+ let entry=requestedScene,target=limit(Number.isFinite(atParam)&&atParam>0?atParam:0,entry);
  if(target>=(times[entry+1]||length))target=times[entry];
  let stream76,started=false,playing=false,broken=false,lastSaved=0,control,selected=-1;
  let previousTime=0;
@@ -222,7 +223,7 @@ export async function mount(root,P,life,h,decode,open){
  resume.hidden=!(previousTime>4&&previousTime<length-3&&!P.has('scene'));
  const top=el('header','op-top',
   el('div','op-heading',el('h1','op-name',meta.title),el('i','op-ital','Arlecchino')),
-  el('div','op-edition',el('span','op-lang','意中双语'),el('span','',meta.production+'　·　2007'),el('span','op-length',icon('time'),'1:07:40')));
+  el('div','op-edition',el('span','op-lang','意中双语'),el('span','',meta.production+'　·　2007'),el('span','op-length',icon('time'),fmt(length))));
  const toggleAll=button('全部收起',()=>{const show=sections.some(o=>!o.classList.contains('op-expanded'));sections.forEach(box=>expand(box,show));toggleAll.textContent=show?'全部收起':'全部展开'},'op-all');
  list.addEventListener('click',()=>{toggleAll.textContent=sections.some(o=>!o.classList.contains('op-expanded'))?'全部展开':'全部收起'},{signal:life});
  title.append(bars,sceneTitle);
@@ -239,7 +240,7 @@ export async function mount(root,P,life,h,decode,open){
  root.replaceChildren(el('div','op-layout',column,side));
 
  const updateTime=t=>{
-  activeTime.textContent=fmt(t)+'　/　1:07:40';
+  activeTime.textContent=fmt(t)+'　/　'+fmt(length);
   const x=progress.children[selected];
   if(x)x.style.setProperty('--percent',Math.min(100,Math.max(0,100*(t-times[selected])/((times[selected+1]||length)-times[selected])))+'%')
  };
@@ -250,7 +251,7 @@ export async function mount(root,P,life,h,decode,open){
   rows[i].setAttribute('aria-current','true');
   assure(i);
   sections.forEach(box=>box.classList.toggle('op-here',box===sectionFor[i]));
-  counter.textContent=String(i+1).padStart(2,'0')+' / 16';
+  counter.textContent=String(i+1).padStart(2,'0')+' / '+String(scenes.length).padStart(2,'0');
   sceneTitle.textContent=(s.nr?'第 '+s.nr+' 曲  ·  ':'')+s.name;
   range.textContent=(s.group?'第'+({I:'一',II:'二',III:'三',IV:'四'})[s.group]+'乐章　'+names[s.group]+'　 /　':'')+fmt(s.t)+' – '+fmt(times[i+1]??length);
   if(!reduce.matches)sceneTitle.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:440,easing:ease});

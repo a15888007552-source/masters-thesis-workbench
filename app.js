@@ -21,8 +21,9 @@ const spines = (col, n) => h('div', { class: 'wb-spines', 'aria-hidden': 'true' 
 function terms(q) { return q.trim().split(/\s+/).filter(Boolean); }
 function marked(text, ts) {
   const frag = document.createDocumentFragment();
-  if (!ts.length) { frag.append(text); return frag; }
-  const re = new RegExp('(' + ts.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  const clean = (ts || []).map(t => String(t).replace(/^(?:-|标题[:：]|笔记[:：])/, '')).filter(Boolean);
+  if (!clean.length) { frag.append(text); return frag; }
+  const re = new RegExp('(' + clean.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
   text.split(re).forEach((part, i) => frag.append(i % 2 ? h('mark', {}, part) : part));
   return frag;
 }
@@ -135,7 +136,7 @@ const selectFile=()=>{let f=$('#localfile');f.value='';f.click()};
 async function detach(){
  if(!confirm('清除这个浏览器中的阅读缓存？书库和新增笔记会保留。'))return;
  if('caches'in window)await caches.delete(cipherCache24).catch(()=>{});resetPDF24();
- assetsWindow.clear();pack?.view?.close();sync24?.stop();sync24=null;await removeExtras();await forgetView();
+ clearAssets24();pack?.view?.close();sync24?.stop();sync24=null;await removeExtras();await forgetView();
  for(const k of Object.keys(localStorage))if(k.startsWith('thesis:resume:'))localStorage.removeItem(k);pack=null;lastShelf='';$('#localfile').value='';$('#wb-quick input').value='';$('#jot').value=read('thesis:v1:jot','');
  $('.jot-status').textContent='仅存于当前浏览器';setLibrary();location.hash='#/';route()
 }
@@ -2045,7 +2046,7 @@ function viewAdv(){
  return h('div',{},pageHead([['工作台','#/'],['文献检索']],'文献检索','可组合多组条件。正文只查有文字层或转录的页面，手稿与谱面以原图为准。'),form,
  h('div',{class:'shelf'},h('h2',{},'常用文献'),h('div',{class:'records'},['1918','a298','entwurf','knyt','schwarz','1917'].map(byId).filter(Boolean).map(x=>tile(x)))))
 }
-function norm(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[\u3400-\u9fff]/g,c=>window.T2S?.[c]||c).replace(/\s+/g,' ')}
+function norm(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u3400-\u9fff]/g,c=>window.T2S?.[c]||c).replace(/\s+/g,' ')}
 function noteSearchText56(n,extra='',mine=false){
  if(!n)return '';
  const body=n.source==='Zotero'?String(n.body||'').replace(/<\/?b>/gi,''):plain19(n.body||'');
@@ -2060,7 +2061,7 @@ function matchTokens56(hay,query){
 }
 function viewSearch(r){
  const P=r.P, q=P.get('q')||'',asked=P.get('terms');
- let cond=terms(q).map(t=>[t.startsWith('-')?'非':/^笔记[:：]/.test(t)?'与':'与',t.startsWith('标题:')?'题名':/^笔记[:：]/.test(t)?'笔记':'全字段',t.replace(/^(-|标题:|笔记[:：])/,'')]).filter(x=>x[2]);
+ let cond=terms(q).map(t=>[t.startsWith('-')?'非':/^笔记[:：]/.test(t)?'与':'与',/^标题[:：]/.test(t)?'题名':/^笔记[:：]/.test(t)?'笔记':'全字段',t.replace(/^(-|标题[:：]|笔记[:：])/,'')]).filter(x=>x[2]);
  if(asked)try{let a=JSON.parse(asked);if(Array.isArray(a)&&a.every(x=>Array.isArray(x)&&typeof x[2]==='string'))cond=a}catch{}
  let out=h('div',{class:'records'}),notesBox=h('section',{class:'search-notes56',hidden:true}),status=h('p',{role:'status'},'正在检索…'),sort=h('select',{'aria-label':'排序'},['相关度','由新到旧','由旧到新'].map(s=>h('option',{},s)));
  const noteOnly=!!cond.length&&cond.every(c=>c[1]==='笔记');
@@ -3534,7 +3535,7 @@ function reader(root,r,d,iv,v,a,rev){
   const item=(name,fn,kind='')=>list.append(btn(name,e=>{e.stopPropagation();clear41();fn()},{class:kind,role:'menuitem'}));
   if(jump)item('定位原页',jump);
   item('修改笔记',()=>{showNote([n],false);setTimeout(()=>{const c=detail.querySelector('.memo.chosen');const b=[...(c?.querySelectorAll('.edit-controls button')||[])].find(b=>b.textContent==='修改');if(b)b.click();else c?.querySelector('.rich-ed,textarea')?.focus()},80)});
-  item('复制笔记',async()=>{try{await navigator.clipboard.writeText([n.quote,...parts59(n).map(p=>p.quote),plain19(n.body||'')].filter(Boolean).join('\n\n'));message('已复制')}catch{message('请选中文字复制')}});
+  item('复制笔记',()=>copyText88([n.quote,...parts59(n).map(p=>p.quote),plain19(n.body||'')].filter(Boolean).join('\n\n'),'已复制'));
   item('复制引文',()=>{
    const basePg=n.page?(n.label&&d.id!=='knyt'&&!isMs&&!isScore&&n.source==='Zotero'?'原页 '+n.label:label(n.page)):label(pg);
    const notePg=parts59(n).length?basePg+' → '+label(last59(n)):basePg;
@@ -4000,7 +4001,7 @@ function viewStage76(r){
  const area=h('section',{class:'stage76','aria-label':'歌剧分场'},h('p',{role:'status'},'正在读取分场目录…'));
  const life=new AbortController(),key=outlineKey19;
  current={dispose(){life.abort()}};
- import('./stage76/player.js?v=3').then(m=>{
+ import('./stage76/player.js?v=4').then(m=>{
   if(life.signal.aborted)return;
   return m.mount(area,r.P,life.signal,h,async data=>JSON.parse(decode18(await unpack(await open18(key,data,'stage-index76')))),data=>open18(key,data,'stage76'))
  }).catch(()=>{if(!life.signal.aborted)area.replaceChildren(h('p',{},'分场目录暂时无法载入。'),btn('重试',routeNow))});
