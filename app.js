@@ -1414,7 +1414,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.
 const statusName19={set:'已定',talk:'讨论中',check:'待核',todo:'待读'};
 function shortName19(d,fallback){
  if(!d)return fallback||'文献';
- if(['总谱','手稿','缩谱','台本','日记','书信'].includes(d.kind)||/[一-鿿]/.test(d.author||'')){const t=d.title.replace(/^【[^】]*】/,'').replace(/[《》]/g,'').slice(0,12);return t+(d.year&&!t.includes(d.year)?' '+d.year:'')}
+ if(['总谱','手稿','缩谱','台本','日记','书信','报刊'].includes(d.kind)||/[一-鿿]/.test(d.author||'')){const t=d.title.replace(/^【[^】]*】/,'').replace(/[《》]/g,'').slice(0,12);return t+(d.year&&!t.includes(d.year)?' '+d.year:'')}
  const last=String(d.author||'').split(/[\s,]+/).filter(Boolean).pop()||d.title.slice(0,12);
  return last+' '+(d.year||'')
 }
@@ -1945,7 +1945,7 @@ function cover(d,v){
  let photo=d.publicCover;
  let root=h('span',{class:'cover'},photo?h('img',{src:photo,loading:'lazy',alt:d.title+' 封面'}):h('span',{},h('small',{},d.year||'—'),d.kind,h('b',{},'≋')));
  if(!photo&&(v?.cover||d.cover)){
-  let f=blob(v.cover||d.cover);if(f&&f.type.startsWith('image/')){
+  let f=blob(v?.cover||d.cover);if(f&&f.type.startsWith('image/')){
    root.dataset.alt=d.title+' 封面';root.loadPhoto={el:root,f,lib:pack};photos.observe(root)
   }
  }
@@ -1980,7 +1980,7 @@ function tile(d,p={},hit=''){
 
 function viewNav(r){
  const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
- const kinds=['著作','论文','学位论文','总谱','缩谱','手稿','台本','书信','日记','笔记','待核'];
+ const kinds=['著作','论文','学位论文','总谱','缩谱','手稿','台本','书信','日记','报刊','笔记','待核'];
  const url=values=>'#/nav?'+new URLSearchParams(values);
  const tree=h('aside',{class:'lib-tree','aria-label':'文献分类'},h('h2',{},pack?(pack.online?'在线书库 · ':'我的书库 · ')+bookCount21():'公开书库'));
  const row=(name,count,values,depth,on)=>h('a',{class:'branch t'+depth,href:url(values),'aria-current':on?'true':null},h('span',{},name),h('small',{},count));
