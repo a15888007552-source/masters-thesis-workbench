@@ -300,6 +300,16 @@ function importNotes(j){
    for(let x of v.cards)if(x&&typeof x.doc==='string'&&typeof x.key==='string'&&!prior.cards.some(p=>p.key===x.key&&(x.seed||p.text===x.text)))prior.cards.push(x);
    save(k,prior);continue
   }
+  if(k.startsWith('thesis:v1:booknote:')&&typeof v?.text==='string'){
+   const prior=read(k,{text:'',updated:0});
+   if(v.text&&!prior.text.includes(v.text))save(k,{text:[prior.text,v.text].filter(Boolean).join('\n\n'),updated:Math.max(+prior.updated||0,+v.updated||0,Date.now())});
+   continue
+  }
+  if(k==='thesis:v1:rank60'&&v&&typeof v==='object'&&!Array.isArray(v)){
+   const prior=read(k,{});let changed=false;
+   for(const [id,rk] of Object.entries(v))if(RANKS60.includes(rk)&&!(id in prior)){prior[id]=rk;changed=true}
+   if(changed)save(k,prior);continue
+  }
   if(k==='thesis:v1:jot'&&typeof v==='string'){let w=read(k,'');if(!w.includes(v))save(k,[w,v].filter(Boolean).join('\n'));$('#jot').value=read(k,'')}
   else if(Array.isArray(v)){let old=read(k,[]);save(k,old.concat(v.filter(n=>n&&typeof n.body==='string'&&!old.some(m=>JSON.stringify(m)===JSON.stringify(n)))))}
  }setLibrary();route();message('章节和笔记已保存。')
@@ -1275,9 +1285,10 @@ function bigNote42(d){
  function finish(){syncLatest42();if(!failed)view()}
  function close(){syncLatest42();if(!failed)drawer.close()}
  drawer.oncancel=e=>{e.preventDefault();if(editing)finish();else close()};
- drawer.onclose=()=>drawer.remove();
+ drawer.onclose=()=>{pendingFlushes.delete(syncLatest42);drawer.remove()};
  drawer.onclick=e=>{if(e.target===drawer){const r=drawer.querySelector('.flow42')?.getBoundingClientRect();if(!r||e.clientX<r.left)close()}};
  drawer.onkeydown=e=>{if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&editing){e.preventDefault();finish()}};
+ pendingFlushes.add(syncLatest42);
  document.body.append(drawer);view();drawer.showModal();
 }
 let chListCache57={sig:'',val:null};
