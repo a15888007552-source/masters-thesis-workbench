@@ -253,6 +253,7 @@
     const layer=document.createElement('div');layer.className='pdfTextLayer scanText';
     const view={layer,canvas,select,pending:false};views.set(wrapper,view);
     const W=canvas.naturalWidth||canvas.width,H=canvas.naturalHeight||canvas.height;
+    if(!W||!H)return false;
     layer.style.width=W+'px';layer.style.height=H+'px';
     const ctx=document.createElement('canvas').getContext('2d');
     let last=null;
@@ -270,9 +271,11 @@
     }
     wrapper.append(layer);
     const size=()=>{const st=getComputedStyle(canvas);
+      layer.style.left=canvas.offsetLeft+'px';
+      layer.style.top=canvas.offsetTop+'px';
       layer.style.transform='scale('+(parseFloat(st.width)||canvas.clientWidth)/W+','+(parseFloat(st.height)||canvas.clientHeight)/H+')'
     };
-    size();view.observer=new ResizeObserver(size);view.observer.observe(canvas);
+    size();view.observer=new ResizeObserver(size);view.observer.observe(canvas);view.observer.observe(layer.parentElement);
     return true
   }
   pdfSelection.words=placeOCR;

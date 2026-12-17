@@ -1735,8 +1735,11 @@ function gbtAuthor88(author,isZh){
  const raw=String(author||'').trim();
  if(!raw)return '';
  if(isZh||/[\u3400-\u9fff]/.test(raw))return raw.replace(/\s*[;；]\s*/g,'，');
+ if(/\//.test(raw)&&/[\u0400-\u04ff]/.test(raw)&&/[A-Za-z]/.test(raw))return raw.replace(/\s*\/\s*/g,' / ');
+ const orgRe=/\b(?:Journal|Zeitung|Gazette|Times|Post|Review|Press|Verlag|Library|Archive|Staatsbibliothek|Bibliothek|University|Universität|Institute|Society|Museum|Conservatory|Opera|Orchestra|Committee|Editorial|Anonymous|Unknown)\b/i;
  const parts=raw.split(/\s*(?:;|\band\b|\bund\b|&|\/)\s*/i).map(x=>x.trim()).filter(Boolean);
  const fmtOne=name=>{
+  if(orgRe.test(name))return name;
   if(name.includes(',')){
    const [last,...rest]=name.split(',').map(x=>x.trim()).filter(Boolean);
    const init=rest.join(' ').split(/[\s.]+/).filter(Boolean).map(w=>w[0].toUpperCase()).join(' ');
@@ -1744,6 +1747,7 @@ function gbtAuthor88(author,isZh){
   }
   const ws=name.split(/\s+/).filter(Boolean);
   if(ws.length===1)return ws[0].toUpperCase();
+  if(ws.every(w=>/^[A-Za-z]\.?$/.test(w)))return ws.join(' ');
   const last=ws.pop();
   const init=ws.map(w=>w.replace(/\./g,'')[0]?.toUpperCase()||'').filter(Boolean).join(' ');
   return [last.toUpperCase(),init].filter(Boolean).join(' ')
@@ -1779,6 +1783,7 @@ function gbtTypeCode88(d){
  const k=d?.kind||'',j=d?.journal||'';
  if(k==='论文'||k==='期刊')return /Kongress|Proceedings|Bericht|Symposium|论文集/i.test(j)?'[C]':'[J]';
  if(k==='学位论文')return '[D]';
+ if(k==='报刊')return '[N]';
  if(k==='手稿')return '[Z]';
  if(k==='著作'||k==='总谱'||k==='缩谱'||k==='日记'||k==='书信'||k==='台本'||k==='书中章节')return '[M]';
  return '[Z]'
@@ -1880,8 +1885,8 @@ function formatCitations88(d,opts={}){
  const bibPages=fullPages||pageStr;
  if(bibPages)fields.push(['pages',bibtexEsc88(bibPages.replace(/[–—]/g,'--'))]);
  const doiM=String(d.ref||'').match(/doi\.org\/(.+)$/i);
- if(doiM)fields.push(['doi',doiM[1].trim()]);
- if(d.ref)fields.push(['url',String(d.ref).trim()]);
+ if(doiM)fields.push(['doi',bibtexEsc88(doiM[1].trim())]);
+ if(d.ref)fields.push(['url',bibtexEsc88(String(d.ref).trim())]);
  const noteParts=[];
  if(pageStr&&fullPages&&pageStr!==fullPages)noteParts.push('Cited '+formatPage88(pageStr,isZh));
  if(withQuote)noteParts.push('Excerpt: '+quote);

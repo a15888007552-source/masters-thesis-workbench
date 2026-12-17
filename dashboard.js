@@ -44,13 +44,9 @@ function renderDashboard(root, data) {
     return li;
   });
 
-  const counts = { done: 0, doing: 0, todo: 0, unknown: 0 };
-  let known = 0, sum = 0;
   fill('chapters', chapters, s => {
     const [name = '', state = '', ...rest] = s.split(/[｜|]/).map(x => x.trim());
-    const [mark, pct] = STATE[state] || (state ? ['unknown', 0] : ['unknown', 0]);
-    counts[mark]++;
-    if (mark !== 'unknown') { known++; sum += pct; }
+    const [mark] = STATE[state] || ['unknown', 0];
     const li = el('li'); li.dataset.mark = mark;
     li.append(markEl(mark), el('span', 'db-ch-name', name), el('span', 'db-ch-state', state || '待确认'));
     const note = el('span', 'db-ch-note'); const n = rest.join('｜'); if (n) note.append(textWithTag(n));
@@ -67,8 +63,6 @@ function dashboardEnter(root) {
   root.classList.remove('db-enter', 'db-leave');
   void root.offsetWidth; // 让浏览器从头播放
   root.classList.add('db-enter');
-  const ring = root.querySelector('.db-ring');
-  if (ring) { ring.style.setProperty('--db-pct', '0'); requestAnimationFrame(() => requestAnimationFrame(() => ring.style.setProperty('--db-pct', ring.dataset.pct || '0'))); }
 }
 
 function bindDashboardJumps(root) {
