@@ -2730,3 +2730,6 @@ body.wb .read-side .memo .rich-ed:focus{outline-color:var(--db-clay)!important}
 body.wb .read-side .memo>p,body.wb .read-side .memo .rich-ed{font-size:20px!important;line-height:1.85!important}
 body.wb .read-side .memo .rich-ed{min-height:8em!important}
 body.wb .read-side .memo>p,body.wb .read-side .memo .rich-ed{font-family:var(--ed-serif)!important}
+body.wb dialog.drawer42 .big-body42 .read42{font-size:19px!important;line-height:1.9!important}
+body.wb dialog.drawer42 .read42 table.t42{font-size:17px!important;line-height:1.7!important}
+body.wb dialog.drawer42 .read42 table.t42 th,body.wb dialog.drawer42 .read42 table.t42 td{padding:9px 12px!important}

@@ -2303,7 +2303,7 @@ function noteScopeDisplay55(n,mine){
  return noteScopes55(n,mine).map(shortScopeLabel55).filter(Boolean).join(' ')
 }
 const NC19=['#c0392b','#1f5fbf','#2e8b57','#d9822b'],NCN19=['红','蓝','绿','橙'];
-function blocks42(t){const out=[],lines=String(t||'').split('\n');let buf=[],tab=[];const sep=l=>/^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/.test(l),cells=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+function blocks42(t){const out=[],lines=String(t||'').split('\n');let buf=[],tab=[];const sep=l=>/^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/.test(l),cells=l=>{const t=l.trim().replace(/^\|/,'').replace(/\|$/,''),out=[];let cur='',d=0;for(let i=0;i<t.length;i++){const ch=t[i];if(ch==='{'&&/^\{[1-4]\|/.test(t.slice(i,i+3))){d++;cur+=t.slice(i,i+3);i+=2;continue}if(ch==='}'&&d){d--;cur+=ch;continue}if(ch==='|'&&!d){out.push(cur.trim());cur='';continue}cur+=ch}out.push(cur.trim());return out};
  const cell=(tag,c)=>{const kids=[];c.split(/<br\s*\/?>/i).forEach((x,i)=>{if(i)kids.push(h('br'));kids.push(...rich19(x))});return h(tag,{},...kids)};
  const flushB=()=>{if(buf.length){out.push(h('div',{class:'txt42'},...rich19(buf.join('\n'))));buf=[]}};
  const flushT=()=>{if(!tab.length)return;const rows=tab.filter(l=>!sep(l)).map(cells),hd=tab.length>1&&sep(tab[1]);const tb=h('table',{class:'t42'});rows.forEach((r,i)=>tb.append(h('tr',{},...r.map(c=>cell(hd&&!i?'th':'td',c)))));out.push(h('div',{class:'tw42'},tb));tab=[]};
