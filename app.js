@@ -3110,6 +3110,7 @@ function reader(root,r,d,iv,v,a,rev){
    progress('');overlays();if(active)focusPair48(active,true);return
   }
   if(v.publicText&&window.GERMAN?.[pg-1]?.words?.length){applyWords(window.GERMAN[pg-1]);return}
+  if(isScore&&pg>7&&(await(window.scoreWordsIdx87||(window.scoreWordsIdx87=fetch('score/words/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[])))).includes(pg-7)){const fix=await fetch('score/words/'+String(pg-7).padStart(3,'0')+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);if(disposed)return;if(fix?.words?.length){page.text=fix.text;page.ocrInBrowser=false;if(applyWords(fix))return}}
   const saved=await sessionDB('get',ocrKey).catch(()=>null);
   if(applyWords(saved)||disposed)return;
   if(page.ocr53?.length&&applyWords({words:page.ocr53,text:page.text}))return;
