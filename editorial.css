@@ -2729,3 +2729,4 @@ body.wb .read-side .memo .rich-ed{font-family:inherit!important;font-size:18px!i
 body.wb .read-side .memo .rich-ed:focus{outline-color:var(--db-clay)!important}
 body.wb .read-side .memo>p,body.wb .read-side .memo .rich-ed{font-size:20px!important;line-height:1.85!important}
 body.wb .read-side .memo .rich-ed{min-height:8em!important}
+body.wb .read-side .memo>p,body.wb .read-side .memo .rich-ed{font-family:var(--ed-serif)!important}
