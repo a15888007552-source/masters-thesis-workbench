@@ -2727,3 +2727,5 @@ body.wb .rich-bar .rb-al svg{display:block}
 body.wb .memo:not(.chosen) blockquote,body.wb .memo:not(.chosen) p{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}
 body.wb .read-side .memo .rich-ed{font-family:inherit!important;font-size:18px!important;line-height:1.8!important;padding:0!important;margin:10px 0 0!important;border:0!important;min-height:3.6em!important;background:transparent!important;outline:1px dashed var(--db-line-2)!important;outline-offset:5px}
 body.wb .read-side .memo .rich-ed:focus{outline-color:var(--db-clay)!important}
+body.wb .read-side .memo>p,body.wb .read-side .memo .rich-ed{font-size:20px!important;line-height:1.85!important}
+body.wb .read-side .memo .rich-ed{min-height:8em!important}
