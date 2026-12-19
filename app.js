@@ -1588,19 +1588,19 @@ function cleanChapter(s,data,sec,url){
  }
  if(!outlineData19&&outlineKey19){const at=location.hash;loadOutline19().then(d=>{if(d&&location.hash===at)routeNow()});return h('main',{class:'ch-main ch-clean-main'},head,tabs,h('p',{class:'loading'},'正在载入…'))}
  const readSet=outlineData19?.read?new Set(outlineData19.read):null;
- const groups=sec?[[sec,null]]:[[0,s.sections?.length?'全章通用':null],...(s.sections||[]).map((t,i)=>[i+1,t])];
+ const groups=sec?[[sec,null]]:[[null,null]];
  const body=h('div',{class:'ch-clean'});
  for(const [n,title] of groups){
-  const cards=data.cards.filter(c=>(+c.section||0)===n&&visible34(c,readSet));
+  const cards=data.cards.filter(c=>(n==null||(+c.section||0)===n)&&visible34(c,readSet));
   if(!cards.length&&n===0&&!sec&&s.sections?.length)continue;
   const box=h('section',{class:'ch-sec'},title?h('h2',{},title,h('small',{},new Set(cards.map(c=>c.doc)).size+' 份'),add34(s,n,true)):null);
-  if(!cards.length){box.append(h('p',{class:'ch-none'},n?'本节还没有文献。':'本章还没有文献。',add34(s,n,true)));body.append(box);continue}
-  const cols=['标题','作者','年份','出处','类型','本节用到','阅读记录'];
+  if(!cards.length){box.append(h('p',{class:'ch-none'},n?'本节还没有文献。':'本章还没有文献。',add34(s,n||0,true)));body.append(box);continue}
+  const cols=['标题','作者','年份','出处','类型',n==null?'本章用到':'本节用到','阅读记录'];
   const table=h('div',{class:'ch-table',role:'table'},h('div',{class:'ch-row ch-thead',role:'row'},cols.map(t=>h('span',{role:'columnheader'},t))));
   const byDoc=new Map();for(const c of cards){if(!byDoc.has(c.doc))byDoc.set(c.doc,[]);byDoc.get(c.doc).push(c)}
   const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
   for(const [docId,list] of [...byDoc].sort((a,b)=>rankOrd60(a[0])-rankOrd60(b[0]))){
-   const d=byId(docId),to=(c,write=false)=>slug(c.doc,{...(c.added34&&d&&resumeLink(d).p?resumeLink(d):{v:(c.v||0)+1,p:c.added34?c.p:cardPage19(c)}),ch:s.id,sec:n,...(write?{write:1}:{})});
+   const d=byId(docId),to=(c,write=false)=>slug(c.doc,{...(c.added34&&d&&resumeLink(d).p?resumeLink(d):{v:(c.v||0)+1,p:c.added34?c.p:cardPage19(c)}),ch:s.id,sec:n||0,...(write?{write:1}:{})});
    const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).filter(x=>!x.hidden).length+extraNotes19(d.id,i).length,0):0;
    let best='';
    const uses=h('div',{class:'ch-uses2'},list.map(c=>{
