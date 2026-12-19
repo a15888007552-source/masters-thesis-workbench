@@ -2722,3 +2722,8 @@ body.wb .cite88-foot .cite88-close:hover{background:var(--db-clay-soft)!importan
 body.wb .rich-bar .rb-al{display:inline-flex;align-items:center;justify-content:center;min-width:28px;color:var(--db-ink-2,var(--db-ink))!important}
 body.wb .rich-bar .rb-al svg{display:block}
 .al19{min-height:1.2em}
+
+/* 笔记卡片：不折叠，阅读态与编辑态同宽同字号，居中/居右不跳 */
+body.wb .memo:not(.chosen) blockquote,body.wb .memo:not(.chosen) p{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}
+body.wb .read-side .memo .rich-ed{font-family:inherit!important;font-size:18px!important;line-height:1.8!important;padding:0!important;margin:10px 0 0!important;border:0!important;min-height:3.6em!important;background:transparent!important;outline:1px dashed var(--db-line-2)!important;outline-offset:5px}
+body.wb .read-side .memo .rich-ed:focus{outline-color:var(--db-clay)!important}
