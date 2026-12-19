@@ -2718,3 +2718,7 @@ body.wb .cite88-foot .cite88-close:hover{background:var(--db-clay-soft)!importan
   body.wb .cite88-foot{justify-content:stretch}
   body.wb .cite88-foot button{flex:1 1 auto}
 }
+
+body.wb .rich-bar .rb-al{display:inline-flex;align-items:center;justify-content:center;min-width:28px;color:var(--db-ink-2,var(--db-ink))!important}
+body.wb .rich-bar .rb-al svg{display:block}
+.al19{min-height:1.2em}
