@@ -110,8 +110,10 @@ const live=v=>Array.isArray(v)?v.filter(x=>x&&!x.hidden):[];
 const tally=data=>Object.values(data).reduce((n,v)=>n+live(v).length,0);
 const S24=()=>window.WorkbenchSync24;
 let writing=Promise.resolve(),cloudCopy=null;
+// 页面可能比云端先画好，等它接上
+async function cloud(){for(let i=0;i<75&&!env.cloud();i++)await new Promise(r=>setTimeout(r,200));if(!env.cloud())throw Error('offline');return env.cloud()}
 async function history(){
- const c=env.cloud();if(!c)throw Error('offline');
+ const c=await cloud();
  return cloudCopy=await c.readHistory(cloudCopy)
 }
 function snapshot(name,label=''){
@@ -202,7 +204,7 @@ function backupView(){
  const box=h('section',{class:'bk107-page'},h('h2',{},'每天的备份')),list=h('div',{class:'bk107-days'},h('p',{class:'bk107-none'},'正在载入…'));box.append(list);
  const pick=h('input',{type:'file',accept:'.json',hidden:true,onchange:async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{let j=JSON.parse(await f.text());if(j.format==='thesis-notes-enc-v1')j={format:'thesis-notes-v1',data:await env.cloud().openBox(j.box)};if(j.format!=='thesis-notes-v1'||!j.data||Object.keys(j.data).some(k=>!k.startsWith('thesis:v1:')))throw 0;openRestore(f.name.replace(/\.json$/,''),j.data)}catch{message('这不是工作台的笔记备份。')}
+  try{let j=JSON.parse(await f.text());if(j.format==='thesis-notes-enc-v1')j={format:'thesis-notes-v1',data:await (await cloud()).openBox(j.box)};if(j.format!=='thesis-notes-v1'||!j.data||Object.keys(j.data).some(k=>!k.startsWith('thesis:v1:')))throw 0;openRestore(f.name.replace(/\.json$/,''),j.data)}catch{message('这不是工作台的笔记备份。')}
  }});
  const draw=async()=>{
   let H;try{H=(await history()).data}catch{list.replaceChildren(h('p',{class:'bk107-none'},'云端备份没有载入，联网后再打开。'));return}
