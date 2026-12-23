@@ -1,0 +1,43 @@
+name: 上线检查
+on:
+  workflow_run:
+    workflows: ["pages build and deployment", "pages-build-deployment"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-check
+  cancel-in-progress: true
+jobs:
+  open-pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: 部署本身失败
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+        run: echo "GitHub Pages 没有部署成功" && exit 1
+      - uses: actions/checkout@v4
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*.js
+            /*.css
+            /*.html
+            /*.json
+            /.github/
+            /icons/
+            /listen/*.js
+            /listen/*.css
+            /stage76/*.js
+            /stage76/*.css
+      - name: 程序语法
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+        run: for f in *.js; do node --check "$f" || exit 1; done
+      - name: 打开主要页面
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+        run: |
+          pip install --quiet playwright
+          python .github/live-check.py
