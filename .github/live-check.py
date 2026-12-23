@@ -1,5 +1,5 @@
 """上线后自动打开网站看一遍。不登录，不含任何密码。用法: python live-check.py [网址] [本地文件夹]"""
-import hashlib,re,sys,time,urllib.request
+import hashlib,re,subprocess,sys,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -19,10 +19,12 @@ names=set(re.findall(r'(?:src|href)="([\w./-]+\.(?:js|css|json|png)(?:\?[^"]*)?)
 tidy=lambda b:hashlib.sha256(b.replace(b'\r\n',b'\n')).digest()
 def same(n):
     f=ROOT/n.split('?')[0]
-    if not f.exists():return '仓库里没有 '+n
+    # 检查时只下载了一部分文件，没下载的直接向仓库要
+    ours=f.read_bytes() if f.exists() else subprocess.run(['git','-C',str(ROOT),'show','HEAD:'+n.split('?')[0]],capture_output=True).stdout
+    if not ours:return '仓库里没有 '+n
     for i in range(3):
         b=get(n)
-        if isinstance(b,bytes) and tidy(b)==tidy(f.read_bytes()):return ''
+        if isinstance(b,bytes) and tidy(b)==tidy(ours):return ''
         if isinstance(b,Exception):return '打不开 '+n+'：'+str(b)
         time.sleep(6)
     return '线上还是旧的 '+n
