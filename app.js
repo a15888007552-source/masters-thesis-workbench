@@ -1420,7 +1420,10 @@ let paperCache88={};
 function paperList88(){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith('thesis:v1:paper:'))continue;let t='';try{t=JSON.parse(localStorage.getItem(k))?.title||''}catch{}out.push({id:k.slice(16),title:t.split('——')[0]||k.slice(16)})}return out.sort((a,b)=>(a.id==='shuogeishuiting'?-1:b.id==='shuogeishuiting'?1:a.id.localeCompare(b.id)))}
 function paperNoteBody88(t){
  const box=h('div',{class:'pp-nb'});
- for(const para of String(t||'').split(/\n{2,}/)){const p=h('p');para.split(/(\*\*[^*]+\*\*)/).forEach((s,i)=>{if(i%2)p.append(h('b',{},s.slice(2,-2)));else s.split('\n').forEach((l,j)=>{if(j)p.append(h('br'));p.append(l)})});box.append(p)}
+ // 格式和书库笔记一样：**加粗**、{1|颜色}。加粗或颜色跨了段落时整段一起画，不拆开
+ const text=String(t||''),n=(s,re)=>(s.match(re)||[]).length;let paras=text.split(/\n{2,}/);
+ if(paras.some(s=>n(s,/\*\*/g)%2||n(s,/\{[1-4]\|/g)&&n(s,/\{[1-4]\|/g)!==n(s,/\}/g)||!n(s,/\{[1-4]\|/g)&&n(s,/\}/g)>n(s,/\{/g)))paras=[text];
+ for(const s of paras)box.append(h('p',{},...rich19(s)));
  return box
 }
 function paperWrap88(root,quote,cls,id){
@@ -1479,15 +1482,15 @@ function viewPaper(r){
   if(i<0)unlight();else{clearTimeout(litTimer);pinned=true}
   const kinds=['解释','批注','总结','原文'],kind=h('select',{class:'pp-in'},kinds.map(k=>h('option',{value:k},k)));kind.value=n.kind||'批注';
   const title=h('input',{class:'pp-in',placeholder:'小标题（可空）',value:n.title||''});
-  const body=h('textarea',{class:'pp-in pp-ta',rows:6,placeholder:'内容（空一行分段，**加粗**）'});body.value=n.body||'';
+  let text=n.body||'';const rich=richEditor19(text,v=>{text=v},'内容'),body=rich.ed;body.setAttribute('aria-label','批注内容');rich.bar.querySelectorAll('.rb-al').forEach(x=>x.remove());
   const src=h('textarea',{class:'pp-in pp-ta',rows:3,placeholder:'原文链接，一行一条：标签 | 书库地址（打开书库那页，复制地址栏里 #/doc/ 开头的部分）'});src.value=(n.src||[]).map(x=>x[0]+' | '+x[1]).join('\n');
   const quote=h('div',{class:'pp-q'},'高亮：'+(n.quote||''));
-  const ok=h('button',{type:'button',class:'pp-tb pp-ok',onclick:e=>{e.stopPropagation();
-   const m={...n,kind:kind.value,body:body.value.trim(),src:src.value.split('\n').map(l=>{const k=l.lastIndexOf('|');if(k<0)return null;const href=l.slice(k+1).trim().replace(/^.*?(#\/doc\/)/,'$1');return /^#\/doc\//.test(href)?[l.slice(0,k).trim()||'原文',href]:null}).filter(Boolean)};
+  const ok=h('button',{type:'button',class:'pp-tb pp-ok',onclick:e=>{e.stopPropagation();rich.flush();
+   const m={...n,kind:kind.value,body:text.trim(),src:src.value.split('\n').map(l=>{const k=l.lastIndexOf('|');if(k<0)return null;const href=l.slice(k+1).trim().replace(/^.*?(#\/doc\/)/,'$1');return /^#\/doc\//.test(href)?[l.slice(0,k).trim()||'原文',href]:null}).filter(Boolean)};
    if(title.value.trim())m.title=title.value.trim();else delete m.title;delete m.side;delete m.color;if(!m.src.length)delete m.src;
    const all=[...(data.notes||[])];if(i<0)all.push(m);else all[i]=m;commit(all)}},'保存');
   const no=h('button',{type:'button',class:'pp-tb',onclick:e=>{e.stopPropagation();i<0?card.remove():commit(data.notes||[])}},'取消');
-  card.classList.add('pp-editing');card.replaceChildren(h('div',{class:'pp-ed'},quote,h('div',{class:'pp-row'},kind,title),body,src,h('div',{class:'pp-row pp-end'},no,ok)));
+  card.classList.add('pp-editing');card.replaceChildren(h('div',{class:'pp-ed'},quote,h('div',{class:'pp-row'},kind,title),rich.bar,body,src,h('div',{class:'pp-row pp-end'},no,ok)));
   card.addEventListener('click',e=>e.stopPropagation());card.style.zIndex=5;body.focus()
  }
  const addBtn=h('button',{type:'button',class:'pp-add',hidden:true},'＋ 解释／批注');
@@ -1609,7 +1612,12 @@ function viewPaper(r){
  });
  /* 修改正文：整篇可直接改字，保存时去掉高亮外壳和栏内卡片，只存正文 */
  const wBtn=h('button',{type:'button',class:'pp-tb pp-wbtn'},'修改正文'),wNo=h('button',{type:'button',class:'pp-tb',hidden:true},'取消'),wMsg=h('span',{class:'pp-wmsg',hidden:true},'正在修改正文：直接点字修改，改完点保存');
- node.append(h('div',{class:'pp-editbar'},wMsg,wNo,wBtn));
+ // 正文和文末的注：选中文字后加粗、换颜色
+ const fmt=(c,v)=>{article.focus({preventScroll:true});document.execCommand('styleWithCSS',false,false);document.execCommand(c,false,v);
+  for(const f of [...article.querySelectorAll('font[color]')]){const k=ncIdx19(f.getAttribute('color'));if(k>=0)f.dataset.nc=k+1;else if(f.getAttribute('color')==='#010203')f.replaceWith(...f.childNodes)}};
+ const fb=(label,fn,at)=>h('button',{type:'button',...at,onmousedown:e=>e.preventDefault(),onclick:fn},label);
+ const wFmt=h('div',{class:'rich-bar pp-fmt'},fb('B',()=>fmt('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),fb('A',()=>fmt('foreColor','#010203'),{class:'rb-col rb-black',title:'改回原字色','aria-label':'原色'}),...NC19.map((c,i)=>fb('A',()=>fmt('foreColor',c),{class:'rb-col rb-col-'+(i+1),style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})));
+ node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,wNo,wBtn));
  const writing=()=>node.classList.contains('pp-writing');
  const redraw=body=>{node._stopListening?.();clearTimeout(draftTimer);delete paperCache88[pid];const y=scrollY,nn=again(body);node.replaceWith(nn);requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,y)))};
  const clean=()=>{
