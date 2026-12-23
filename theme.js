@@ -1,0 +1,1 @@
+document.documentElement.dataset.theme="light";try{var t=localStorage.getItem('thesis:theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}

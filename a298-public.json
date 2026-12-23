@@ -1,0 +1,119 @@
+{
+  "title": "Ferruccio Busoni · Arlecchino · Autograph",
+  "library": "Staatsbibliothek zu Berlin – Preußischer Kulturbesitz",
+  "shelfmark": "Mus.Nachl. F. Busoni A, 298",
+  "manifest": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409/manifest",
+  "mets": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409.mets.xml",
+  "rights": "Public Domain Mark 1.0",
+  "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "previews": [
+    {
+      "scan": 1,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000001/full/max/0/default.jpg",
+      "bytes": 2270029,
+      "sha256": "f0b376655aaa3957a6029f8e418c2fac4c1188043abfd609f9af453da7cd71df"
+    },
+    {
+      "scan": 47,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000047/full/max/0/default.jpg",
+      "bytes": 2051057,
+      "sha256": "dafaaee5d3e2aba3844006cd4c3d6258aaddc96b485d7a5c1abdca8fa2cb291d"
+    },
+    {
+      "scan": 94,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000094/full/max/0/default.jpg",
+      "bytes": 1765096,
+      "sha256": "f175f6a15b8c983363f6fdbbac353b713214b273c8be7c9568e0ccbf7c52a888"
+    },
+    {
+      "scan": 141,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000141/full/max/0/default.jpg",
+      "bytes": 1820730,
+      "sha256": "c291d2f34e37afa21e6255ecc6abdfea1378859e7ecb16acc3777e8f171a7b5b"
+    },
+    {
+      "scan": 187,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000187/full/max/0/default.jpg",
+      "bytes": 1749062,
+      "sha256": "206f152655d323ba446f15da7f9bdbdcd145524d41d770545f40bd6ed69a9890"
+    },
+    {
+      "scan": 232,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000232/full/max/0/default.jpg",
+      "bytes": 2220824,
+      "sha256": "f64215e3fa6c93594830569f63475ef28f6f9078e43ec42523291c284db11142"
+    },
+    {
+      "scan": 277,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000277/full/max/0/default.jpg",
+      "bytes": 1767869,
+      "sha256": "e6e284a858bdd439654020c2f8b180d0bb49abcf6aa040c08d6bfca3e84c52fc"
+    },
+    {
+      "scan": 324,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000324/full/max/0/default.jpg",
+      "bytes": 1730018,
+      "sha256": "afb44dfcef1cdc1603592827a65ba87d0c13b68f878ec9da644e2117ef46cfbe"
+    },
+    {
+      "scan": 371,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000371/full/max/0/default.jpg",
+      "bytes": 2065103,
+      "sha256": "e3986b30023f2fa2e23c1a448d94d7441dc278dcb2b9699a4d4054fa3dfe8cf0"
+    },
+    {
+      "scan": 415,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000415/full/max/0/default.jpg",
+      "bytes": 2059697,
+      "sha256": "31850c2689a22201bb541e0261b8b876cc7dc1941fb537f2f64578d72741a5b3"
+    },
+    {
+      "scan": 460,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000460/full/max/0/default.jpg",
+      "bytes": 1780135,
+      "sha256": "e92e0a35cae2f6d5addcef11e0d02b6ee1898f2d10b7d1ed56e841dba6eaa540"
+    },
+    {
+      "scan": 5,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000005/full/max/0/default.jpg",
+      "bytes": 2083611,
+      "sha256": "fca73956f4db2142df2054246e8ca380130e8096cf7769fe2023f6b7fa75aed6"
+    },
+    {
+      "scan": 95,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000095/full/max/0/default.jpg",
+      "bytes": 2043233,
+      "sha256": "cc408bba61ccb6efea1f66c780e68d3315cb0dbe00b723e53bc5867f7a160914"
+    },
+    {
+      "scan": 142,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000142/full/max/0/default.jpg",
+      "bytes": 2164583,
+      "sha256": "46c46501300545372a74012b5aad515c1ee295f22a281413722d4fd14a0cdf75"
+    },
+    {
+      "scan": 188,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000188/full/max/0/default.jpg",
+      "bytes": 2144987,
+      "sha256": "cee6eb5af4f41044ea373f361e7db0f4d4c5a4983c554d47aed06aeaadbfdd74"
+    },
+    {
+      "scan": 278,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000278/full/max/0/default.jpg",
+      "bytes": 1961688,
+      "sha256": "ededd422399fe660b39759ad29490ba44be595b4bebb6012094537f6bba3ac54"
+    },
+    {
+      "scan": 325,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000325/full/max/0/default.jpg",
+      "bytes": 1910058,
+      "sha256": "27361bc140ba16b11acd1e48eb7db997d7f014640f0cf02aba936f25f06f260c"
+    },
+    {
+      "scan": 461,
+      "url": "https://content.staatsbibliothek-berlin.de/dc/PPN857444409-00000461/full/max/0/default.jpg",
+      "bytes": 2095704,
+      "sha256": "a4cd95098c79de335fd8cf6646c367071f79d431160b8e08a6db72fd56294097"
+    }
+  ]
+}

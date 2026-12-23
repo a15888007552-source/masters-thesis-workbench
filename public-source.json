@@ -1,0 +1,132 @@
+{
+  "title": "Ferruccio Busoni: Arlecchino, op. 50, BV 270",
+  "edition": "Leipzig: Breitkopf und Härtel, 1918. Part. B. 1700",
+  "scan": "Konrad Stein · IMSLP / Rocco",
+  "rights": "Public Domain",
+  "work": "https://imslp.org/wiki/Arlecchino,_Op.50,_BV_270_(Busoni,_Ferruccio)",
+  "policy": "https://imslp.org/wiki/IMSLP:Licensing_Policy_and_Guidelines",
+  "verification": "All 11 PDF lengths and SHA-1 digests verified against IMSLP MediaWiki API imageinfo. Images rendered at 1550 pixels wide without PDF annotations or document metadata.",
+  "parts": [
+    {
+      "imslp": "39800",
+      "fromPage": 1,
+      "toPage": 29,
+      "pdfPages": 36,
+      "preliminaries": 7,
+      "bytes": 28279372,
+      "sha1": "3293cb104efeb429c78f59f10bd1e4db77cafaa3",
+      "sha256": "d5c28570cef986c354eb21cbe959d2d4149cdedfa168e73eec222dabf34279ef",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_1_Nr1_FS.pdf"
+    },
+    {
+      "imslp": "39801",
+      "fromPage": 30,
+      "toPage": 46,
+      "pdfPages": 17,
+      "preliminaries": 0,
+      "bytes": 15357354,
+      "sha1": "755e5cd6484177483f0d925296d3a5d0af5260c0",
+      "sha256": "c688c738edc0198560f504f8e9236fa07b1772623d3c80c5aa6a542b9dd5dc69",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_1_Nr2_FS.pdf"
+    },
+    {
+      "imslp": "39802",
+      "fromPage": 47,
+      "toPage": 64,
+      "pdfPages": 18,
+      "preliminaries": 0,
+      "bytes": 16251466,
+      "sha1": "46a507b58c6f73b14dbaaf2168c249e99db34a71",
+      "sha256": "00ede4e976a459d12c88fb804020743d89084c66c1c840baa6984fc12bc5bb75",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_1_Nr3_FS.pdf"
+    },
+    {
+      "imslp": "39804",
+      "fromPage": 65,
+      "toPage": 73,
+      "pdfPages": 9,
+      "preliminaries": 0,
+      "bytes": 7944665,
+      "sha1": "b02b0e5d027065829259b1f6d532868540edfd67",
+      "sha256": "9969aacd829ae4f75f7f6a8ac372f3e20e93eb23b5beb6f0184c006118a50616",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_2_Nr4_FS.pdf"
+    },
+    {
+      "imslp": "39805",
+      "fromPage": 74,
+      "toPage": 86,
+      "pdfPages": 13,
+      "preliminaries": 0,
+      "bytes": 12634785,
+      "sha1": "5dd4c0cbe820cca9cc8cecefeecafb41a702e165",
+      "sha256": "deee2b8912955ce9fbd6fc89ae4ac41eb8b97b5c720e8bd353251f5af4ef634a",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_3_Nr5_FS.pdf"
+    },
+    {
+      "imslp": "39806",
+      "fromPage": 87,
+      "toPage": 121,
+      "pdfPages": 35,
+      "preliminaries": 0,
+      "bytes": 31353700,
+      "sha1": "1d4a7c003c9dbfd8ceda66061172bbaf66d5850f",
+      "sha256": "477e50e0c752ca9bfbc1b58571db52c8b2ea9524eb33a5abfcfc96ea22aa0382",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_3_Nr6_FS.pdf"
+    },
+    {
+      "imslp": "39807",
+      "fromPage": 122,
+      "toPage": 141,
+      "pdfPages": 20,
+      "preliminaries": 0,
+      "bytes": 18914199,
+      "sha1": "f3d293f5a2dea5f7b439d8d5f27478c875b480a3",
+      "sha256": "91550b9a8ccd17240aaf18db9bba10f6b46f7148a949dd18d489c365103ece0f",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_4_Nr7a_FS.pdf"
+    },
+    {
+      "imslp": "39808",
+      "fromPage": 142,
+      "toPage": 169,
+      "pdfPages": 28,
+      "preliminaries": 0,
+      "bytes": 24346743,
+      "sha1": "50d1045a26acc31a73dd6230e1b617177d407ef8",
+      "sha256": "4ef237bc389dc4b2ddc7d850b58dad9688d59b9b826c1fedfe4ee352c078d90f",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_4_Nr7b_FS.pdf"
+    },
+    {
+      "imslp": "39809",
+      "fromPage": 170,
+      "toPage": 179,
+      "pdfPages": 10,
+      "preliminaries": 0,
+      "bytes": 9584099,
+      "sha1": "242e4b9dd8f91ea0c7a462e46e5f3660c07a57ad",
+      "sha256": "ba2bf6ddeef2ac40e3a2fb318b862f50078521c421002fc7422ff52d11507649",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_4_Nr8_FS.pdf"
+    },
+    {
+      "imslp": "39810",
+      "fromPage": 180,
+      "toPage": 190,
+      "pdfPages": 11,
+      "preliminaries": 0,
+      "bytes": 9369601,
+      "sha1": "1a24f88b9bcfc0c7a53cc03a0fd9e8653463289d",
+      "sha256": "f0d6cbbd0f2e09cd0ada8b8360d582a47fcc97d5d9b83090e5977ea956b3cdfb",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_4_Nr9_FS.pdf"
+    },
+    {
+      "imslp": "39811",
+      "fromPage": 191,
+      "toPage": 193,
+      "pdfPages": 3,
+      "preliminaries": 0,
+      "bytes": 2322430,
+      "sha1": "565c842cdb26e69052af510becf1641390074705",
+      "sha256": "35da8683fe2ee505d5209146f382c77e732ea679ac59d252b5513da8791d6204",
+      "fileInfo": "https://imslp.org/wiki/File:PMLP87255-Busoni_BV270_Arlecchino_4_Nr9appendix_FS.pdf"
+    }
+  ]
+}

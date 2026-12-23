@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src 'self' data: blob: https://content.staatsbibliothek-berlin.de; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' blob: https://raw.githubusercontent.com/a15888007552-source/masters-thesis-workbench/reading-media-76/ https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f4ede0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="论文工作台">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>硕士论文工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6 45 19 32 32 19 19Z' fill='%231654ad'/%3E%3Cpath d='M45 19 58 32 45 45 32 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3Cpath d='M32 32 45 45 32 58 19 45Z' fill='%231654ad' fill-opacity='.4'/%3E%3Cpath d='M19 19 32 32 19 45 6 32Z' fill='none' stroke='%231c1b18' stroke-width='3'/%3E%3C/svg%3E">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="ink.css?v=33bp">
+<style>
+body.with-table #wb-main,body.with-table #v-other{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important}
+body.with-table #v-other{animation:none!important;transform:none!important;opacity:1!important}
+body.with-table .workbench-table{display:block;min-height:0;max-width:100%;text-align:left;font:15px/1.6 var(--system);color-scheme:light}
+body.partner-seat .wb-head-r,body.partner-seat .wb-nav a:not([data-nav=roundtable]){display:none!important}
+body.partner-seat .wb-brand{pointer-events:none}
+body.partner-seat .wb-nav-pill{display:none}
+.wb-nav a[data-nav=roundtable]{white-space:nowrap}
+</style><style>body.with-table .wb-foot{display:none}.wb .wb-nav a[data-nav=roundtable]{white-space:nowrap}@media(max-width:610px){.wb .wb-nav{overflow-x:auto;scrollbar-width:none}.wb .wb-nav a{flex:1 0 auto;min-width:max-content;padding-inline:9px}}@media(prefers-reduced-motion:no-preference){.wb-nav a:hover .mw-round{transform:translateY(-2px) rotate(-6deg)}}</style><style>.wb .wb-nav a .rt-unread{display:inline-flex;background:#ffdf83;color:#173353;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:18px;padding:0 5px;margin-left:6px;font-size:12px;font-weight:700;letter-spacing:0}.wb .wb-nav a[data-nav=roundtable]:has(.rt-unread){background:#153863}</style><style>.wb.with-table .wb-quick{max-width:none}.wb.with-table .wb-head,.wb.with-table .wb-main{overflow-x:clip}.wb.with-table .wb-head{overflow-y:visible}body.with-table{overflow-x:clip}html:has(body.with-table){overflow-x:clip}@media(max-width:610px){body.with-table .wb-nav{max-width:100%;justify-content:flex-start}}@media(max-width:800px){.wb .wb-nav{min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.wb .wb-nav a{flex:1 0 auto}}</style><style>.ch-head-r{flex-wrap:wrap}.ch-heading .cb-add,.cb-add,.cb-mini,.cb-close{border:0;border-radius:6px;font:inherit;cursor:pointer;white-space:nowrap}.ch-heading .cb-add,.cb-add{background:#2055aa;color:white;font-size:15px;font-weight:600;padding:9px 17px}.cb-add:hover{background:#133f88}.ch-sec h2 .cb-mini,.cb-mini{margin-left:12px;padding:5px 10px;background:var(--db-clay-soft);color:var(--db-clay-ink);font-size:14px}.cb-mini:hover{box-shadow:inset 0 0 0 1px var(--db-clay)}.cb-picker{width:min(810px,94vw);height:min(760px,88dvh);color:var(--db-ink);background:var(--db-raise);border:1px solid var(--db-line);border-radius:16px;box-shadow:0 18px 80px #051f4838;padding:0;max-width:94vw;max-height:90dvh}.cb-picker[open]{display:flex;flex-direction:column}.cb-picker::backdrop{background:#1129475e}.cb-picker header,.cb-picker footer,.cb-note header,.cb-note footer{display:flex;align-items:center;gap:12px;justify-content:space-between}.cb-picker header{padding:22px 26px 13px}.cb-picker header h2{font-size:22px;margin:0}.cb-picker p{margin:6px 0;font-size:15px;color:var(--db-ink-2)}.cb-close{font-size:25px;background:none;color:var(--db-ink-3)}.cb-picker>input{margin:0 24px 14px;padding:12px 15px;font-size:16px;border:1px solid var(--db-line-2);border-radius:8px;background:var(--db-bg);color:var(--db-ink);min-width:0}.cb-list{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain;border-block:1px solid var(--db-line)}.cb-picker .cb-row{cursor:pointer;display:flex;align-items:center;gap:15px;padding:13px 25px;border-bottom:1px solid var(--db-line);text-align:left}.cb-row:hover{background:var(--db-bg-2)}.cb-row:has(input:checked){background:var(--db-clay-soft)}.cb-row:has(input:disabled){background:var(--db-bg);color:var(--db-ink-3);cursor:default}.cb-row input{accent-color:var(--db-clay-ink);width:18px;height:18px;flex:none}.cb-row span{flex:1;min-width:0;overflow-wrap:anywhere}.cb-row b{display:block;font-size:16px;line-height:1.5}.cb-row small,.cb-row em,.cb-picker footer span{font-size:14px;color:var(--db-ink-3);font-style:normal}.cb-row em{flex:none}.cb-picker footer{padding:16px 22px;flex-wrap:wrap;justify-content:flex-end}.cb-picker footer span{margin-right:auto}.cb-picker button:disabled{opacity:.43;cursor:default}.cb-empty{padding:30px}.cb-reader[aria-expanded=true]{background:var(--db-clay-soft)}.cb-note{padding:14px 18px;background:var(--db-bg);border-bottom:1px solid var(--db-line);max-height:54%;overflow:auto;flex-shrink:0}.cb-note textarea{display:block;resize:vertical;padding:12px;width:100%;font:inherit;font-size:17px;line-height:1.7;margin:8px 0;color:var(--db-ink);background:var(--db-raise);border:1px solid var(--db-line-2);border-radius:8px;box-sizing:border-box}.cb-note footer small{color:var(--db-ink-3)}.ch-uses2 .cb-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.6;color:var(--db-ink-2);margin:4px 0}.ch-uses2 .cb-write{border:0;background:none;color:var(--db-clay-ink);padding:3px 0;font:inherit;font-size:14px;cursor:pointer;align-self:flex-start}.cb-write:hover{text-decoration:underline}
+@keyframes cb-enter{from{opacity:0;transform:translateY(9px) scale(.986)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:no-preference){.cb-picker[open],.cb-note{animation:cb-enter .21s cubic-bezier(.22,1,.36,1)}.cb-row,.cb-mini,.cb-add{transition:background-color .15s,transform .14s}.cb-add:active,.cb-mini:active{transform:scale(.96)}}@media(max-width:720px){.cb-picker footer{gap:7px;padding:12px}.cb-picker footer span{flex-basis:100%}.cb-picker .cb-row{padding:10px;gap:10px}.ch-head-r{gap:8px}.cb-picker header{padding:16px}.cb-picker>input{margin-inline:13px}.wb .rd-title{flex-wrap:wrap;height:auto}}
+</style><style id="context41">.memo{position:relative}.memo .memo-top{padding-right:42px!important}.memo .more41{position:absolute;top:8px;right:9px;min-width:36px;height:32px;display:grid;place-content:center;font:700 16px/1 system-ui;color:var(--db-ink-2);border:0;background:transparent;letter-spacing:1px;border-radius:6px;cursor:pointer}.memo .more41:hover,.memo .more41:focus-visible{background:var(--db-clay-soft);color:var(--db-clay-ink)}
+.wb .menu41,.wb .deleted41{position:fixed;z-index:10010;box-shadow:0 8px 34px #10284830;border:1px solid var(--db-line-2);background:var(--db-raise);color:var(--db-ink);padding:6px;border-radius:10px;font-size:16px}.wb .menu41{width:178px;display:grid;gap:2px;max-height:90dvh;overflow:auto}.wb .menu41 button,.wb .deleted41 button{border:0;border-radius:6px;font:inherit;cursor:pointer;padding:9px 15px;text-align:left;line-height:1.5;background:none;color:inherit}.wb .menu41 button:hover,.wb .menu41 button:focus-visible{background:var(--db-clay-soft);color:var(--db-clay-ink)}.wb .menu41 .remove41{color:#c03939;border-top:1px solid var(--db-line)}.wb .menu41 .remove41:hover,.wb .menu41 .remove41:focus-visible{color:#ac1a22;background:#ffebe9}.wb .deleted41{display:flex;gap:18px;align-items:center;bottom:28px;left:50%;transform:translateX(-50%);padding-left:20px;background:#122f54;color:white;white-space:nowrap}.wb .deleted41 button{color:#c8e5ff;background:#ffffff18;font-weight:600}.wb .deleted41 button:hover{background:#ffffff30}
+@media(prefers-reduced-motion:no-preference){.menu41{animation:show41 .14s ease-out}@keyframes show41{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}}
+</style><style id="book42">.wb button.book42{font:600 15px/1.55 var(--db-sans);white-space:nowrap;color:var(--db-clay-ink);background:var(--db-clay-soft);padding:4px 10px;border:1px solid var(--db-line-2);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}.book42.has42:before{content:"";height:7px;width:7px;background:var(--db-clay);border-radius:50%}.wb button.book42:hover{border-color:var(--db-clay)}
+.wb .drawer42{margin:0 0 0 auto;padding:0;border:0;border-left:1px solid var(--db-line-2);width:min(760px,96vw / var(--density,1));max-width:none;max-height:none;height:calc(100dvh / var(--density,1));background:var(--db-raise);color:var(--db-ink);box-shadow:-12px 0 48px #0c275528;box-sizing:border-box}.drawer42[open]{display:flex;flex-direction:column}.drawer42::backdrop{background:#10295245}.drawer42 .top42{display:flex;align-items:center}.drawer42 .top42 b{margin-right:auto}.drawer42 small{font-size:13px;color:var(--db-ink-3)}.drawer42 .flow42{flex:1;overscroll-behavior:contain}@media(max-width:900px){.wb .ch-row:not(.ch-thead)>.ch-c-rec:has(.book42){display:flex;grid-column:1/-1;flex-wrap:wrap;gap:8px;align-items:center}.wb .ch-table .ch-row:has(.book42){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(prefers-reduced-motion:no-preference){.drawer42[open]{animation:in42 .2s ease-out}@keyframes in42{from{transform:translateX(45px);opacity:.5}}}
+
+/* The editor and the reading view share one page. */
+.wb dialog.drawer42{--paper43:color-mix(in srgb,var(--db-bg-2) 72%,var(--db-bg));background:var(--paper43);border:0;border-radius:0;height:100dvh;width:min(760px,100vw);color:var(--db-ink);padding:0}
+.wb .drawer42 .top42{background:none;border:0;padding:16px 28px 0;gap:10px}
+.wb .drawer42 .top42 b{font-size:16px;color:var(--db-clay-ink)}
+.wb .drawer42 .top42 button,.wb .drawer42 .memo .rich-bar button{min-width:30px;padding:3px 7px;border:0;background:transparent;border-radius:4px;box-shadow:none}
+.wb .drawer42 .top42 button:hover,.wb .drawer42 .memo .rich-bar button:hover{background:var(--db-clay-soft)}
+.wb .drawer42 .flow42{display:flex;flex-direction:column;min-height:0;padding:20px 32px 22px;gap:0;overflow:auto}
+.wb .drawer42 h2{font-size:23px;line-height:1.45;margin:0 0 14px;color:var(--db-ink);overflow-wrap:anywhere}
+.wb .drawer42 .memo.big-body42{display:flex;flex-direction:column;flex:1;margin:0;border:0;box-shadow:none;padding:0;background:none;border-radius:0}
+.wb .drawer42 .memo .rich-bar{margin:0 0 10px;gap:5px;padding:4px 0 8px;border-bottom:1px solid var(--db-line-2);position:sticky;top:-20px;z-index:1;background:var(--paper43)}
+.wb .drawer42 .big-body42 :is(.read42,.rich-ed,.rich-ed:focus,.read42:hover){box-sizing:border-box;flex:1;cursor:text;white-space:pre-wrap;overflow-wrap:anywhere;min-height:200px;max-height:none;overflow:visible;color:var(--db-ink);font:18px/1.95 var(--db-sans);padding:4px 0 40px;margin:0;outline:none;box-shadow:none;border:none;border-radius:0;background:none}
+.wb .drawer42 .big-body42 .blank42{color:var(--db-ink-3)}
+.wb .drawer42 .big-body42 .read42:focus-visible{text-decoration:underline;text-decoration-color:var(--db-line-2);text-underline-offset:6px}
+@media(max-width:700px){.wb .drawer42 .flow42{padding:16px 18px}.wb .drawer42 .top42{padding:12px 14px 0}.wb .drawer42 h2{font-size:19px}.wb .drawer42 .memo .rich-bar{top:-16px;gap:2px}.wb .drawer42 .big-body42 :is(.read42,.rich-ed,.rich-ed:focus){font-size:17px}}
+/* Compact literature rows. */
+.wb .ch-clean-main .ch-table{container-type:inline-size}
+.wb .ch-clean-main .ch-row>.ch-c-rec{display:flex;flex-flow:row wrap;align-items:center;gap:6px;padding:0}
+.wb .ch-clean-main .ch-row>.ch-c-rec .book42{margin:0;line-height:1.55;padding:4px 9px;white-space:nowrap}
+@container (min-width:900px){
+ .wb .ch-clean-main .ch-table .ch-row{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(0,1fr) 58px minmax(0,1.35fr) 84px minmax(260px,2.3fr) 278px;column-gap:15px;align-items:center;padding:8px 19px}
+ .wb .ch-clean-main .ch-table .ch-row.ch-thead{padding-block:8px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead){min-height:56px;box-sizing:border-box}
+ .wb .ch-clean-main .ch-table .ch-row>span:not(.ch-c-rec){display:block;grid-column:auto;grid-row:auto;padding:0}
+ .wb .ch-clean-main .ch-table .ch-row .ch-c-rec{flex-wrap:wrap;grid-column:auto;grid-row:auto}
+ .wb .ch-clean-main .ch-table .ch-row .ch-mark{white-space:nowrap;padding:1px 5px;font-variant-numeric:tabular-nums}
+ .wb .ch-clean-main .ch-table .ch-row .ch-uses2{display:grid;grid-template-columns:minmax(0,1fr) max-content;column-gap:10px;align-items:center;grid-column:auto;grid-row:auto}
+ .wb .ch-clean-main .ch-table .ch-row .ch-uses2>*{grid-column:1}
+ .wb .ch-clean-main .ch-table .ch-row .ch-uses2>.cb-write{grid-column:2;grid-row:1;align-self:center;white-space:nowrap;margin:0;padding:3px 5px;line-height:1.6;color:var(--db-clay-ink);background:none}
+ .wb .ch-clean-main .ch-table .ch-row .ch-uses2 .cb-excerpt{grid-column:1/-1;-webkit-line-clamp:1;white-space:normal;margin:0}
+ .wb .ch-clean-main .ch-table .ch-row .ch-uses2 .pins37{grid-column:1/-1}
+}
+@container (min-width:900px) and (max-width:1260px){
+ .wb .ch-clean-main .ch-table .ch-row{grid-template-columns:minmax(0,2.15fr) minmax(85px,1fr) 46px 72px minmax(225px,2.2fr) 256px;gap:9px;padding-inline:12px}
+ .wb .ch-clean-main .ch-table .ch-row>span.ch-c-where,.wb .ch-clean-main .ch-table .ch-row.ch-thead>span:nth-child(4){display:none}
+}
+@container (max-width:899px){
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead){padding-block:10px}
+ .wb .ch-clean-main .ch-table .ch-row .ch-uses2{gap:2px}
+}
+</style><style id="density44">
+@media(min-width:801px){
+ body.wb dialog.drawer42{zoom:var(--density,1);height:calc(100dvh / var(--density,1));width:min(760px,calc(100vw / var(--density,1)));max-width:none;max-height:none;box-sizing:border-box;inset:0;margin:0 0 0 auto}
+ body.wb dialog.drawer42 .big-body42 :is(.rich-ed,.read42){font-size:16px;line-height:1.9}
+ body.wb dialog.drawer42 .top42{font-size:15px}
+ body.wb dialog.drawer42 h2{font-size:22px}
+}
+</style><style id="line46">/* One line per work. Long labels remain accessible by their native title. */
+.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden]){
+ box-sizing:border-box;min-height:56px;height:56px;max-height:56px;align-items:center;white-space:nowrap;padding-block:7px;grid-template-rows:minmax(0,1fr);row-gap:0
+}
+.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>*{min-width:0;white-space:nowrap;grid-row:1}
+.wb .ch-clean-main .ch-table .ch-row :is(.ch-c-title a,.ch-c-muted,.ch-kind,.ch-mark,.ch-nonote,.ch-uses2 a span){
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;word-break:normal;min-width:0
+}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-title a{display:block;width:fit-content;max-width:100%}
+.wb .ch-clean-main .ch-table .ch-row .ch-kind{display:inline-block;max-width:100%;box-sizing:border-box;vertical-align:middle}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-rec{flex-flow:row nowrap;gap:5px}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-rec .book42{flex:none}
+.wb .ch-clean-main .ch-table .ch-row .ch-c-rec .ch-mark{flex:0 1 auto}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2{display:flex;flex-flow:row nowrap;align-items:center;gap:8px;margin:0}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2>a:first-child{min-width:0;flex:1 1 0;margin:0;padding:0;align-items:center}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2 .cb-write{flex:none;align-self:center;margin:0;padding:3px 5px;white-space:nowrap}
+.wb .ch-clean-main .ch-table .ch-row .ch-uses2 select.more46{font-size:13px;min-width:0;width:54px;flex:none;white-space:nowrap;border:0;padding:2px 0;background:transparent;color:var(--db-clay-ink)}
+@container (max-width:899px){
+ .wb .ch-clean-main .ch-table .ch-row.ch-thead{display:none}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.45fr) minmax(0,1fr) minmax(0,213px);column-gap:10px;padding-inline:12px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>:is(.ch-c-title,.ch-c-muted,.ch-uses2,.ch-c-rec){grid-column:auto;grid-row:1;margin:0;padding:0}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-title,.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-muted:nth-child(2){display:block}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>:is(.ch-c-year,.ch-c-where,.ch-c-kind){display:none}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-rec{display:flex}
+}
+@container (max-width:700px){
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden]){grid-template-columns:minmax(0,1fr) auto auto;padding-inline:8px;column-gap:6px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead)>.ch-c-muted:nth-child(2),.wb .ch-clean-main .ch-table .ch-row .ch-uses2>a:first-child:not(.cb-write),.wb .ch-clean-main .ch-table .ch-row .ch-c-rec :is(.ch-mark,.ch-nonote){display:none}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead) .ch-uses2{gap:2px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead) .ch-uses2 .cb-write{font-size:14px;padding:4px 2px}
+ .wb .ch-clean-main .ch-table .ch-row:not(.ch-thead) .ch-c-rec .book42{font-size:14px;padding:4px 6px}
+}
+.wb .ch-clean-main .ch-table .ch-row:not(.ch-thead):not([hidden])>*{grid-row:1!important;grid-column:auto!important}
+</style><style id="foot47">
+.wb .typeset .fn47{display:block;font-size:.80em;line-height:1.65;color:var(--db-ink-2);letter-spacing:normal;white-space:pre-wrap;overflow-wrap:anywhere}
+.wb .typeset .fn47::before{content:"";display:block;width:min(8em,35%);height:0;border-top:1px solid var(--db-ink-3);margin:.2em 0 .84em}
+@media(max-width:800px){.wb .typeset .fn47{font-size:max(14px,.8em)}}
+</style><style id="pair48">
+.wb .plane.link48 .overlay{pointer-events:none}
+.wb .typeset .anchor.hit{background:var(--ink);box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--db-clay-ink) 70%,transparent);border-radius:2px}
+.wb .memo .sync48{margin:8px 8px 0 0}
+</style><style id="paper49">.wb .typeset.paper49{font-family:"Times New Roman","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;font-weight:400;line-height:1.83;letter-spacing:normal;white-space:normal;overflow-wrap:anywhere;line-break:strict}
+.wb .paper49 .line49{display:block;margin:0;padding:0;text-indent:0;white-space:normal;text-align:justify;text-align-last:auto;text-justify:auto;word-break:normal;orphans:2;widows:2}
+.wb .paper49 .para49{margin:0 0 .25em;text-indent:2em}
+.wb .paper49 .cont49{margin:0 0 .25em}
+.wb .paper49 :is(.head49,.title49){font-family:var(--db-sans);font-weight:650;text-align:center;text-align-last:center;color:var(--db-ink);text-wrap:balance;line-height:1.55;margin:1.12em 0 .62em;font-size:1.07em;break-after:avoid}
+.wb .paper49 .title49{font-size:1.23em;margin:.83em 0 .6em}
+.wb .paper49 .head49:first-child{margin-top:.16em}
+.wb .paper49 .author49{text-align:center;text-align-last:center;margin:.6em 0 1em;font-size:.96em}
+.wb .paper49 :is(.meta49,.cap49){font-size:.87em;line-height:1.68;margin:.55em 0 .9em;color:var(--db-ink-2);text-align:left}
+.wb .paper49 .carry49{font-size:.78em;color:var(--db-ink-3);line-height:0}
+.wb .paper49 .ref49{font-family:"Times New Roman",var(--db-serif);font-size:.68em;vertical-align:.52em;line-height:0;white-space:nowrap;letter-spacing:0;margin-inline:.05em;color:var(--db-ink-2)}
+.wb .paper49 :is(.verse49,.quote49){white-space:pre-wrap;font-size:.95em;line-height:1.78;text-align:start;margin:.67em 1.45em}
+.wb .paper49 .quote49{text-align:justify;margin-inline:2em 1em}
+.wb .paper49 .gap49{font-size:0;line-height:0;white-space:normal}
+.wb .paper49 .empty49{height:0;line-height:0}
+.wb .paper49 .fn47{margin-top:1.15em;text-indent:0;text-align:justify;line-height:1.65}
+@media(max-width:700px){.wb .paper49 :is(.verse49,.quote49){margin-inline:1em .4em}.wb .paper49 .line49{line-break:strict}}
+</style><style id="page50">.wb .read-side .add-note[hidden]{display:none!important}.wb .read-side .cancel50{margin-left:auto;color:var(--db-clay-ink);white-space:nowrap}</style><style id="ink51">
+.wb .palette{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;padding-block:3px}
+.wb .palette .ink{display:inline-grid;place-items:center;flex:0 0 21px;width:21px;min-width:21px;height:21px;min-height:21px;box-sizing:border-box;padding:0;cursor:pointer}
+.wb .palette .ink:focus-visible{outline:2px solid var(--db-clay);outline-offset:2px}
+.wb .palette .mistake51{font:bold 15px/1 Arial,sans-serif;color:white;border-color:#b4232b66}
+.wb .palette .mistake51.picked,.wb .palette .mistake51:hover{outline-color:#c92730}
+.wb .memo-top .flag51{color:#b42029;background:#ffe6e6;padding:2px 7px;border-radius:4px;white-space:nowrap;font:600 13px/1.4 var(--db-sans);margin-right:auto}
+.wb .typeset .anchor.err51{background:color-mix(in srgb,var(--ink) 32%,transparent);box-shadow:inset 0 -1.5px 0 var(--ink)}
+.wb .typeset .anchor.err51:is(.hit,:hover){background:color-mix(in srgb,var(--ink) 41%,transparent);box-shadow:inset 0 -2px 0 #c51e2a}
+[data-theme=dark] .wb .typeset .anchor.err51{color:var(--db-ink);box-shadow:inset 0 -2px 0 #ff777d}
+.wb .plane .overlay.err51{opacity:.42;border-bottom:1px solid #ac111b}
+.wb .plane .overlay.err51:is(.hit,:hover){opacity:.59;outline:1px solid #c22830}
+.wb .inkpop{box-sizing:border-box;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+.wb .inkpop>.palette{flex:none}
+.wb .read-side .edit-controls>.palette{margin-right:auto}
+@media(max-width:440px){.wb .inkpop{gap:6px;padding:7px 10px}.wb .inkpop>.palette{flex-basis:100%;justify-content:center}.wb .inkpop .palette .ink{min-height:23px;height:23px;width:23px;flex-basis:23px}}
+</style><link rel="stylesheet" href="editorial.css?v=grove109"><link rel="stylesheet" href="stage76/player.css?v=3"><link rel="stylesheet" href="listen/player.css?v=4"><style>::highlight(reader-echo){background-color:rgba(255,191,39,.42);text-decoration:underline #c88a18}
+.wb .read-source.away87{display:none!important}
+.wb .zh-turn .state87{font-size:12px;color:var(--db-ink-3);line-height:1.5;max-width:100%;overflow-wrap:anywhere}
+.wb .zh-turn .state87.check87,.wb .warn87{color:var(--db-ink);text-decoration:underline dotted #b87a1f;text-underline-offset:4px}
+.wb .plane .echo-line{position:absolute;pointer-events:none;z-index:4;border-radius:2px;background:var(--mark87,rgba(255,190,38,.36));box-shadow:inset 0 -2px #cc8500}
+.wb .plane .echo-line.unsure87{box-shadow:none;border-bottom:2px dashed #99600b;background:rgba(255,190,38,.29)}
+.wb .excerpt87{background:var(--mark87,rgba(255,190,38,.42));color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:underline #c88a18}
+.wb .excerpt87.unsure87{text-decoration-style:dashed}
+.wb .view87 .bar87{display:flex;gap:7px;align-items:center;flex-wrap:wrap;position:sticky;top:-12px;z-index:7;background:var(--db-bg-2,Canvas);font-size:14px;padding:10px 0;line-height:1.4}
+.wb .view87 .bar87 strong{margin-inline-end:auto}
+.wb .view87 button,.wb .side-caption .retry87{font-size:13px;white-space:nowrap;padding:4px 9px}
+.wb .view87 .typeset{white-space:pre-wrap;overflow-wrap:anywhere}
+.wb .view87 .body87{padding-bottom:1em}
+.wb .read-source .older87{margin-top:32px;border-top:1px solid var(--db-line-2);padding-top:10px}
+.wb .read-source .older87 summary{cursor:pointer}
+.wb .read-source .older87 .typeset{white-space:pre-wrap}
+@media(max-width:800px){.wb .view87 .bar87{top:-8px;font-size:13px;gap:5px}.wb .zh-turn .state87{font-size:12px}.wb .view87 button{padding:4px 6px}}
+</style></head>
+<body class="wb">
+<div class="wb-svg-defs">
+  <svg style="display:none" aria-hidden="true">
+  <!-- 线条图标：24×24，描边用 currentColor，可整段内联后用 <svg><use href="#db-i-xxx"/></svg> 引用 -->
+  <symbol id="db-i-thread" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M8 5.6c5 1 8 2.6 8.3 4.6M16.3 13.8C16 16 13 17.6 8 18.4"/></g></symbol>
+  <symbol id="db-i-chapters" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></g></symbol>
+  <symbol id="db-i-next" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M13 6.5 18.5 12 13 17.5"/></g></symbol>
+  <symbol id="db-i-jot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/></g></symbol>
+  <symbol id="db-i-import" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M7.5 9.5 12 14l4.5-4.5"/><path d="M4 15v4h16v-4"/></g></symbol>
+  <symbol id="db-i-books" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h4v14H4zM10 5h4v14h-4z"/><path d="M16 6.2l3.6-1 3 13.4-3.6 1z"/></g></symbol>
+  <symbol id="db-i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></g></symbol>
+  <symbol id="db-i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.7M12 16.6v.1"/></g></symbol>
+</svg>
+</div>
+<a class="wb-skip" href="#wb-main">跳到正文</a>
+<header class="wb-head">
+  <a class="wb-brand" href="#/" aria-label="硕士论文工作台 首页"><svg viewBox="0 0 64 64" aria-hidden="true">
+  <g stroke-linejoin="round">
+    <path d="M32 6 L45 19 L32 32 L19 19 Z" style="fill:var(--db-clay)"/>
+    <path d="M45 19 L58 32 L45 45 L32 32 Z" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M32 32 L45 45 L32 58 L19 45 Z" style="fill:var(--db-clay)" fill-opacity=".38"/>
+    <path d="M19 19 L32 32 L19 45 L6 32 Z" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <circle cx="32" cy="32" r="2.6" fill="currentColor"/>
+  </g>
+</svg><span><b>硕士论文工作台</b><small id="scope">文献与研究笔记</small></span></a>
+  <nav class="wb-nav" aria-label="主导航">
+    <span class="wb-nav-pill" aria-hidden="true"></span>
+    <a href="#/" data-nav="home">论文进度</a>
+    <a href="#/advanced" data-nav="adv">文献检索</a>
+    <a href="#/nav" data-nav="nav">文献书库</a>
+    <a href="#/opera" data-nav="opera">歌剧分场</a>
+    <a href="#/chapters" data-nav="chapters">论文章节</a>
+    <a href="#/paper" data-nav="paper">我的论文</a>
+    <a href="#/roundtable" data-nav="roundtable">伙伴交流台</a>
+  </nav>
+  <div class="wb-head-r">
+    <form class="wb-quick" id="wb-quick" role="search" autocomplete="off">
+      <svg class="wb-i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input name="q" type="search" placeholder="快速检索…" aria-label="快速检索"><kbd>⌘K</kbd>
+    </form>
+    <div class="wb-head-actions">
+      <button class="wb-tag" id="mount">浏览文献</button><input id="localfile" type="file" multiple accept=".json" hidden>
+      <button type="button" class="wb-theme" id="wb-theme" aria-label="切换明暗">☾</button>
+    </div>
+  </div>
+</header>
+<div id="msg" role="status" hidden></div><main class="wb-main" id="wb-main" tabindex="-1">
+<div class="wb-view" id="v-home">
+<section class="is-dashboard db-enter" aria-labelledby="db-title">
+
+  <header class="db-hero">
+    <div class="db-hero-main">
+      <p class="db-brand"><svg class="db-logo" viewBox="0 0 64 64" aria-hidden="true">
+  <g stroke-linejoin="round">
+    <path d="M32 6 L45 19 L32 32 L19 19 Z" style="fill:var(--db-clay)"/>
+    <path d="M45 19 L58 32 L45 45 L32 32 Z" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <path d="M32 32 L45 45 L32 58 L19 45 Z" style="fill:var(--db-clay)" fill-opacity=".38"/>
+    <path d="M19 19 L32 32 L19 45 L6 32 Z" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <circle cx="32" cy="32" r="2.6" fill="currentColor"/>
+  </g>
+</svg>
+<span>学位论文　/　研究进度</span></p>
+      <h1 class="db-title" id="db-title" data-field="title">论文工作台</h1>
+      <p class="db-sub" data-field="subtitle"></p>
+      <div class="db-meta">
+        <span class="db-stage" data-field="stage">学位论文</span>
+        <p class="db-updated">更新于 <time data-field="updated">—</time></p>
+        <button type="button" class="import-data" id="open"><svg class="db-ic" aria-hidden="true"><use href="#db-i-import"/></svg>浏览文献</button>
+      </div>
+      <nav class="db-index" aria-label="页内索引">
+        <a href="#argument" data-jump="argument"><svg class="db-ic" aria-hidden="true"><use href="#db-i-thread"/></svg>论证脉络</a>
+        <a href="#next" data-jump="next"><svg class="db-ic" aria-hidden="true"><use href="#db-i-next"/></svg>下一步</a>
+        <a href="#chapters" data-jump="chapters"><svg class="db-ic" aria-hidden="true"><use href="#db-i-chapters"/></svg>分章进度</a>
+        <a href="#jot-sec" data-jump="jot-sec"><svg class="db-ic" aria-hidden="true"><use href="#db-i-jot"/></svg>随手记</a>
+      </nav>
+    </div>
+    <aside class="db-glance" aria-label="一眼概况">
+<div class="rubric">阅读索引 <span>／</span> 原件与对读</div>
+<div id="quickread"></div>
+      <p class="db-now"><b>当前下一步</b><span class="db-now-text" data-field="now"></span></p>
+    </aside>
+  </header>
+
+  <div class="db-body">
+    <div class="db-left">
+      <section class="db-sec" id="argument" aria-labelledby="db-h-arg">
+        <h2 id="db-h-arg"><svg class="db-ic" aria-hidden="true"><use href="#db-i-thread"/></svg>论证脉络</h2>
+        <ol class="db-thread" data-list="argument"></ol>
+        <p class="db-empty">还没有写入论证脉络。</p>
+      </section>
+      <section class="db-sec" id="evidence"><h2><svg class="db-ic"><use href="#db-i-books"/></svg>已核证据</h2><div id="proof"></div></section>
+      <section class="db-sec" id="next" aria-labelledby="db-h-next">
+        <h2 id="db-h-next"><svg class="db-ic" aria-hidden="true"><use href="#db-i-next"/></svg>下一步</h2>
+        <ul class="db-next" data-list="next"></ul>
+        <p class="db-empty">还没有列出下一步。</p>
+      </section>
+    </div>
+    <div class="db-right">
+      <section class="db-sec" id="chapters" aria-labelledby="db-h-ch">
+        <h2 id="db-h-ch"><svg class="db-ic" aria-hidden="true"><use href="#db-i-chapters"/></svg>分章进度</h2>
+        <p class="db-hint">只算学位论文本身，另写的单篇论文不计。</p>
+        <ol class="db-chapters" data-list="chapters"></ol>
+        <p class="db-empty">尚无分章记录。</p>
+      </section>
+      <section class="db-sec" id="paper"><h2><svg class="db-ic"><use href="#db-i-thread"/></svg>单篇论文</h2><p id="article"></p></section>
+      <section class="db-sec db-jot" id="jot-sec" aria-labelledby="db-h-jot">
+        <h2 id="db-h-jot"><svg class="db-ic" aria-hidden="true"><use href="#db-i-jot"/></svg><label for="jot">随手记</label></h2>
+        <textarea id="jot" placeholder="想到什么先记在这里"></textarea>
+        <p class="jot-status" aria-live="polite">仅存于当前浏览器</p>
+      </section>
+    </div>
+  </div>
+
+  <footer class="db-foot">
+    <p class="db-legend">
+      <span class="db-tag" data-tag="确证">确证</span>
+      <span class="db-tag" data-tag="推断">推断</span>
+      <span class="db-tag" data-tag="待确认">待确认</span>
+      <span>✓ 成稿　✱ 进行中　○ 未动</span>
+    </p>
+    <p class="db-links">
+      <a href="#/roundtable"><svg class="db-ic" aria-hidden="true"><use href="#db-i-thread"/></svg>伙伴交流台</a>
+      <a href="#/advanced"><svg class="db-ic" aria-hidden="true"><use href="#db-i-books"/></svg>文献检索</a>
+      <a href="#/nav"><svg class="db-ic" aria-hidden="true"><use href="#db-i-chapters"/></svg>文献书库</a>
+      <a href="#/chapters"><svg class="db-ic" aria-hidden="true"><use href="#db-i-books"/></svg>论文章节</a>
+    </p>
+  </footer>
+</section>
+</div>
+<div class="wb-view" id="v-other" hidden></div>
+</main>
+<footer class="wb-foot"><span>硕士论文工作台　／　文献引用以原件为准</span><a href="#/data">资料管理</a><button id="backup">导出新增笔记</button></footer>
+<script src="t2s.js"></script><script src="dashboard.js?v=2"></script><script src="catalog.js?v=echo3"></script><script src="pdf-selection.js?v=25"></script><script src="sync24.js?v=single42"></script><script src="desk107.js?v=grove109"></script><script src="app.js?v=grove109"></script></body></html>

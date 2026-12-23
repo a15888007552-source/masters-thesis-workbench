@@ -1,0 +1,1 @@
+const ticket=new URLSearchParams(location.hash.slice(1));location.replace('../#/roundtable'+(ticket.has('join')?'?'+ticket.toString():''));

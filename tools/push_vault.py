@@ -1,0 +1,86 @@
+"""Publish new vault/{c,i,p,t}/*.bin files to thesis-vault-0..3 and 5..8, and the search index, vault/f, to thesis-vault-4.
+Run from the repository root before pushing main. Files are only ever added there, never removed,
+so pages opened from an older catalogue keep working. --dry-run lists what is missing.
+--keep (post-commit hook) hard-links the current files, so tools/sync_pairs.py can still read a version
+that was replaced before it was pushed."""
+import hashlib,os,re,subprocess as sp,sys,time,urllib.request
+from pathlib import Path
+
+OWNER='a15888007552-source'
+STATE=Path(os.environ.get('THESIS_SHARDS',r'D:\tools\workbench-ops\vault-shards'))
+KEPT=STATE/'kept'
+NAME=re.compile(r'[0-9a-f]{64}\.bin')
+
+def git(folder,*args,data=None,env=None):
+    for wait in (3,10,0):
+        r=sp.run(['git','-c','credential.helper=','-c','credential.helper=!gh auth git-credential','-c','pack.window=0',*args],
+                 cwd=folder,input=data,capture_output=True,env={**os.environ,**(env or {})})
+        if not r.returncode or args[0] not in ('fetch','push'):break
+        time.sleep(wait)
+    if r.returncode:raise SystemExit(f'git {args[0]} failed in {folder}: '+r.stderr.decode('utf8','replace')[-500:])
+    return r.stdout.decode('utf8','replace')
+
+def shard(p):
+    # The first hex digit picks the repository, two digits each; same rule as shard24 in app.js.
+    k=int(p.split('/')[1][0],16)
+    return 4 if p[0]=='f' else (k>>2)+(5 if k&2 else 0)
+
+def missing(n,local):
+    """Return the shard's local bare repository and the files its remote does not have yet."""
+    repo=STATE/f'{n}.git'
+    if not (repo/'HEAD').exists():
+        repo.mkdir(parents=True,exist_ok=True);git(repo,'init','--bare','-q','-b','main','.')
+        git(repo,'remote','add','origin',f'https://github.com/{OWNER}/thesis-vault-{n}.git')
+        git(repo,'config','remote.origin.promisor','true');git(repo,'config','remote.origin.partialclonefilter','blob:none')
+    git(repo,'fetch','-q','--depth','1','--filter=blob:none','origin','+main:refs/remotes/origin/main')
+    have=set(git(repo,'ls-tree','-r','--name-only','origin/main').split())
+    return repo,sorted(p for p in local if shard(p)==n and p not in have)
+
+def publish(n,repo,files,who):
+    for p in files:
+        if hashlib.sha256(Path('vault',p).read_bytes()).hexdigest()!=p.split('/')[1][:-4]:raise SystemExit('Corrupt file '+p)
+    paths='\n'.join(str(Path('vault',p).resolve()).replace('\\','/') for p in files)+'\n'
+    ids=git(repo,'hash-object','-w','--no-filters','--stdin-paths',data=paths.encode()).split()
+    if len(ids)!=len(files):raise SystemExit('hash-object returned too few ids')
+    lines=['100644 '+i+'\t'+p for i,p in zip(ids,files)]
+    env={'GIT_INDEX_FILE':str(repo/'push.index')}
+    git(repo,'read-tree','origin/main',env=env)
+    git(repo,'update-index','--index-info',data=('\n'.join(lines)+'\n').encode(),env=env)
+    tree=git(repo,'write-tree','--missing-ok',env=env).strip()
+    commit=git(repo,'commit-tree',tree,'-p','origin/main','-m',f'Add {len(files)} encrypted files',env=who).strip()
+    git(repo,'push','-q','origin',commit+':refs/heads/main')
+
+def live(n,path):
+    url=f'https://{OWNER}.github.io/thesis-vault-{n}/{path}'
+    for _ in range(40):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url,method='HEAD'),timeout=10) as r:
+                if r.status==200:return True
+        except OSError:pass
+        time.sleep(6)
+    return False
+
+def keep(local):
+    KEPT.mkdir(parents=True,exist_ok=True)
+    for p in local:
+        copy=KEPT/p.replace('/','-')
+        if p[0] in 'ct' and not copy.exists():os.link(Path('vault',p),copy)
+
+def main(dry,keeping):
+    local=[f'{d}/{f.name}' for d in 'ciptf' for f in Path('vault',d).glob('*.bin') if NAME.fullmatch(f.name)]
+    if keeping:keep(local);return 0
+    name,mail=sp.run(['git','log','-1','--format=%an%n%ae'],capture_output=True,text=True,encoding='utf8',check=True).stdout.split('\n')[:2]
+    who={'GIT_AUTHOR_NAME':name,'GIT_AUTHOR_EMAIL':mail,'GIT_COMMITTER_NAME':name,'GIT_COMMITTER_EMAIL':mail}
+    sent=[]
+    for n in range(9):
+        repo,files=missing(n,local)
+        print(f'thesis-vault-{n}: {len(files)} new',flush=True)
+        if files and not dry:publish(n,repo,files,who);sent.append((n,files[-1]))
+    slow=[n for n,p in sent if not live(n,p)]
+    if not dry:
+        # Everything in vault/ is published now; drop kept copies whose original is still here.
+        for p in local:(KEPT/p.replace('/','-')).unlink(missing_ok=True)
+    if slow:print('Pushed, but not served yet by thesis-vault-'+', '.join(map(str,slow)));return 1
+    return 0
+
+if __name__=='__main__':sys.exit(main('--dry-run' in sys.argv,'--keep' in sys.argv))

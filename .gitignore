@@ -1,0 +1,3 @@
+# Encrypted blocks are published to thesis-vault-0..4 by tools/push_vault.py; only lock.json is tracked here.
+/vault/[ciptf]/*.bin
+__pycache__/
