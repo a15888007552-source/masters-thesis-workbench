@@ -335,6 +335,16 @@ function namesView(){
  }
  return h('main',{class:'ch-main ch-clean-main tb107'},h('div',{class:'ch-heading'},h('h1',{},'译名表'),btn('＋ 加一条',()=>form('加一条',F,null,NAMES))),t)
 }
+// 搜一个写法时，同一行的其他写法也算。医生、神父这类平常词只在自己被搜时用，不由别的词带出来
+const COMMON=new Set(['医生','神父','修道院长','丑角','情节剧','说话者']),LATIN={'Ser Matteo del Sarto':'Matteo','Abbate Cospicuo':'Cospicuo','Dottor Bombasto':'Bombasto'};
+function forms(word){
+ const w=env.norm(word);if(w.length<2)return [];
+ for(const x of layered(NAMES,table().names)){
+  const orig=x.orig.replace(/（.*$/,'').trim(),latin=LATIN[orig]||(/^\S+$/.test(orig)?orig:x.kind==='人物'?orig.split(' ').pop():''),all=[...(x.zh||[]),latin].filter(f=>f&&!/\s/.test(f));
+  if(all.some(f=>env.norm(f)===w))return all.filter((f,i)=>env.norm(f)!==w&&!COMMON.has(f)&&all.indexOf(f)===i&&!all.some(g=>g!==f&&!COMMON.has(g)&&env.norm(f).includes(env.norm(g)))&&!env.norm(f).includes(w))
+ }
+ return []
+}
 const tool=name=>name==='time'?timeView():name==='names'?namesView():null;
 
 /* ---------- 导出 Word ---------- */
@@ -361,10 +371,27 @@ function pageOf(id,v,p,label=''){
  const off=env.offset(id);if(off!=null&&!s)return {cite:String(p-off),say:''};
  return {cite:'',say:s||'工作台第 '+p+' 页'}
 }
-async function chapterDocx(s,data){
+async function chapterDocx(s,data,all=true){
  const notes=[],used=new Map();
  const run=(t,o='')=>String(t).split('\n').map((x,i)=>'<w:r>'+(o?'<w:rPr>'+o+'</w:rPr>':'')+(i?'<w:br/>':'')+'<w:t xml:space="preserve">'+xml(x)+'</w:t></w:r>').join('');
  const para=(inner,style='')=>'<w:p>'+(style?'<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>':'')+inner+'</w:p>';
+ // 用空格摆的示意图：量出每段字在网页里的横向位置，换成制表位；字不小于 9 磅，放不下的长句按缩进换行
+ const pen=document.createElement('canvas').getContext('2d');pen.font='16px '+(getComputedStyle(document.body).getPropertyValue('--db-sans')||'sans-serif');
+ const GAP=/[ \u00a0\u3000]{3,}|\t+/;
+ const prose=(text,end='',style='')=>{
+  const lines=String(text).replace(/\*\*/g,'').split('\n'),out=[];
+  for(let i=0;i<lines.length;){
+   const flat=!GAP.test(lines[i].trimEnd());let j=i;while(j<lines.length&&!GAP.test(lines[j].trimEnd())===flat)j++;
+   const part=lines.slice(i,j),tail=j===lines.length?end:'';i=j;
+   if(flat){const t=part.join('\n').replace(/^\n+|\n+$/g,'');if(t||tail)out.push(para((t?run(t):'')+tail,style));continue}
+   const rows=part.map(l=>{l=l.trimEnd();const bits=[];let at=0;for(const m of l.matchAll(/[ \u00a0\u3000]{3,}|\t+/g)){if(m.index>at)bits.push([at,l.slice(at,m.index)]);at=m.index+m[0].length}if(at<l.length)bits.push([at,l.slice(at)]);return bits.map(([a,t])=>[pen.measureText(l.slice(0,a)).width,t,pen.measureText(t).width])});
+   const wide=Math.max(1,...rows.map(b=>{const [x,,w]=b.at(-1)||[0,'',0];return x+(b.length>1?w:Math.min(w,48))})),k=Math.max(.5625,Math.min(.75,415/wide)),size=Math.round(16*k*2);
+   const far=Math.max(1,...rows.filter(b=>b.length&&(b.at(-1)[0]+b.at(-1)[2])*k>415).map(b=>b.at(-1)[0])),kp=Math.min(k,300/far,400/wide),at=x=>Math.round(x*kp*20);
+   rows.forEach((bits,n)=>{const last=bits.length?at(bits.at(-1)[0]):0,first=bits.length===1?0:last;
+    out.push('<w:p><w:pPr><w:pStyle w:val="Diagram"/>'+(bits.length>1?'<w:tabs>'+bits.filter(b=>b[0]>0).map(b=>'<w:tab w:val="left" w:pos="'+at(b[0])+'"/>').join('')+'</w:tabs>':'')+'<w:ind w:left="'+last+'" w:hanging="'+first+'"/></w:pPr>'+bits.map(([x,t])=>(x>0&&bits.length>1?'<w:r><w:tab/></w:r>':'')+run(t,'<w:sz w:val="'+size+'"/>')).join('')+(n===rows.length-1?tail:'')+'</w:p>')})
+  }
+  return out.join('')
+ };
  const cite=(id,v,p,label)=>{
   const d=byId(id);if(!d)return run('（'+id+'）');
   const r=record(d),at=pageOf(id,v,p,label),out=r?format(r,{page:at.cite,id}):env.oldCite(d,at.cite);
@@ -384,17 +411,17 @@ async function chapterDocx(s,data){
    const src=[...c.src,...c.add.map(x=>[x.doc,x.v,x.p,x.label])];
    body.push(para(run(c.t)+src.map(x=>cite(...x)).join(run(', ','<w:vertAlign w:val="superscript"/>'))+run('　'+[statusName[c.s],src.length?'':'缺依据'].filter(Boolean).join('，'),'<w:color w:val="808080"/><w:sz w:val="20"/>'),'ListParagraph'));
   }
-  const cards=ch.cards.filter(c=>(+c.section||0)===k&&env.visible(c)&&(c.text?.trim()||c.quote?.trim()||c.excerpt?.trim()));
+  const cards=!all?[]:ch.cards.filter(c=>(+c.section||0)===k&&env.visible(c)&&(c.text?.trim()||c.quote?.trim()||c.excerpt?.trim()));
   if(cards.length)body.push(para(run('归入本节的材料'),'Heading2'));
-  for(const c of cards){if(c.quote)body.push(para(run(quoteText(c))+cite(c.doc,c.v,c.p,c.label),'Quote'));const t=[...new Set([c.excerpt,c.text].filter(Boolean).map(x=>plain19(x).trim()))].filter(x=>x!==quoteText(c).trim()).join('\n');if(t)body.push(para(run(t)+(c.quote?'':cite(c.doc,c.v,c.p,c.label))))}
+  for(const c of cards){if(c.quote)body.push(para(run(quoteText(c))+cite(c.doc,c.v,c.p,c.label),'Quote'));const t=[...new Set([c.excerpt,c.text].filter(Boolean).map(x=>plain19(x).trim()))].filter(x=>x!==quoteText(c).trim()).join('\n');if(t)body.push(prose(t,c.quote?'':cite(c.doc,c.v,c.p,c.label)))}
  }
- for(const c of ch.cards)if(env.visible(c)&&byId(c.doc))docs.set(c.doc,new Set([...(docs.get(c.doc)||[]),c.v||0]));
- for(const g of groups)for(const c of g.rows)for(const [id,v] of c.src)if(byId(id))docs.set(id,new Set([...(docs.get(id)||[]),v]));
+ if(all)for(const c of ch.cards)if(env.visible(c)&&byId(c.doc))docs.set(c.doc,new Set([...(docs.get(c.doc)||[]),c.v||0]));
+ if(all)for(const g of groups)for(const c of g.rows)for(const [id,v] of c.src)if(byId(id))docs.set(id,new Set([...(docs.get(id)||[]),v]));
  const quoted=[];
  for(const [id,vs] of docs)for(const v of vs){
   const inCh=x=>{const z=[...(x.scopes||[]),x.scope].filter(y=>y?.kind==='chapter');return !z.length||z.some(y=>y.id===s.id)};
   const mine=allNotes(id,v).filter(x=>inCh(x)&&(plain19(x.body||'').trim()||x.quote)).sort((a,b)=>a.page-b.page);
-  if(mine.length)quoted.push(para(run(byId(id).title),'Heading2'),...mine.flatMap(x=>{const o=x.lang==='translation'&&x.origin?.quote?quoteText(x.origin).trim():'',q=[quoteText(x).trim(),o].filter(Boolean).join('\n'),b=plain19(x.body||'').trim();return [q?para(run(q)+cite(id,v,x.page,x.label),'Quote'):'',b?para(run(b)+(q?'':cite(id,v,x.page,x.label))):'']}))
+  if(mine.length)quoted.push(para(run(byId(id).title),'Heading2'),...mine.flatMap(x=>{const o=x.lang==='translation'&&x.origin?.quote?quoteText(x.origin).trim():'',q=[quoteText(x).trim(),o].filter(Boolean).join('\n'),b=plain19(x.body||'').trim();return [q?para(run(q)+cite(id,v,x.page,x.label),'Quote'):'',b?prose(b,q?'':cite(id,v,x.page,x.label)):'']}))
  }
  if(quoted.length)body.push(para(run('摘录与批注'),'Heading1'),...quoted);
  for(const id of docs.keys())if(!used.has(id)){const d=byId(id),r=record(d);used.set(id,r?format(r,{id}).gbt:env.oldCite(d,'').gbt)}
@@ -412,6 +439,7 @@ async function chapterDocx(s,data){
   +st('ListParagraph','List Paragraph','<w:numPr><w:numId w:val="1"/></w:numPr><w:ind w:left="480" w:hanging="480" w:firstLineChars="0"/>','')
   +st('Quote','Quote','<w:spacing w:before="60" w:after="60"/><w:ind w:left="480" w:right="480" w:firstLineChars="0" w:firstLine="0"/>','<w:rFonts w:eastAsia="楷体"/>')
   +st('Bibliography','Bibliography','<w:ind w:left="480" w:hanging="480" w:firstLineChars="0"/><w:jc w:val="left"/>','')
+  +st('Diagram','Diagram','<w:spacing w:line="300" w:lineRule="auto"/><w:ind w:firstLineChars="0" w:firstLine="0"/><w:jc w:val="left"/>','')
   +st('FootnoteText','footnote text','<w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLineChars="0" w:firstLine="0"/><w:jc w:val="left"/>','<w:sz w:val="18"/>')
   +'<w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style></w:styles>';
  const foot=H+'<w:footnotes '+W+'><w:footnote w:type="separator" w:id="0"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="1"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>'+notes.map((t,i)=>'<w:footnote w:id="'+(i+2)+'"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r>'+run(' '+t)+'</w:p></w:footnote>').join('')+'</w:footnotes>';
@@ -427,12 +455,17 @@ async function chapterDocx(s,data){
   ['word/_rels/document.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+['styles','footnotes','numbering','settings'].map((x,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+x+'" Target="'+x+'.xml"/>').join('')+'<Relationship Id="rId5" Type="'+rel+'footer" Target="footer1.xml"/></Relationships>']
  ])
 }
-async function exportWord(s,b){
+function exportDialog(s,b){
+ const go=all=>{dlg.close();exportWord(s,b,all)};
+ const dlg=h('dialog',{class:'cite ch-modal ex110','aria-label':'导出 Word'},h('h2',{},'导出 Word'),btn('论点和依据',()=>go(false),{class:'wb-btn'}),btn('全部材料，含摘录和批注',()=>go(true)),btn('取消',()=>dlg.close()));
+ dlg.onclick=e=>{if(e.target===dlg)dlg.close()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal()
+}
+async function exportWord(s,b,all){
  b.disabled=true;
  try{
-  const data=await env.loadOutline(),file=await chapterDocx(s,data),url=URL.createObjectURL(file),a=h('a',{href:url,download:s.title.replace(/[\\/:*?"<>|　\s]+/g,' ').trim()+' 材料 '+today()+'.docx'});
+  const data=await env.loadOutline(),file=await chapterDocx(s,data,all),url=URL.createObjectURL(file),a=h('a',{href:url,download:s.title.replace(/[\\/:*?"<>|　\s]+/g,' ').trim()+(all?' 材料 ':' 论点 ')+today()+'.docx'});
   a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);message('已导出 Word')
  }catch(e){console.error(e);message('没有导出成功。')}finally{b.disabled=false}
 }
-return {record,format,groveEntries,daily,backupView,claimsView,tool,exportWord,chapterDocx,compare,mergeBack,snapshot,byline,authors}
+return {record,format,groveEntries,daily,backupView,claimsView,tool,forms,exportDialog,exportWord,chapterDocx,compare,mergeBack,snapshot,byline,authors}
 };

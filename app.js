@@ -1994,7 +1994,7 @@ function cleanChapter(s,data,sec,url){
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
  const saved107=read('thesis:chapterMode2','table'),mode=['outline','claims'].includes(saved107)?saved107:'table';
  const seg=h('div',{class:'ol-seg',role:'tablist'},[['table','文献表'],['outline','思维脉络'],['claims','论点证据']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode2',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
- const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,add34(s,sec),btn('导出 Word',e=>desk107.exportWord(s,e.currentTarget),{class:'ch-edit'}),link('整理文献',here+'&edit=1','ch-edit')));
+ const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,add34(s,sec),btn('导出 Word',e=>desk107.exportDialog(s,e.currentTarget),{class:'ch-edit'}),link('整理文献',here+'&edit=1','ch-edit')));
  if(mode!=='table'){
   const draw107=d=>mode==='claims'?desk107.claimsView(s,sec,d):mapView19(s,sec,d);
   const holder=h('div',{class:'ol-holder'},draw107(outlineData19));
@@ -2380,7 +2380,7 @@ function openCiteDialog88(d,opts={}){
  const head=h('header',{class:'cite88-head'},h('div',{},h('h2',{},'规范引文与脚注'),h('p',{class:'cite88-sub'},[d.title,publine(d)].filter(Boolean).join(' · '))),btn('×',()=>dialog.close(),{class:'cite88-x','aria-label':'关闭'}));
  const controls=h('div',{class:'cite88-bar'},h('label',{class:'cite88-field'},h('span',{},'页码'),pageInput),entryBox,quote?h('label',{class:'cite88-opt'},qCheck,h('span',{},'附带摘录文字')):null);
  const origCite=v?.citation?h('p',{class:'cite88-orig'},h('b',{},'原目著录：'),v.citation):null;
- const metaFoot=h('div',{class:'cite88-meta'},check,desk107.record(d)?null:origCite,v?.catalogNote?h('p',{class:'cite88-orig'},v.catalogNote):null,d.ref?link('查看公开来源 ↗',d.ref,'cite88-ref'):null);
+ const metaFoot=h('div',{class:'cite88-meta'},check,desk107.record(d)?null:origCite,v?.catalogNote&&!desk107.record(d)?h('p',{class:'cite88-orig'},v.catalogNote):null,d.ref?link('查看公开来源 ↗',d.ref,'cite88-ref'):null);
  const dialog=h('dialog',{class:'cite cite88','aria-label':'规范引文与脚注'},head,tabs,controls,pre,metaFoot,h('footer',{class:'cite88-foot'},copyBtn,closeBtn));
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
  render();document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
@@ -2938,13 +2938,17 @@ function viewSearch(r){
  const P=r.P, q=P.get('q')||'',asked=P.get('terms');
  let cond=terms(q).map(t=>[t.startsWith('-')?'非':/^笔记[:：]/.test(t)?'与':'与',/^标题[:：]/.test(t)?'题名':/^笔记[:：]/.test(t)?'笔记':'全字段',t.replace(/^(-|标题[:：]|笔记[:：])/,'')]).filter(x=>x[2]);
  if(asked)try{let a=JSON.parse(asked);if(Array.isArray(a)&&a.every(x=>Array.isArray(x)&&typeof x[2]==='string'))cond=a}catch{}
+ // 同一个名字的不同写法一起找；只查原词时不扩展
+ const plain110=cond,exact110=P.get('exact')==='1',also110=new Set();
+ if(!exact110)cond=cond.map(c=>['题名','作者'].includes(c[1])||c[0]==='非'?c:[c[0],c[1],c[2].trim().split(/\s+/).map(w=>{if(w.includes('|'))return w;const more=desk107.forms(w);more.forEach(x=>also110.add(x));return [w,...more].join('|')}).join(' ')]);
+ const same110=also110.size||exact110?h('p',{class:'also110'},exact110?'只查原词':'同时查 '+[...also110].join('、'),btn(exact110?'其他写法也查':'只查原词',()=>{const n=new URLSearchParams(P);exact110?n.delete('exact'):n.set('exact','1');location.hash='#/search?'+n})):null;
  let out=h('div',{class:'records'}),notesBox=h('section',{class:'search-notes56',hidden:true}),status=h('p',{role:'status'},'正在检索…'),sort=h('select',{'aria-label':'排序'},['相关度','由新到旧','由旧到新'].map(s=>h('option',{},s)));
  const noteOnly=!!cond.length&&cond.every(c=>c[1]==='笔记');
  const filterBtn=btn(noteOnly?'兼搜文献全文':'只看笔记命中',()=>{
-  const nextCond=cond.map(c=>[c[0],noteOnly?'全字段':'笔记',c[2]]);
+  const nextCond=plain110.map(c=>[c[0],noteOnly?'全字段':'笔记',c[2]]);
   location.hash='#/search?'+new URLSearchParams({terms:JSON.stringify(nextCond),kind:P.get('kind')||'',level:P.get('level')||'',source:P.get('source')||'',from:P.get('from')||'',until:P.get('until')||''})
  },{class:'wb-ghost'});
- let root=h('div',{},pageHead([['工作台','#/'],['文献检索','#/advanced'],['结果']],cond.map(x=>x[2]).join(' · ')||'检索结果',''),h('div',{class:'shelf'},h('div',{class:'qopts'},status,sort,cond.length?filterBtn:null,link('调整条件','#/advanced')),notesBox,out));
+ let root=h('div',{},pageHead([['工作台','#/'],['文献检索','#/advanced'],['结果']],plain110.map(x=>x[2]).join(' · ')||'检索结果',''),h('div',{class:'shelf'},h('div',{class:'qopts'},status,sort,cond.length?filterBtn:null,link('调整条件','#/advanced')),same110,notesBox,out));
  let rev=revision,hits=[],noteHits=[],noteCap=24;
  const match=(s,t)=>matchTokens56(s,t);
  const matchCondNotes=txt=>cond.reduce((ok,[,field,t],i)=>{
@@ -3050,7 +3054,7 @@ function viewSearch(r){
       }
      }
      cond.forEach(([op,field,t],ci)=>{if(!tags[ci]&&(key===field||field==='全字段')&&match(txt,t)){tags[ci]=true;
-      if(!hit&&op!=='非'){p={v:iv+1,p:n||v.start||1,q:t,...(noteObj?.created?{created:noteObj.created}:noteIdx?{n:noteIdx}:{}),...(key==='原文'?{mode:'text'}:{})};let j=Math.max(0,txt.indexOf(norm(t.split('|')[0]))-28);hit=key+' · '+s.slice(j,j+115)}}})
+      if(!hit&&op!=='非'){const got=t.split(/\s+/).map(w=>w.split('|').find(x=>x&&txt.includes(norm(x)))||w.split('|')[0]).join(' ');p={v:iv+1,p:n||v.start||1,q:got,...(noteObj?.created?{created:noteObj.created}:noteIdx?{n:noteIdx}:{}),...(key==='原文'?{mode:'text'}:{})};let j=Math.max(0,txt.indexOf(norm(got.split(' ')[0]))-28);hit=key+' · '+s.slice(j,j+115)}}})
     }};
     const noteLines=[...mergedNotes.map((n,j)=>['笔记',noteSearchText56(n,n.source||'',ownList.includes(n)),n.page,n,j+1]),
      ...(a.attachments||[]).map(t=>['笔记',(t.title||'')+' '+(t.body||''),t.page,null,0])];
