@@ -3232,3 +3232,12 @@ body.wb .df113 .pn113{padding:18px 20px 0;box-sizing:border-box}
 body.wb .df113 .pn113-text p{font-size:21px}
 body.wb .df113 .rc113{position:absolute;right:26px;bottom:26px;width:min(46%,640px);margin:0;padding:10px;background:var(--db-sheet);border-radius:6px;box-shadow:0 20px 50px -18px rgba(20,14,8,.6)}
 @media(prefers-reduced-motion:reduce){body.wb dialog.df113[open]{transition:none}}
+/* 整句找页 */
+body.wb .nb113{margin:0 0 34px}
+body.wb .nb113 h2{font:600 20px/1.5 var(--ed-serif);margin:0 0 8px;color:var(--db-ink)}
+body.wb .nb113-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:0 40px}
+body.wb .nb113-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:13px 0;border-top:1px solid var(--db-line);text-decoration:none;color:var(--db-ink)}
+body.wb .nb113-list b{font:600 16px/1.6 var(--ed-sans);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.wb .nb113-list small{font:14px/1.8 var(--ed-sans);color:var(--db-ink-3)}
+body.wb .nb113-list p{grid-column:1/-1;margin:0;font:15.5px/1.8 var(--ed-serif);color:var(--db-ink-2)}
+body.wb .nb113-list a:hover b{color:var(--db-clay-ink)}

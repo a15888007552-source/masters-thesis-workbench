@@ -478,5 +478,23 @@ function defend(s,sec,data){
  document.body.append(dlg);dlg.showModal();document.documentElement.requestFullscreen?.().catch(()=>{});
  draw();times().then(f=>{when=f;label()}).catch(()=>{})
 }
-return {check,arrive,cited,exportPaper,paperDocx,paperCites,voicemap,defend,seeds,times,printed}
+/* ---------- 整句找页 ---------- */
+function nearby(sentence){
+ const list=h('div',{class:'nb113-list'}),say=h('p',{role:'status'},'正在比对…'),box=h('section',{class:'nb113'},h('h2',{},'相近的书页'),say,list),home=new Map();
+ // 自己的稿子不算；《新格罗夫》另有词条检索
+ for(const d of env.docs())if(d.level!=='工作区'&&!/^z-grove-vol/.test(d.id))d.versions.forEach((v,i)=>{if(v.content&&!home.has(v.content))home.set(v.content,[d.id,i])});
+ const draw=rows=>{
+  const per={},out=[],best=rows[0]?.score||1;
+  for(const x of rows){const at=home.get(x.k);if(!at||out.length>=12||x.score<best*.3)continue;if((per[at[0]]=(per[at[0]]||0)+1)>3)continue;out.push([x,at])}
+  list.replaceChildren(...out.map(([x,[id,v]])=>{
+   const d=byId(id),words=x.found.map(f=>f[0]),t=x.text.replace(/\s+/g,' '),n=norm(t);let at=0,most=-1;
+   if(n.length===t.length)for(let i=0;i<t.length;i+=30){const part=n.slice(i,i+130),k=words.filter(w=>part.includes(w)).length;if(k>most){most=k;at=i}}
+   return h('a',{href:slug(id,{v:v+1,p:x.page})},h('b',{},d.title),h('small',{},env.label(d,v,x.page,null)),h('p',{},(at?'…':'')+t.slice(at,at+130)+(at+130<t.length?'…':'')))
+  }));
+  return out
+ };
+ env.near(sentence,rows=>{if(box.isConnected)draw(rows)},k=>!home.has(k)).then(rows=>{const out=draw(rows);say.hidden=!!out.length;say.textContent='没有相近的页。'}).catch(()=>{box.hidden=true});
+ return box
+}
+return {nearby,check,arrive,cited,exportPaper,paperDocx,paperCites,voicemap,defend,seeds,times,printed}
 };

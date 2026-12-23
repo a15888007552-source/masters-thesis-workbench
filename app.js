@@ -1133,8 +1133,44 @@ function remote18(key){
    }
   }
  }
+// 整句找页：先用索引挑出共有字词最多的书段，再逐页打分。越少见的词分量越重。
+ async function near113(sentence,onpart,skip=()=>false){
+  const {packs,docs,unit}=await directory93(),want=new Set();
+  for(const [w]of norm(sentence).matchAll(/[\u3400-\u9fff]+|[0-9a-z\u00df-\u024f\u0370-\u052f]{3,}/g))
+   if(w[0]<'\u3400')want.add(w.slice(0,5));
+   else for(let i=0;i+2<=w.length;i++){const g=w.slice(i,i+2);if(!/[的了是在与和及而也又被把将并则但这那其之为以于从到着过]/.test(g))want.add(g)}
+  const grams=[...want].slice(0,90),total=Object.values(docs).reduce((n,x)=>n+Math.ceil(x[2]/unit),0),seen=new Map(),left=grams.map((g,i)=>i);
+  await Promise.all(Array.from({length:16},async()=>{
+   while(left.length&&!closed){const i=left.shift(),sets=await Promise.all(packs.map(p=>bucket93(p,grams[i]).catch(()=>null)));seen.set(grams[i],sets)}
+  }));
+  const weight=new Map(),score=new Map();
+  for(const [g,sets]of seen){
+   if(sets.some(x=>!x))continue;
+   const n=sets.reduce((a,x)=>a+x.size,0);if(!n)continue;
+   const w=Math.log(1+total/n);weight.set(g,w);
+   sets.forEach((x,p)=>{for(const u of x){if(skip(packs[p][0][Math.floor(u/4096)]))continue;const id=p+'|'+u;score.set(id,(score.get(id)||0)+w)}})
+  }
+  const top=[],pages=[],per=new Map();
+  for(const [id]of [...score].sort((a,b)=>b[1]-a[1])){
+   const [p,u]=id.split('|').map(Number),k=packs[p][0][Math.floor(u/4096)],n=(per.get(k)||0)+1;
+   if(n>5)continue;per.set(k,n);top.push([k,u%4096]);if(top.length===48)break
+  }
+  const rank=()=>{const mean=pages.reduce((a,x)=>a+x.size,0)/(pages.length||1);for(const x of pages)x.score=x.found.reduce((a,[g,n])=>a+weight.get(g)*n*2.2/(n+1.2*(.25+.75*x.size/mean)),0);return pages.sort((a,b)=>b.score-a.score)};
+  await Promise.all(Array.from({length:6},async()=>{
+   while(top.length&&!closed){
+    const [k,u]=top.shift(),b=await book93(k).catch(()=>null);if(!b)continue;
+    for(const get of b.reads(u))for(const [page,text,zh]of await get().catch(()=>[])){
+     const t=norm(zh||text||''),found=[];if(!t)continue;
+     for(const g of weight.keys()){const n=t.split(g).length-1;if(n)found.push([g,n])}
+     if(found.length)pages.push({k,page,text:zh||text,size:Math.max(200,t.length),found})
+    }
+    onpart?.(rank())
+   }
+  }));
+  return rank()
+ }
  const register93=x=>{if(/^[0-9a-f]{64}$/.test(x?.at))at93=x.at};
- return {load,source,prime,begin,register93,has93:()=>!!at93,units93,book93,register92,split92:k=>!!parts92[k],plan92,part92,pdf92,register87,pairs87,hasPairs87:k=>!!pairIndex87[k],addsText87:k=>!!pairIndex87[k]?.[2],read:async(k)=>(await textBlock(k))[k],scanKey:()=>null,close:()=>{closed=true;reads.clear();sheets.clear();sources.clear();covers=book=key=null}}
+ return {load,source,prime,begin,register93,has93:()=>!!at93,units93,near113,book93,register92,split92:k=>!!parts92[k],plan92,part92,pdf92,register87,pairs87,hasPairs87:k=>!!pairIndex87[k],addsText87:k=>!!pairIndex87[k]?.[2],read:async(k)=>(await textBlock(k))[k],scanKey:()=>null,close:()=>{closed=true;reads.clear();sheets.clear();sources.clear();covers=book=key=null}}
 }
 const device19='thesis:reader:v19';
 const lockChannel19=typeof BroadcastChannel==='function'?new BroadcastChannel('workbench:lock19'):null;
@@ -1895,7 +1931,7 @@ async function pic113(d,iv,n,w){
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
- docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,
+ docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
  text:async(d,iv,n)=>(await partData92(d,iv,d.versions[iv],n)).pages?.find(x=>x.page===n)||null,
  label:(d,iv,n,row)=>{const at=desk113.printed(d.id,iv,n),off=iv?null:outlineData19?.pageOffset?.[d.id];return at?'印页 '+at:d.id==='a298'?'第 '+(iv+1)+' 册 '+n:d.id==='knyt'?'预发本第 '+n+' 页':row?.label&&row.label!==String(n)?'原页 '+row.label:off!=null&&n>off?'原页 '+(n-off):'第 '+n+' 页'},
  open:(b,label)=>open18(outlineKey19,b,label),
@@ -2974,7 +3010,8 @@ function viewSearch(r){
   const nextCond=plain110.map(c=>[c[0],noteOnly?'全字段':'笔记',c[2]]);
   location.hash='#/search?'+new URLSearchParams({terms:JSON.stringify(nextCond),kind:P.get('kind')||'',level:P.get('level')||'',source:P.get('source')||'',from:P.get('from')||'',until:P.get('until')||''})
  },{class:'wb-ghost'});
- let root=h('div',{},pageHead([['工作台','#/'],['文献检索','#/advanced'],['结果']],plain110.map(x=>x[2]).join(' · ')||'检索结果',''),h('div',{class:'shelf'},h('div',{class:'qopts'},status,sort,cond.length?filterBtn:null,link('调整条件','#/advanced')),same110,notesBox,out));
+ const whole113=!asked&&plain110.length===1&&plain110[0][2]&&(q.match(/[\u3400-\u9fff]/g)||[]).length>=12?q:'',near113=whole113?desk113.nearby(whole113):null;
+ let root=h('div',{},pageHead([['工作台','#/'],['文献检索','#/advanced'],['结果']],plain110.map(x=>x[2]).join(' · ')||'检索结果',''),h('div',{class:'shelf'},h('div',{class:'qopts'},status,sort,cond.length?filterBtn:null,link('调整条件','#/advanced')),same110,near113,notesBox,out));
  let rev=revision,hits=[],noteHits=[],noteCap=24;
  const match=(s,t)=>matchTokens56(s,t);
  const matchCondNotes=txt=>cond.reduce((ok,[,field,t],i)=>{
