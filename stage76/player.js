@@ -113,6 +113,9 @@ export async function mount(root,P,life,h,decode,open){
  // The old 5b marker was at Colombina's spoken monologue, after the arietta.
  const arietta=scenes.find(s=>s.id==='5b');
  if(arietta?.t===1798.9){arietta.t=1661.5;arietta.score=82}
+ // 分曲在总谱上的首页，按印页（目录里存的是 PDF 页序）
+ const first={2:30,3:47,4:65,'5a':74,'5b':82,6:87,duel:87,'7a':122,'7b':142,melodram:142,8:170,9:180};
+ for(const s of scenes)if(first[s.id])s.score=first[s.id];
  const times=scenes.map(s=>s.t);
  const key='wb:stage76:position';
  const pick=t=>startAt(times,t);

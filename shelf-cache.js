@@ -1,9 +1,9 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-grove112', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=single42','app.js?v=grove112','desk107.js?v=grove112','catalog.js?v=echo3','ink.css?v=33bp','editorial.css?v=grove112','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=4','stage76/player.js?v=6','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30'];
+const release='wb-masters-app-grove113', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=single42','app.js?v=grove113','desk107.js?v=grove113','work113.js?v=grove113','catalog.js?v=echo3','ink.css?v=33bp','editorial.css?v=grove113','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=5','stage76/player.js?v=7','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
- await Promise.allSettled(shell.slice(0,14).map(async f=>{
+ await Promise.allSettled(shell.slice(0,15).map(async f=>{
   if(!f||f==='index.html')return;
   const req=new Request(new URL(f,scope),{cache:'reload',credentials:'omit'});
   const res=await fetch(req);if(res.ok&&res.status===200&&!res.redirected)await c.put(req,res)

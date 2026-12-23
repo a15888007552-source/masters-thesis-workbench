@@ -259,7 +259,7 @@ export async function mount({node,article,h,open,decodeStage,place}){
        }
        v.src=ref;return
       }
-      const module=await import('../stage76/player.js?v=6');
+      const module=await import('../stage76/player.js?v=7');
       stage??=await decodeStage(await read(new URL('../stage76/program.bin',import.meta.url),signal));
       if(!valid())return;
       state.stream=await module.stream(v,stage,b=>open(b,'stage76'),signal,()=>target,error,()=>c.end);

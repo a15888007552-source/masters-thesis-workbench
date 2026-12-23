@@ -1448,6 +1448,7 @@ function paperFull93(slim,html){
 }
 function paperTime93(t){const d=new Date(+t),z=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}月${d.getDate()}日 ${z(d.getHours())}:${z(d.getMinutes())}`}
 function viewPaper(r){
+ if(r?.P?.get('check'))return desk113.check(r);
  const pid=r?.id||'shuogeishuiting',paperKey88='thesis:v1:paper:'+pid,again=body=>viewPaper({id:pid,body});
  const draftKey='wb:paper-draft:'+pid;
  let data=read(paperKey88,null);
@@ -1617,7 +1618,8 @@ function viewPaper(r){
   for(const f of [...article.querySelectorAll('font[color]')]){const k=ncIdx19(f.getAttribute('color'));if(k>=0)f.dataset.nc=k+1;else if(f.getAttribute('color')==='#010203')f.replaceWith(...f.childNodes)}};
  const fb=(label,fn,at)=>h('button',{type:'button',...at,onmousedown:e=>e.preventDefault(),onclick:fn},label);
  const wFmt=h('div',{class:'rich-bar pp-fmt'},fb('B',()=>fmt('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),fb('A',()=>fmt('foreColor','#010203'),{class:'rb-col rb-black',title:'改回原字色','aria-label':'原色'}),...NC19.map((c,i)=>fb('A',()=>fmt('foreColor',c),{class:'rb-col rb-col-'+(i+1),style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})));
- node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,wNo,wBtn));
+ const wOut=h('button',{type:'button',class:'pp-tb pp-idle',onclick:()=>desk113.exportPaper(pid,wOut)},'导出 Word'),wCheck=h('a',{class:'pp-tb pp-idle',href:'#/paper/'+encodeURIComponent(pid)+'?check=1'},'核对引文');
+ node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,wCheck,wOut,wNo,wBtn));
  const writing=()=>node.classList.contains('pp-writing');
  const redraw=body=>{node._stopListening?.();clearTimeout(draftTimer);delete paperCache88[pid];const y=scrollY,nn=again(body);node.replaceWith(nn);requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,y)))};
  const clean=()=>{
@@ -1660,7 +1662,7 @@ function viewPaper(r){
  node._place=place;
  if(pid==='shuogeishuiting'&&online18&&outlineKey19&&!r?.body){
   const key=outlineKey19;
-  const listen=()=>import('./listen/player.js?v=4').then(m=>m.mount({
+  const listen=()=>import('./listen/player.js?v=5').then(m=>m.mount({
    node,article,h,place,open:(bytes,label)=>open18(key,bytes,label),
    decodeStage:async b=>JSON.parse(decode18(await unpack(await open18(key,b,'stage-index76'))))
   })).catch(()=>{
@@ -1695,7 +1697,7 @@ function paperRelink88(root){
 }
 function paperFlash88(el){el.classList.remove('pp-flash');void el.offsetWidth;el.classList.add('pp-flash')}
 function paperRestore88(node){
- node._place?.();
+ node._place?.();if(desk113.arrive(node))return;
  let s=null;try{s=JSON.parse(sessionStorage.getItem(paperBack88)||'null')}catch{}
  if(!s||(s.id||'shuogeishuiting')!==node.dataset.pid)return;sessionStorage.removeItem(paperBack88);
  const a=[...node.querySelectorAll('a[href^="#/doc/"]')][s.k];if(!a)return;
@@ -1884,6 +1886,22 @@ const desk107=window.WorkbenchDesk107({h,btn,link,slug,read,save,message,byId,co
  loadOutline:()=>loadOutline19(),oldCite:(d,page)=>formatCitations88(d,{customPage:page}),groveLetter:L=>loadGroveLetter(L),
  pageTexts:async(d,a,b)=>{const k=d.versions[0].content,{step}=await pack.view.plan92(k),out=[];for(let i=Math.floor((a-1)/step);i<=Math.floor((b-1)/step);i++)for(const row of (await pack.view.part92(k,i)).pages)if(row.page>=a&&row.page<=b)out.push(row.text);return out}
 });
+// 一页原件的图；没有图的返回空，由页面改放文字
+async function pic113(d,iv,n,w){
+ const v=d.versions[iv],f=v.file?blob(v.file):null;
+ if(f?.type==='application/pdf'&&!v.publicText){const [,pdf,,k]=await section54(v,f,code(d.id,iv),n);return (await paintPage(pdf,k,Math.min(w||1400,2600))).canvas}
+ return v.publicText||v.scan||f?.type?.startsWith('image/')?scanImage(v,n,d.title):null
+}
+let stage113=null,clips113=null;
+const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
+const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
+ docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,
+ text:async(d,iv,n)=>(await partData92(d,iv,d.versions[iv],n)).pages?.find(x=>x.page===n)||null,
+ label:(d,iv,n,row)=>{const at=desk113.printed(d.id,iv,n),off=iv?null:outlineData19?.pageOffset?.[d.id];return at?'印页 '+at:d.id==='a298'?'第 '+(iv+1)+' 册 '+n:d.id==='knyt'?'预发本第 '+n+' 页':row?.label&&row.label!==String(n)?'原页 '+row.label:off!=null&&n>off?'原页 '+(n-off):'第 '+n+' 页'},
+ open:(b,label)=>open18(outlineKey19,b,label),
+ stageMeta:()=>stage113||=once113('stage76/program.bin','stage-index76').then(async b=>JSON.parse(decode18(await unpack(b)))).catch(e=>{stage113=null;throw e}),
+ clips:()=>clips113||=once113('listen/index.bin?v=92','listen:index').then(b=>JSON.parse(decode18(b))).catch(e=>{clips113=null;throw e})
+});
 const readMarks=['已读','待读','阅读中','已用','未读'];
 let outlineKey19=null,outlineData19=null,outlineRaw19='';
 async function loadOutline19(){
@@ -2002,7 +2020,7 @@ function cleanChapter(s,data,sec,url){
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
  const saved107=read('thesis:chapterMode2','table'),mode=['outline','claims'].includes(saved107)?saved107:'table';
  const seg=h('div',{class:'ol-seg',role:'tablist'},[['table','文献表'],['outline','思维脉络'],['claims','论点证据']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode2',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
- const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,add34(s,sec),btn('导出 Word',e=>desk107.exportDialog(s,e.currentTarget),{class:'ch-edit'}),link('整理文献',here+'&edit=1','ch-edit')));
+ const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,add34(s,sec),btn('答辩',()=>loadOutline19().then(d=>desk113.defend(s,sec,d||outlineData19)),{class:'ch-edit'}),btn('导出 Word',e=>desk107.exportDialog(s,e.currentTarget),{class:'ch-edit'}),link('整理文献',here+'&edit=1','ch-edit')));
  if(mode!=='table'){
   const draw107=d=>mode==='claims'?desk107.claimsView(s,sec,d):mapView19(s,sec,d);
   const holder=h('div',{class:'ol-holder'},draw107(outlineData19));
@@ -3626,6 +3644,7 @@ function reader(root,r,d,iv,v,a,rev){
  const contextButton34=ctx34?readerNote34(ctx34,d,pg,iv,side,sideTop):null;
  const focusBtn=btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'});
   title.append(back,titleEl,parts,bigButton42(d),...(contextButton34?[contextButton34]:[]),btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite,{title:'复制规范引文 / 脚注（GB/T 7714 · 脚注 · BibTeX）'}),focusBtn);
+ try{const hit113=desk113.cited(d,iv,pg);if(hit113)focusBtn.before(hit113)}catch(e){console.error(e)}
  const jumpTo=raw=>{let n=parseInt(String(raw).replace(/[^\d]+/g,''),10);if(!n){input.value=pg;return}if(n<min||n>max){const row=(a.pages||[]).find(x=>x.label!=null&&String(x.label).trim()===String(n));const off=outlineData19?.pageOffset?.[d.id];if(row)n=row.page;else if(off!=null&&n+off>=min&&n+off<=max)n+=off;else n=Math.max(min,Math.min(max,n))}if(n===pg){input.value=pg;return}go(n)};
  const input=h('input',{type:'number',min,max,value:pg,title:'输入 PDF 页序；超出范围时按原书页码跳转','aria-label':'跳至页序',onchange:e=>jumpTo(e.target.value),onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();jumpTo(e.target.value)}}});
  const turn=h('div',{class:'turn'},btn('上一页',()=>go(pg-1),{disabled:pg===min,'aria-label':'上一页'}),input,h('small',{},'/ '+max),btn('下一页',()=>go(pg+1),{disabled:pg===max,'aria-label':'下一页'}),h('b',{},label(pg)));
@@ -5572,16 +5591,18 @@ function reader(root,r,d,iv,v,a,rev){
 }
 
 
+const stageTabs113=on=>h('nav',{class:'op113','aria-label':'歌剧'},[['','分场'],['?map=1','说唱图']].map(([q,t],i)=>h('a',{href:'#/opera'+q,'aria-current':+on===i?'page':null},t)));
 function viewStage76(r){
  if(!online18||!outlineKey19)return h('div',{class:'denied'},h('h1',{},'歌剧分场'),btn('解锁书库观看',()=>prompt18()));
+ if(r.P.get('map'))return h('div',{},stageTabs113(1),desk113.voicemap(r));
  const area=h('section',{class:'stage76','aria-label':'歌剧分场'},h('p',{role:'status'},'正在读取分场目录…'));
  const life=new AbortController(),key=outlineKey19;
  current={dispose(){life.abort()}};
- import('./stage76/player.js?v=6').then(m=>{
+ import('./stage76/player.js?v=7').then(m=>{
   if(life.signal.aborted)return;
   return m.mount(area,r.P,life.signal,h,async data=>JSON.parse(decode18(await unpack(await open18(key,data,'stage-index76')))),data=>open18(key,data,'stage76'))
  }).catch(()=>{if(!life.signal.aborted)area.replaceChildren(h('p',{},'分场目录暂时无法载入。'),btn('重试',routeNow))});
- return area
+ return h('div',{},stageTabs113(0),area)
 }
 
 function view404() { return h('div', { class: 'wb-empty' }, '没有这个页面。', h('a', { href: '#/' }, '回到工作台')); }

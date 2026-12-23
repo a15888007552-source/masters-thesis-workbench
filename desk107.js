@@ -162,9 +162,10 @@ function nameKey(k){
  let m;
  if(m=x.match(/^chapter:(.*)$/))return '章节材料：'+ch(m[1]);
  if(m=x.match(/^paper:(.*)$/))return '论文：'+(read(k,null)?.title||m[1]);
+ if(m=x.match(/^cites:(.*)$/))return '引文核对：'+(read('thesis:v1:paper:'+m[1],null)?.title||m[1]);
  if(m=x.match(/^booknote:(.*)$/))return '全书笔记：'+doc(m[1]);
  if(m=x.match(/^bookmap:(.*)$/))return '读书导图：'+doc(m[1]);
- const fixed={jot:'随手记',rank60:'文献重要程度',outline:'章节名',project:'论文进度',claims:'论点补的依据',timeline:'年表里你加的',names:'译名里你加的'};
+ const fixed={jot:'随手记',rank60:'文献重要程度',outline:'章节名',project:'论文进度',claims:'论点补的依据',timeline:'年表里你加的',voicemap:'说唱图',names:'译名里你加的'};
  if(fixed[x])return fixed[x];
  if(m=x.match(/^(.*):(\d+)$/))return '批注：'+doc(m[1])+(+m[2]?'（第 '+(+m[2]+1)+' 版本）':'');
  return x
@@ -356,7 +357,7 @@ const crc=b=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^c>>>8;return ~c>>>0};
 async function pack(files){
  const E=new TextEncoder(),parts=[],dir=[];let at=0;
  for(const [name,text] of files){
-  const raw=E.encode(text),n=E.encode(name),z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+  const raw=typeof text==='string'?E.encode(text):text,n=E.encode(name),z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
   const mk=(sig,size)=>{const b=new DataView(new ArrayBuffer(size));b.setUint32(0,sig,true);return b},c=crc(raw);
   const a=mk(0x04034b50,30);a.setUint16(4,20,true);a.setUint16(6,0x800,true);a.setUint16(8,8,true);a.setUint16(12,0x5a21,true);a.setUint32(14,c,true);a.setUint32(18,z.length,true);a.setUint32(22,raw.length,true);a.setUint16(26,n.length,true);
   const d=mk(0x02014b50,46);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x800,true);d.setUint16(10,8,true);d.setUint16(14,0x5a21,true);d.setUint32(16,c,true);d.setUint32(20,z.length,true);d.setUint32(24,raw.length,true);d.setUint16(28,n.length,true);d.setUint32(42,at,true);
@@ -469,5 +470,5 @@ async function exportWord(s,b,all){
   a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);message('已导出 Word')
  }catch(e){console.error(e);message('没有导出成功。')}finally{b.disabled=false}
 }
-return {record,format,groveEntries,daily,backupView,claimsView,tool,forms,exportDialog,exportWord,chapterDocx,compare,mergeBack,snapshot,byline,authors}
+return {pack,xml,layered,keep,claimsOf,record,format,groveEntries,daily,backupView,claimsView,tool,forms,exportDialog,exportWord,chapterDocx,compare,mergeBack,snapshot,byline,authors}
 };
