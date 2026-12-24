@@ -3373,47 +3373,10 @@ body.wb .au115-snip{margin:0;font:15px/1.75 var(--ed-serif);color:var(--db-ink-2
 body.wb .au115-snip mark{background:color-mix(in srgb,var(--db-amber) 26%,transparent);color:var(--db-ink);font-weight:600;padding:0 2px;border-radius:2px}
 body.wb .au115-item small{font:13px/1.5 var(--ed-sans);color:var(--db-ink-3)}
 body.wb .au115-clean{color:var(--db-sage)!important}
-
-/* 写作体检与缺口诊断总览 */
-body.wb .hl115{display:grid;gap:20px}
-body.wb .hl115-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px 24px;padding:6px 0 14px;border-bottom:1px solid var(--db-line)}
-body.wb .hl115-kpi{display:grid;gap:3px}
-body.wb .hl115-kpi b{font:600 28px/1.2 var(--ed-serif);color:var(--db-ink);font-variant-numeric:tabular-nums}
-body.wb .hl115-kpi span,body.wb .hl115-kpi a{font:13.5px/1.5 var(--ed-sans);color:var(--db-ink-3);text-decoration:none}
-body.wb .hl115-kpi a:hover{color:var(--db-clay-ink);text-decoration:underline;text-underline-offset:3px}
-body.wb .hl115-kpi.is-warn b{color:var(--db-clay-ink)}
-body.wb .hl115-kpi.is-ok b{color:var(--db-sage)}
-body.wb .hl115-sec{display:grid;gap:8px}
-body.wb .hl115-sec h2{margin:0;display:flex;align-items:baseline;gap:12px;font:600 17px/1.5 var(--ed-serif);color:var(--db-ink);padding-bottom:6px;border-bottom:1px solid var(--db-line)}
-body.wb .hl115-sec h2 small{font:13px/1.4 var(--ed-sans);color:var(--db-ink-3)}
-body.wb .hl115-papers{display:grid}
-body.wb .hl115-prow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:9px 2px;border-bottom:1px solid var(--db-line);text-decoration:none;color:var(--db-ink)}
-body.wb .hl115-prow b{font:600 15.5px/1.5 var(--ed-sans)}
-body.wb .hl115-prow span{font:14px/1.5 var(--ed-sans);color:var(--db-ink-2);font-variant-numeric:tabular-nums}
-body.wb .hl115-prow small{margin-left:auto;font:13px/1.5 var(--ed-sans);color:var(--db-ink-3);font-variant-numeric:tabular-nums}
-body.wb .hl115-prow:hover b{color:var(--db-clay-ink);text-decoration:underline;text-underline-offset:3px}
-body.wb .hl115-bars{display:grid;gap:10px}
-body.wb .hl115-brow{display:grid;grid-template-columns:minmax(150px,220px) minmax(120px,1fr) auto;gap:8px 16px;align-items:center}
-body.wb .hl115-btitle{border:0;background:transparent;box-shadow:none;padding:0;min-height:0;text-align:left;font:500 14.5px/1.5 var(--ed-sans);color:var(--db-ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.wb .hl115-btitle:hover{color:var(--db-clay-ink);text-decoration:underline;text-underline-offset:3px}
-body.wb .hl115-track{position:relative;height:7px;background:color-mix(in srgb,var(--db-line-2) 45%,transparent);border-radius:999px;overflow:hidden}
-body.wb .hl115-fill{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--db-clay) 38%,transparent);border-radius:999px}
-body.wb .hl115-fill.is-cited{background:var(--db-sage)}
-body.wb .hl115-bmeta{font:13px/1.5 var(--ed-sans);color:var(--db-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-body.wb .hl115-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:start}
-body.wb .hl115-list{list-style:none;margin:0;padding:0;display:grid}
-body.wb .hl115-list li a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:9px 2px;border-bottom:1px solid var(--db-line);text-decoration:none;color:var(--db-ink)}
-body.wb .hl115-list li a b{font:500 14.5px/1.5 var(--ed-sans);overflow-wrap:anywhere}
-body.wb .hl115-list li a span{font:13px/1.5 var(--ed-sans);color:var(--db-ink-3)}
-body.wb .hl115-list li a span.is-clay{color:var(--db-clay-ink);font-weight:600}
-body.wb .hl115-list li a span.is-amber{color:var(--db-amber);font-weight:600}
-body.wb .hl115-list li a:hover b{color:var(--db-clay-ink);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:1040px){
  body.wb .mx115-row{grid-template-columns:1fr}
  body.wb .mx115-row.mx115-th{display:none}
  body.wb .gp115-stage{grid-template-columns:1fr}
  body.wb .gp115-canvas{height:480px;min-height:420px}
  body.wb .gp115-side{max-height:none;padding-left:0}
- body.wb .hl115-brow{grid-template-columns:1fr}
- body.wb .hl115-grid{grid-template-columns:1fr}
 }
