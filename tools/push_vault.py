@@ -3,13 +3,19 @@ Run from the repository root before pushing main. Files are only ever added ther
 so pages opened from an older catalogue keep working. --dry-run lists what is missing.
 --keep (post-commit hook) hard-links the current files, so tools/sync_pairs.py can still read a version
 that was replaced before it was pushed."""
-import hashlib,os,re,subprocess as sp,sys,time,urllib.request
+import concurrent.futures as cf,hashlib,os,re,subprocess as sp,sys,threading,time,urllib.request
 from pathlib import Path
 
 OWNER='a15888007552-source'
 STATE=Path(os.environ.get('THESIS_SHARDS',r'D:\tools\workbench-ops\vault-shards'))
 KEPT=STATE/'kept'
 NAME=re.compile(r'[0-9a-f]{64}\.bin')
+WORKERS=max(1,min(9,int(os.environ.get('THESIS_PUSH_WORKERS','4'))))
+_PRINT_LOCK=threading.Lock()
+
+def log(msg):
+    with _PRINT_LOCK:
+        print(msg,flush=True)
 
 def git(folder,*args,data=None,env=None):
     for wait in (3,10,0):
@@ -71,12 +77,28 @@ def main(dry,keeping):
     if keeping:keep(local);return 0
     name,mail=sp.run(['git','log','-1','--format=%an%n%ae'],capture_output=True,text=True,encoding='utf8',check=True).stdout.split('\n')[:2]
     who={'GIT_AUTHOR_NAME':name,'GIT_AUTHOR_EMAIL':mail,'GIT_COMMITTER_NAME':name,'GIT_COMMITTER_EMAIL':mail}
-    sent=[]
-    for n in range(9):
+    def sync_shard(n):
         repo,files=missing(n,local)
-        print(f'thesis-vault-{n}: {len(files)} new',flush=True)
-        if files and not dry:publish(n,repo,files,who);sent.append((n,files[-1]))
-    slow=[n for n,p in sent if not live(n,p)]
+        log(f'thesis-vault-{n}: {len(files)} new')
+        if files and not dry:
+            publish(n,repo,files,who)
+            return (n,files[-1])
+        return None
+
+    sent=[]
+    with cf.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futs={pool.submit(sync_shard,n):n for n in range(9)}
+        for fut in cf.as_completed(futs):
+            res=fut.result()
+            if res:sent.append(res)
+    sent.sort(key=lambda x:x[0])
+    slow=[]
+    if sent:
+        with cf.ThreadPoolExecutor(max_workers=min(len(sent),9)) as pool:
+            live_futs={pool.submit(live,n,p):n for n,p in sent}
+            for fut in cf.as_completed(live_futs):
+                if not fut.result():slow.append(live_futs[fut])
+        slow.sort()
     if not dry:
         # Everything in vault/ is published now; drop kept copies whose original is still here.
         for p in local:(KEPT/p.replace('/','-')).unlink(missing_ok=True)
