@@ -1869,9 +1869,13 @@ function viewChapters(r){
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();input.select()
  }
  const tool107=r.P.get('tool');
- tree.append(btn('＋ 新增章节',()=>nameDialog(true)),h('a',{class:'ch-tools','aria-current':tool107==='time'?'page':null,href:'#/chapters?tool=time'},'创作与版本年表'),h('a',{class:'ch-tools','aria-current':tool107==='names'?'page':null,href:'#/chapters?tool=names'},'译名表'),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
- const page107=desk107.tool(tool107);
- if(page107){lastShelf=location.hash;tree.querySelector('.branch[aria-current]')?.removeAttribute('aria-current');return h('div',{class:'library chapters-view'},tree,page107)}
+ tree.append(btn('＋ 新增章节',()=>nameDialog(true)),h('a',{class:'ch-tools','aria-current':tool107==='time'?'page':null,href:'#/chapters?tool=time'},'创作与版本年表'),h('a',{class:'ch-tools','aria-current':tool107==='names'?'page':null,href:'#/chapters?tool=names'},'译名表'),h('a',{class:'ch-tools','aria-current':tool107==='graph'?'page':null,href:'#/chapters?tool=graph'},'关系图'),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
+ const page107=desk107.tool(tool107)||atlas115.tool(tool107,outlineData19);
+ if(page107){
+  lastShelf=location.hash;tree.querySelector('.branch[aria-current]')?.removeAttribute('aria-current');
+  if(tool107==='graph'&&!outlineData19&&outlineKey19){const at=location.hash;loadOutline19().then(d=>{if(d&&location.hash===at)routeNow()})}
+  return h('div',{class:'library chapters-view'},tree,page107)
+ }
  const refs=h('div',{class:'ch-books'}),status=h('small',{},'自动保存到此浏览器');
  const write=()=>{status.dataset.noteSync='1';status.textContent=saveChapter(id,data)?cloudStatus():'保存失败'};
  data.sections||={};
@@ -1921,6 +1925,11 @@ const desk107=window.WorkbenchDesk107({h,btn,link,slug,read,save,message,byId,co
  formal:()=>bookRows.filter(formal21),resume:d=>resumeLink(d),offset:id=>outlineData19?.pageOffset?.[id],visible:c=>visible34(c,outlineData19?.read?new Set(outlineData19.read):null),
  loadOutline:()=>loadOutline19(),oldCite:(d,page)=>formatCitations88(d,{customPage:page}),groveLetter:L=>loadGroveLetter(L),
  pageTexts:async(d,a,b)=>{const k=d.versions[0].content,{step}=await pack.view.plan92(k),out=[];for(let i=Math.floor((a-1)/step);i<=Math.floor((b-1)/step);i++)for(const row of (await pack.view.part92(k,i)).pages)if(row.page>=a&&row.page<=b)out.push(row.text);return out}
+});
+const atlas115=window.WorkbenchAtlas115({h,btn,link,slug,read,save,message,byId,code,noteData,chapterList,chapterData,route,norm,
+ shortName:(d,id)=>shortName19(d,id),plain19:t=>plain19(t),quoteText:n=>cleanQuote57(n?.quote||''),
+ extraNotes:(id,v)=>extraNotes19(id,v),visible:c=>visible34(c,outlineData19?.read?new Set(outlineData19.read):null),
+ resume:d=>resumeLink(d),desk:()=>pack?.index?.desk107,desk107
 });
 // 一页原件的图；没有图的返回空，由页面改放文字
 async function pic113(d,iv,n,w){
@@ -2054,11 +2063,11 @@ function cardPage19(c){const off=outlineData19?.pageOffset?.[c.doc];if(off==null
 function cleanChapter(s,data,sec,url){
  const base=url(s.id),here=base+(sec?'&s='+sec:'');
  const tabs=h('nav',{class:'chapter-tabs','aria-label':'章节分节'},['全章',...(s.sections||[])].map((name,i)=>h('a',{href:base+(i?'&s='+i:''),'aria-current':i===sec?'page':null},name,i===sec?h('i',{class:'tab-ink','aria-hidden':'true'}):null)));
- const saved107=read('thesis:chapterMode2','table'),mode=['outline','claims'].includes(saved107)?saved107:'table';
- const seg=h('div',{class:'ol-seg',role:'tablist'},[['table','文献表'],['outline','思维脉络'],['claims','论点证据']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode2',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
+ const saved107=read('thesis:chapterMode2','table'),mode=['outline','claims','matrix'].includes(saved107)?saved107:'table';
+ const seg=h('div',{class:'ol-seg',role:'tablist'},[['table','文献表'],['outline','思维脉络'],['claims','论点证据'],['matrix','综述矩阵']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode2',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
  const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,add34(s,sec),btn('答辩',()=>loadOutline19().then(d=>desk113.defend(s,sec,d||outlineData19)),{class:'ch-edit'}),btn('导出 Word',e=>desk107.exportDialog(s,e.currentTarget),{class:'ch-edit'}),link('整理文献',here+'&edit=1','ch-edit')));
  if(mode!=='table'){
-  const draw107=d=>mode==='claims'?desk107.claimsView(s,sec,d):mapView19(s,sec,d);
+  const draw107=d=>mode==='claims'?desk107.claimsView(s,sec,d):mode==='matrix'?atlas115.matrixView(s,sec,d):mapView19(s,sec,d);
   const holder=h('div',{class:'ol-holder'},draw107(outlineData19));
   const was=outlineRaw19;
   loadOutline19().then(d=>{if(outlineRaw19!==was||!holder.dataset.done){holder.dataset.done='1';if(outlineRaw19!==was||!was)holder.replaceChildren(draw107(d))}});
