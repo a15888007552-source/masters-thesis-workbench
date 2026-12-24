@@ -1654,8 +1654,8 @@ function viewPaper(r){
   for(const f of [...article.querySelectorAll('font[color]')]){const k=ncIdx19(f.getAttribute('color'));if(k>=0)f.dataset.nc=k+1;else if(f.getAttribute('color')==='#010203')f.replaceWith(...f.childNodes)}};
  const fb=(label,fn,at)=>h('button',{type:'button',...at,onmousedown:e=>e.preventDefault(),onclick:fn},label);
  const wFmt=h('div',{class:'rich-bar pp-fmt'},fb('B',()=>fmt('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),fb('A',()=>fmt('foreColor','#010203'),{class:'rb-col rb-black',title:'改回原字色','aria-label':'原色'}),...NC19.map((c,i)=>fb('A',()=>fmt('foreColor',c),{class:'rb-col rb-col-'+(i+1),style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})));
- const wOut=h('button',{type:'button',class:'pp-tb pp-idle',onclick:()=>desk113.exportPaper(pid,wOut)},'导出 Word'),wCheck=h('a',{class:'pp-tb pp-idle',href:'#/paper/'+encodeURIComponent(pid)+'?check=1'},'核对引文');
- node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,wCheck,wOut,wNo,wBtn));
+ const wOut=h('button',{type:'button',class:'pp-tb pp-idle',onclick:()=>desk113.exportPaper(pid,wOut)},'导出 Word'),wCheck=h('a',{class:'pp-tb pp-idle',href:'#/paper/'+encodeURIComponent(pid)+'?check=1'},'核对引文'),wAudit=h('a',{class:'pp-tb pp-idle',href:'#/chapters?tool=audit'},'译名巡检'),wHealth=h('a',{class:'pp-tb pp-idle',href:'#/chapters?tool=health'},'写作体检');
+ node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,wCheck,wAudit,wHealth,wOut,wNo,wBtn));
  const writing=()=>node.classList.contains('pp-writing');
  const redraw=body=>{node._stopListening?.();clearTimeout(draftTimer);delete paperCache88[pid];const y=scrollY,nn=again(body);node.replaceWith(nn);requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,y)))};
  const clean=()=>{
@@ -1869,11 +1869,11 @@ function viewChapters(r){
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();input.select()
  }
  const tool107=r.P.get('tool');
- tree.append(btn('＋ 新增章节',()=>nameDialog(true)),h('a',{class:'ch-tools','aria-current':tool107==='time'?'page':null,href:'#/chapters?tool=time'},'创作与版本年表'),h('a',{class:'ch-tools','aria-current':tool107==='names'?'page':null,href:'#/chapters?tool=names'},'译名表'),h('a',{class:'ch-tools','aria-current':tool107==='graph'?'page':null,href:'#/chapters?tool=graph'},'关系图'),h('a',{class:'ch-tools','aria-current':tool107==='audit'?'page':null,href:'#/chapters?tool=audit'},'全稿巡检'),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
+ tree.append(btn('＋ 新增章节',()=>nameDialog(true)),h('a',{class:'ch-tools','aria-current':tool107==='time'?'page':null,href:'#/chapters?tool=time'},'创作与版本年表'),h('a',{class:'ch-tools','aria-current':tool107==='names'?'page':null,href:'#/chapters?tool=names'},'译名表'),h('a',{class:'ch-tools','aria-current':tool107==='graph'?'page':null,href:'#/chapters?tool=graph'},'关系图'),h('a',{class:'ch-tools','aria-current':tool107==='audit'?'page':null,href:'#/chapters?tool=audit'},'全稿巡检'),h('a',{class:'ch-tools','aria-current':tool107==='health'?'page':null,href:'#/chapters?tool=health'},'写作体检'),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
  const page107=desk107.tool(tool107)||atlas115.tool(tool107,outlineData19);
  if(page107){
   lastShelf=location.hash;tree.querySelector('.branch[aria-current]')?.removeAttribute('aria-current');
-  if(tool107==='graph'&&!outlineData19&&outlineKey19){const at=location.hash;loadOutline19().then(d=>{if(d&&location.hash===at)routeNow()})}
+  if((tool107==='graph'||tool107==='health')&&!outlineData19&&outlineKey19){const at=location.hash;loadOutline19().then(d=>{if(d&&location.hash===at)routeNow()})}
   return h('div',{class:'library chapters-view'},tree,page107)
  }
  const refs=h('div',{class:'ch-books'}),status=h('small',{},'自动保存到此浏览器');
