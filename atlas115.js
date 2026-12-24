@@ -1,13 +1,15 @@
-/* 文献综述对比矩阵 · 人物、概念与作品关系图 */
+/* 文献综述对比矩阵 · 人物、概念与作品关系图 · 全稿译名与术语一致性巡检 */
 'use strict';
 window.WorkbenchAtlas115 = function (env) {
-  const { h, btn, link, slug, read, save, message, byId, code, noteData, chapterList, chapterData, route, norm, shortName, plain19, quoteText, extraNotes, visible, resume, desk, desk107 } = env;
+  const { h, btn, link, slug, read, save, saveDevice, saveChapter, message, byId, code, noteData, chapterList, chapterData, route, norm, shortName, plain19, quoteText, extraNotes, visible, resume, desk, desk107 } = env;
 
   const MATRIX_KEY = 'thesis:v1:matrix';
   const NAMES_KEY = 'thesis:v1:names';
   const TIME_KEY = 'thesis:v1:timeline';
   const CLAIMS_KEY = 'thesis:v1:claims';
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  let pendingMatrixQuery = '';
+  let lastAuditUndo = null;
 
   const STANCES = [
     ['', '未标'],
@@ -75,11 +77,64 @@ window.WorkbenchAtlas115 = function (env) {
     return a.toString(36);
   };
 
+  /* ==================== 论文正文引文命中识别 ==================== */
+  function collectPaperCorpus() {
+    const dataNotes = noteData() || {};
+    const out = [];
+    for (const [k, v] of Object.entries(dataNotes)) {
+      if (!k.startsWith('thesis:v1:paper:') || !v?.html) continue;
+      const pid = k.slice(16);
+      const html = String(v.html || '');
+      const plain = stripHtml(html);
+      out.push({
+        key: k,
+        id: pid,
+        title: (v.title || pid).split('——')[0] || pid,
+        html,
+        plain,
+        plainLow: plain.toLowerCase(),
+        href: '#/paper' + (pid === 'shuogeishuiting' ? '' : '/' + encodeURIComponent(pid)),
+        raw: v,
+      });
+    }
+    return out;
+  }
+
+  function detectPaperCitations(docId, d, papers) {
+    const hits = [];
+    if (!papers.length) return hits;
+    const title = String(d?.title || '').trim();
+    const shortT = d ? shortName(d, docId) : '';
+    const author = String(d?.author || '').trim();
+    const year = String(d?.year || '').match(/\d{4}/)?.[0] || '';
+    const surname = author ? author.split(/[,，、·\s]+/).map((x) => x.trim()).filter(Boolean)[0] || '' : '';
+    const titleNeedles = [...new Set([title, shortT].filter((x) => x && x.length >= 4))].map((x) => x.toLowerCase());
+    const idNeedle1 = 'doc=' + docId.toLowerCase();
+    const idNeedle2 = '/' + docId.toLowerCase();
+
+    for (const p of papers) {
+      const hLow = p.html.toLowerCase();
+      let matched = hLow.includes(idNeedle1) || hLow.includes(idNeedle2);
+      if (!matched && titleNeedles.some((t) => p.plainLow.includes(t))) matched = true;
+      if (!matched && surname && surname.length >= 2 && year) {
+        const sLow = surname.toLowerCase();
+        const idx = p.plainLow.indexOf(sLow);
+        if (idx >= 0) {
+          const win = p.plainLow.slice(Math.max(0, idx - 30), Math.min(p.plainLow.length, idx + 80));
+          if (win.includes(year)) matched = true;
+        }
+      }
+      if (matched) hits.push({ id: p.id, title: p.title, href: p.href });
+    }
+    return hits;
+  }
+
   /* ==================== 文献综述对比矩阵 ==================== */
   function collectMatrixRows(s, sec, outlineData) {
     const ch = chapterData(s.id);
     const readSet = outlineData?.read ? new Set(outlineData.read) : null;
     const cards = (ch.cards || []).filter((c) => (sec === 0 || (+c.section || 0) === sec) && (!readSet || visible(c)));
+    const papers = collectPaperCorpus();
     const byDoc = new Map();
     for (const c of cards) {
       if (!byDoc.has(c.doc)) byDoc.set(c.doc, []);
@@ -142,6 +197,7 @@ window.WorkbenchAtlas115 = function (env) {
       }
 
       const linkedClaims = claimByDoc.get(docId) || [];
+      const paperHits = detectPaperCitations(docId, d, papers);
       const yearNum = parseInt(String(d?.year || '').match(/\d{4}/)?.[0] || '9999', 10);
       rows.push({
         docId,
@@ -162,6 +218,8 @@ window.WorkbenchAtlas115 = function (env) {
         refs: refs.slice(0, 12),
         claimCount: linkedClaims.length,
         claims: linkedClaims.slice(0, 4),
+        inPaper: paperHits.length > 0,
+        paperHits,
         firstHref: refs[0]?.href || slug(docId, { v: 1, p: 1 }),
       });
     }
@@ -179,12 +237,12 @@ window.WorkbenchAtlas115 = function (env) {
 
   function toMarkdownTable(s, sec, rows) {
     const esc = (x) => String(x || '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-    const head = '| 年份 | 作者 | 文献题名 | 类型 | 立场 | 核心观点与论证关系 | 关键页码与引文 |';
-    const sep = '| --- | --- | --- | --- | --- | --- | --- |';
+    const head = '| 年份 | 作者 | 文献题名 | 类型 | 正文引用 | 立场 | 核心观点与论证关系 | 关键页码与引文 |';
+    const sep = '| --- | --- | --- | --- | --- | --- | --- | --- |';
     const body = rows.map((r) => {
       const refStr = r.refs.slice(0, 5).map((x) => x.label).join('；');
       const qt = r.quotes[0] ? '「' + r.quotes[0].slice(0, 60) + (r.quotes[0].length > 60 ? '…' : '') + '」' : '';
-      return '| ' + [esc(r.year), esc(r.author), esc(r.title), esc([r.level, r.kind].filter(Boolean).join('·')), esc(STANCE_LABEL[r.stance] || '未标'), esc(r.point || r.claims[0]?.text || ''), esc([refStr, qt].filter(Boolean).join(' '))].join(' | ') + ' |';
+      return '| ' + [esc(r.year), esc(r.author), esc(r.title), esc([r.level, r.kind].filter(Boolean).join('·')), r.inPaper ? '正文已引' : '尚未引入', esc(STANCE_LABEL[r.stance] || '未标'), esc(r.point || r.claims[0]?.text || ''), esc([refStr, qt].filter(Boolean).join(' '))].join(' | ') + ' |';
     });
     const secName = sec && s.sections?.[sec - 1] ? ' · ' + s.sections[sec - 1] : '';
     return `## 文献综述对比矩阵：${s.title}${secName}\n\n${[head, sep, ...body].join('\n')}\n`;
@@ -193,7 +251,7 @@ window.WorkbenchAtlas115 = function (env) {
   function downloadCsv(s, sec, rows) {
     const q = (x) => '"' + String(x || '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
     const lines = [
-      ['年份', '作者', '题名', '来源/出版社', '级别', '类型', '立场', '核心观点/与本论点关系', '所用史料/备注', '关联论点数', '关键页码', '代表引文'].map(q).join(','),
+      ['年份', '作者', '题名', '来源/出版社', '级别', '类型', '正文引用状态', '立场', '核心观点/与本论点关系', '所用史料/备注', '关联论点数', '关键页码', '代表引文'].map(q).join(','),
       ...rows.map((r) => [
         r.year,
         r.author,
@@ -201,6 +259,7 @@ window.WorkbenchAtlas115 = function (env) {
         r.source,
         r.level,
         r.kind,
+        r.inPaper ? '正文已引' : '尚未引入',
         STANCE_LABEL[r.stance] || '未标',
         r.point || '',
         r.materials || '',
@@ -227,7 +286,10 @@ window.WorkbenchAtlas115 = function (env) {
 
     let filterLevel = 'all';
     let filterStance = 'all';
-    let searchKw = '';
+    let filterPaper = 'all';
+    let searchKw = pendingMatrixQuery || '';
+    const linkedBannerKw = pendingMatrixQuery || '';
+    pendingMatrixQuery = '';
     let sortBy = 'year';
 
     const statsEl = h('span', { class: 'mx115-stat' });
@@ -238,6 +300,8 @@ window.WorkbenchAtlas115 = function (env) {
       const list = rows.filter((r) => {
         if (filterLevel !== 'all' && r.level !== filterLevel) return false;
         if (filterStance !== 'all' && r.stance !== filterStance) return false;
+        if (filterPaper === 'cited' && !r.inPaper) return false;
+        if (filterPaper === 'uncited' && r.inPaper) return false;
         if (kw) {
           const hay = norm([r.title, r.subtitle, r.author, r.year, r.point, r.materials, r.quotes.join(' '), r.claims.map((c) => c.text).join(' ')].join(' '));
           if (!hay.includes(kw)) return false;
@@ -247,15 +311,17 @@ window.WorkbenchAtlas115 = function (env) {
       if (sortBy === 'year') list.sort((a, b) => a.yearNum - b.yearNum || a.author.localeCompare(b.author, 'zh-CN'));
       else if (sortBy === 'author') list.sort((a, b) => a.author.localeCompare(b.author, 'zh-CN') || a.yearNum - b.yearNum);
       else if (sortBy === 'claims') list.sort((a, b) => b.claimCount - a.claimCount || a.yearNum - b.yearNum);
+      else if (sortBy === 'paper') list.sort((a, b) => Number(b.inPaper) - Number(a.inPaper) || a.yearNum - b.yearNum);
       return list;
     };
 
     const drawStats = (shown) => {
       const cFirst = rows.filter((r) => r.level === '一手').length;
       const cSecond = rows.filter((r) => r.level === '二手').length;
+      const cCited = rows.filter((r) => r.inPaper).length;
       const cMarked = rows.filter((r) => r.stance).length;
       const cPoint = rows.filter((r) => (r.point || '').trim()).length;
-      statsEl.textContent = `显示 ${shown} / ${rows.length} 份　·　一手 ${cFirst} / 二手 ${cSecond}　·　已标立场 ${cMarked}　·　已写观点 ${cPoint}`;
+      statsEl.textContent = `显示 ${shown} / ${rows.length} 份　·　一手 ${cFirst} / 二手 ${cSecond}　·　正文已引 ${cCited}　·　已标立场 ${cMarked}　·　已写观点 ${cPoint}`;
     };
 
     const renderRows = () => {
@@ -318,6 +384,10 @@ window.WorkbenchAtlas115 = function (env) {
           ? h('small', { class: 'mx115-claim-badge', title: r.claims.map((c) => c.text).join('\n') }, `支撑 ${r.claimCount} 条论点`)
           : null;
 
+        const paperEl = r.inPaper
+          ? h('a', { class: 'mx115-paper is-cited', href: r.paperHits[0].href, title: '已在论文正文引用：' + r.paperHits.map((x) => x.title).join('、') }, '正文已引')
+          : h('small', { class: 'mx115-paper is-uncited', title: '当前扫描的论文正文暂未检测到此文献' }, '尚未引入');
+
         return h('div', { class: 'mx115-row', role: 'row', 'data-s': r.stance || 'none' },
           h('div', { class: 'mx115-c-doc', role: 'cell' },
             h('a', { class: 'mx115-title', href: r.firstHref, title: [r.title, r.subtitle].filter(Boolean).join('\n') }, r.title),
@@ -328,7 +398,7 @@ window.WorkbenchAtlas115 = function (env) {
             ),
             r.source ? h('small', { class: 'mx115-pub' }, r.source) : null
           ),
-          h('div', { class: 'mx115-c-stance', role: 'cell' }, stanceSel, claimEl),
+          h('div', { class: 'mx115-c-stance', role: 'cell' }, stanceSel, paperEl, claimEl),
           h('div', { class: 'mx115-c-point', role: 'cell' }, pointEd, matEd),
           h('div', { class: 'mx115-c-ev', role: 'cell' }, refChips, quoteEl)
         );
@@ -338,6 +408,7 @@ window.WorkbenchAtlas115 = function (env) {
     const searchInput = h('input', {
       type: 'search',
       class: 'mx115-search',
+      value: searchKw,
       placeholder: '筛题名、作者、观点或引文…',
       'aria-label': '筛选综述矩阵',
       oninput: () => { searchKw = searchInput.value.trim(); renderRows(); },
@@ -353,6 +424,12 @@ window.WorkbenchAtlas115 = function (env) {
       )
     );
 
+    const paperFilter = h('select', {
+      class: 'mx115-sel',
+      'aria-label': '按正文引用状态筛选',
+      onchange: () => { filterPaper = paperFilter.value; renderRows(); },
+    }, [['all', '全部引用状态'], ['cited', '仅正文已引'], ['uncited', '仅尚未引入']].map(([k, lbl]) => h('option', { value: k }, lbl)));
+
     const stanceFilter = h('select', {
       class: 'mx115-sel',
       'aria-label': '按立场筛选',
@@ -363,10 +440,11 @@ window.WorkbenchAtlas115 = function (env) {
       class: 'mx115-sel',
       'aria-label': '排序方式',
       onchange: () => { sortBy = sortSel.value; renderRows(); },
-    }, [['year', '按年份排序'], ['author', '按作者排序'], ['claims', '按支撑论点数']].map(([k, lbl]) => h('option', { value: k }, lbl)));
+    }, [['year', '按年份排序'], ['paper', '按正文已引优先'], ['author', '按作者排序'], ['claims', '按支撑论点数']].map(([k, lbl]) => h('option', { value: k }, lbl)));
 
     const actions = h('div', { class: 'mx115-acts' },
       btn('关系图', () => { location.hash = '#/chapters?tool=graph'; }, { class: 'ch-edit' }),
+      btn('全稿巡检', () => { location.hash = '#/chapters?tool=audit'; }, { class: 'ch-edit' }),
       btn('复制 Markdown', async () => {
         const md = toMarkdownTable(s, sec, visibleRows());
         try {
@@ -380,16 +458,26 @@ window.WorkbenchAtlas115 = function (env) {
     );
 
     const toolbar = h('div', { class: 'mx115-bar' },
-      h('div', { class: 'mx115-bar-l' }, levelSel, stanceFilter, sortSel, searchInput),
+      h('div', { class: 'mx115-bar-l' }, levelSel, paperFilter, stanceFilter, sortSel, searchInput),
       actions
     );
 
+    const linkedBar = linkedBannerKw ? h('p', { class: 'mx115-linked' },
+      `已按关系图节点「${linkedBannerKw}」自动筛选综述矩阵`,
+      btn('清除筛选', () => {
+        searchKw = '';
+        searchInput.value = '';
+        linkedBar.remove();
+        renderRows();
+      }, { class: 'mx115-clear' })
+    ) : null;
+
     const thead = h('div', { class: 'mx115-row mx115-th', role: 'row' },
-      ['文献 / 作者 / 年份', '立场与关联', '核心观点 / 所用史料（可直接编辑，失焦自动保存）', '页码与代表引文'].map((t) => h('span', { role: 'columnheader' }, t))
+      ['文献 / 作者 / 年份', '立场与引用', '核心观点 / 所用史料（可直接编辑，失焦自动保存）', '页码与代表引文'].map((t) => h('span', { role: 'columnheader' }, t))
     );
 
     renderRows();
-    wrap.append(toolbar, h('p', { class: 'mx115-stat-line' }, statsEl), h('div', { class: 'mx115-table', role: 'table' }, thead, tableBody));
+    wrap.append(toolbar, linkedBar, h('p', { class: 'mx115-stat-line' }, statsEl), h('div', { class: 'mx115-table', role: 'table' }, thead, tableBody));
     return wrap;
   }
 
@@ -685,6 +773,31 @@ window.WorkbenchAtlas115 = function (env) {
         .filter((x) => x.other)
         .sort((a, b) => b.e.weight - a.e.weight);
 
+      const openInMatrix = () => {
+        const chs = chapterList() || [];
+        const q = n.cat === 'doc' ? (n.fullTitle || n.label) : n.label;
+        const qNorm = norm(q);
+        const relDocIds = new Set(
+          (n.cat === 'doc' ? [n.id.slice(2)] : (n.refs || []).map((r) => r.docId)).filter(Boolean)
+        );
+        let bestCh = chs[0]?.id || '';
+        let bestScore = -1;
+        for (const ch of chs) {
+          const cd = chapterData(ch.id);
+          let score = 0;
+          for (const c of cd.cards || []) {
+            if (relDocIds.has(c.doc)) score += 3;
+            const hay = norm([c.title, c.text, c.quote, c.excerpt].filter(Boolean).join(' '));
+            if (qNorm && hay.includes(qNorm)) score += 2;
+          }
+          if (qNorm && norm(cd.text || '').includes(qNorm)) score += 1;
+          if (score > bestScore) { bestScore = score; bestCh = ch.id; }
+        }
+        pendingMatrixQuery = q;
+        if (saveDevice) saveDevice('thesis:chapterMode2', 'matrix');
+        location.hash = '#/chapters' + (bestCh ? '?id=' + encodeURIComponent(bestCh) : '');
+      };
+
       side.replaceChildren(
         h('div', { class: 'gp115-detail' },
           h('div', { class: 'gp115-dhead' },
@@ -696,7 +809,10 @@ window.WorkbenchAtlas115 = function (env) {
           n.orig ? h('p', { class: 'gp115-orig' }, n.orig) : null,
           n.aliases?.length ? h('p', { class: 'gp115-alias' }, '其他译名：' + n.aliases.join('、')) : null,
           n.note ? h('p', { class: 'gp115-note' }, n.note) : null,
-          n.docHref ? link('打开原书 ↗', n.docHref, 'gp115-open') : null,
+          h('div', { class: 'gp115-dacts' },
+            n.docHref ? link('打开原书 ↗', n.docHref, 'gp115-open') : null,
+            btn('在综述矩阵中查看 →', openInMatrix, { class: 'gp115-open-btn' })
+          ),
           n.refs?.length ? h('section', { class: 'gp115-sec' },
             h('h4', {}, `关联书页 (${n.refs.length})`),
             h('ul', { class: 'gp115-refs' },
@@ -954,6 +1070,7 @@ window.WorkbenchAtlas115 = function (env) {
       h('h1', {}, '人物、概念与作品关系图'),
       h('div', { class: 'ch-head-r' },
         statLine,
+        btn('全稿巡检', () => { location.hash = '#/chapters?tool=audit'; }, { class: 'ch-edit' }),
         zoomBtn('＋', 0.82),
         zoomBtn('－', 1.22),
         btn('重置视图', () => { viewBox = { x: 0, y: 0, w: graph.width, h: graph.height }; applyViewBox(); }, { class: 'ch-edit' }),
@@ -969,8 +1086,436 @@ window.WorkbenchAtlas115 = function (env) {
     return wrap;
   }
 
+  /* ==================== 全稿译名与术语一致性巡检 ==================== */
+  const GENERIC_SKIP = new Set(['医生', '神父', '修道院长', '丑角', '情节剧', '说话者', '咏叹调', '宣叙调', '序曲', '歌剧']);
+  const escRe = (s) => String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function makeSnippet(text, idx, len) {
+    const start = Math.max(0, idx - 24);
+    const end = Math.min(text.length, idx + len + 34);
+    return {
+      pre: (start > 0 ? '…' : '') + text.slice(start, idx),
+      hit: text.slice(idx, idx + len),
+      post: text.slice(idx + len, end) + (end < text.length ? '…' : ''),
+    };
+  }
+
+  function replaceTextInHtmlSafely(html, fromStr, toStr) {
+    if (!fromStr || fromStr === toStr) return { html, count: 0 };
+    const doc = new DOMParser().parseFromString('<div id="__au115">' + String(html || '') + '</div>', 'text/html');
+    const root = doc.getElementById('__au115');
+    if (!root) return { html, count: 0 };
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      const pTag = n.parentElement?.tagName;
+      if (pTag === 'SCRIPT' || pTag === 'STYLE') continue;
+      if (n.nodeValue && n.nodeValue.includes(fromStr)) nodes.push(n);
+    }
+    let count = 0;
+    for (const tn of nodes) {
+      const parts = tn.nodeValue.split(fromStr);
+      count += parts.length - 1;
+      tn.nodeValue = parts.join(toStr);
+    }
+    return { html: root.innerHTML, count };
+  }
+
+  function collectAuditDocs() {
+    const out = [];
+    for (const p of collectPaperCorpus()) {
+      if (!p.plain.trim()) continue;
+      out.push({
+        uid: 'paper:' + p.id,
+        kind: 'paper',
+        kindLabel: '论文正文',
+        title: p.title,
+        text: p.plain,
+        href: p.href,
+        paperKey: p.key,
+      });
+    }
+    for (const ch of chapterList() || []) {
+      const cd = chapterData(ch.id);
+      if (cd?.text && cd.text.trim()) {
+        out.push({
+          uid: 'ch:' + ch.id + ':0',
+          kind: 'chapter',
+          kindLabel: '章节笔记',
+          title: ch.title + '（全章笔记）',
+          text: String(cd.text),
+          href: '#/chapters?id=' + encodeURIComponent(ch.id) + '&edit=1',
+          chId: ch.id,
+          sec: 0,
+        });
+      }
+      for (const [sk, val] of Object.entries(cd?.sections || {})) {
+        if (!val || !String(val).trim()) continue;
+        const secIdx = +sk || 0;
+        const secTitle = ch.sections?.[secIdx - 1] || ('第 ' + sk + ' 节');
+        out.push({
+          uid: 'ch:' + ch.id + ':' + sk,
+          kind: 'chapter',
+          kindLabel: '章节笔记',
+          title: ch.title + ' · ' + secTitle,
+          text: String(val),
+          href: '#/chapters?id=' + encodeURIComponent(ch.id) + (secIdx ? '&s=' + secIdx : '') + '&edit=1',
+          chId: ch.id,
+          sec: secIdx,
+        });
+      }
+    }
+    return out;
+  }
+
+  function runAudit(docs, names) {
+    const issues = [];
+    // Prepare term entries
+    const termRules = [];
+    for (const nm of names) {
+      const zhArr = (Array.isArray(nm.zh) ? nm.zh : [String(nm.zh || '')]).map((x) => String(x || '').trim()).filter(Boolean);
+      if (zhArr.length < 2) continue;
+      const canon = zhArr[0];
+      const alts = [...new Set(zhArr.slice(1))].filter((a) => a.length >= 2 && a !== canon && !GENERIC_SKIP.has(a)).sort((a, b) => b.length - a.length);
+      if (!alts.length) continue;
+      termRules.push({ id: nm.id, canon, alts, orig: nm.orig || '', note: nm.note || '', kind: nm.kind || '' });
+    }
+
+    const dupRe = /(?:的的|了了|在在|是是|和和|与与|地地|得得|把把|被被|关于关于|以及以及|但是但是|因为因为|所以所以|而且而且|通过通过)/g;
+    const puncRe = /([\u4e00-\u9fff][,:;?!]|[（《“][^\n）》《”]{1,80}[\)\]])|([\u4e00-\u9fff][ \t]{2,}[\u4e00-\u9fff])/g;
+    const citeRe = /(?:【[^】]*待核[^】]*】|【[^】]*待补[^】]*】|第\s*页|pp?\.\s*\?|TODO|XXX|\?\?)/gi;
+
+    for (const doc of docs) {
+      const txt = doc.text;
+
+      // 1) Term consistency & non-preferred variants
+      for (const rule of termRules) {
+        const hasCanon = txt.includes(rule.canon);
+        let masked = txt.split(rule.canon).join('\u0000'.repeat(rule.canon.length));
+        for (const alt of rule.alts) {
+          let pos = masked.indexOf(alt);
+          if (pos < 0) continue;
+          let count = 0;
+          const firstPos = pos;
+          while (pos >= 0) {
+            count++;
+            pos = masked.indexOf(alt, pos + alt.length);
+          }
+          masked = masked.split(alt).join('\u0000'.repeat(alt.length));
+          issues.push({
+            id: `term:${doc.uid}:${rule.id}:${alt}`,
+            cat: 'term',
+            sev: hasCanon ? 'high' : 'warn',
+            doc,
+            title: hasCanon
+              ? `同篇混用译名：「${alt}」与首推「${rule.canon}」并存（${count} 处）`
+              : `非首选异译：「${alt}」→ 建议统一为「${rule.canon}」（${count} 处）`,
+            detail: [rule.orig ? '原名：' + rule.orig : '', rule.note || ''].filter(Boolean).join('　·　'),
+            snippet: makeSnippet(txt, firstPos, alt.length),
+            fix: { from: alt, to: rule.canon, count },
+          });
+        }
+      }
+
+      // 2) Mixed CJK/ASCII punctuation & redundant spaces
+      let puncHits = 0;
+      puncRe.lastIndex = 0;
+      let m;
+      while ((m = puncRe.exec(txt)) && puncHits < 12) {
+        const around = txt.slice(Math.max(0, m.index - 10), Math.min(txt.length, m.index + 24));
+        if (/https?:\/\/|doi:|ISBN|ISSN/i.test(around)) continue;
+        puncHits++;
+        const isSpace = !!m[2];
+        issues.push({
+          id: `punc:${doc.uid}:${m.index}`,
+          cat: 'punc',
+          sev: 'warn',
+          doc,
+          title: isSpace ? '中文之间存在连续多余空格' : `中英文标点混用（${m[0].trim()}）`,
+          detail: isSpace ? '建议删去中文字符间的连续空格。' : '中文行文中建议统一使用全角中文标点。',
+          snippet: makeSnippet(txt, m.index, m[0].length),
+        });
+      }
+
+      // Unbalanced guillemets / quotes per document
+      const lBook = (txt.match(/《/g) || []).length;
+      const rBook = (txt.match(/》/g) || []).length;
+      if (lBook !== rBook) {
+        issues.push({
+          id: `punc-book:${doc.uid}`,
+          cat: 'punc',
+          sev: 'high',
+          doc,
+          title: `书名号未成对：《 出现 ${lBook} 次，》 出现 ${rBook} 次`,
+          detail: '交稿前请核查漏掉或多余的书名号。',
+          snippet: null,
+        });
+      }
+      const lQ = (txt.match(/“/g) || []).length;
+      const rQ = (txt.match(/”/g) || []).length;
+      if (lQ !== rQ) {
+        issues.push({
+          id: `punc-quote:${doc.uid}`,
+          cat: 'punc',
+          sev: 'high',
+          doc,
+          title: `中文双引号未成对：“ 出现 ${lQ} 次，” 出现 ${rQ} 次`,
+          detail: '交稿前请核查漏闭合的中文双引号。',
+          snippet: null,
+        });
+      }
+
+      // 3) Duplicate words / typo
+      let dupHits = 0;
+      dupRe.lastIndex = 0;
+      while ((m = dupRe.exec(txt)) && dupHits < 10) {
+        dupHits++;
+        issues.push({
+          id: `dup:${doc.uid}:${m.index}`,
+          cat: 'dup',
+          sev: 'warn',
+          doc,
+          title: `疑似重复字词：「${m[0]}」`,
+          detail: '请检查是否为打字或删改残留的重复字。',
+          snippet: makeSnippet(txt, m.index, m[0].length),
+        });
+      }
+
+      // 4) Pending citations / missing page numbers
+      let citeHits = 0;
+      citeRe.lastIndex = 0;
+      while ((m = citeRe.exec(txt)) && citeHits < 12) {
+        citeHits++;
+        issues.push({
+          id: `cite:${doc.uid}:${m.index}`,
+          cat: 'cite',
+          sev: 'high',
+          doc,
+          title: `待核引文或空页码占位：「${m[0]}」`,
+          detail: '请补全出版年或具体页码后再定稿。',
+          snippet: makeSnippet(txt, m.index, m[0].length),
+        });
+      }
+    }
+
+    const sevOrd = { high: 0, warn: 1 };
+    const catOrd = { term: 0, cite: 1, punc: 2, dup: 3 };
+    issues.sort((a, b) => (sevOrd[a.sev] - sevOrd[b.sev]) || (catOrd[a.cat] - catOrd[b.cat]));
+    return issues;
+  }
+
+  function applyTermFix(doc, fromStr, toStr) {
+    if (doc.kind === 'paper') {
+      const cur = read(doc.paperKey, null);
+      if (!cur?.html) return null;
+      const { html, count } = replaceTextInHtmlSafely(cur.html, fromStr, toStr);
+      if (!count) return null;
+      const prev = { ...cur };
+      if (!save(doc.paperKey, { ...cur, html, updated: Date.now() })) return null;
+      return {
+        count,
+        undo: () => save(doc.paperKey, prev),
+      };
+    }
+    if (doc.kind === 'chapter') {
+      const cd = chapterData(doc.chId);
+      if (!cd) return null;
+      const prevText = doc.sec ? String(cd.sections?.[doc.sec] || '') : String(cd.text || '');
+      if (!prevText.includes(fromStr)) return null;
+      const parts = prevText.split(fromStr);
+      const count = parts.length - 1;
+      const nextText = parts.join(toStr);
+      const nextCd = { ...cd, sections: { ...(cd.sections || {}) } };
+      if (doc.sec) nextCd.sections[doc.sec] = nextText;
+      else nextCd.text = nextText;
+      const ok = saveChapter ? saveChapter(doc.chId, nextCd) : save('thesis:v1:chapter:' + doc.chId, { ...nextCd, updated: Date.now() });
+      if (!ok) return null;
+      return {
+        count,
+        undo: () => {
+          const back = { ...nextCd, sections: { ...(nextCd.sections || {}) } };
+          if (doc.sec) back.sections[doc.sec] = prevText;
+          else back.text = prevText;
+          return saveChapter ? saveChapter(doc.chId, back) : save('thesis:v1:chapter:' + doc.chId, { ...back, updated: Date.now() });
+        },
+      };
+    }
+    return null;
+  }
+
+  function auditView() {
+    const wrap = h('main', { class: 'ch-main ch-clean-main au115' });
+    let filterCat = 'all';
+    let filterDoc = 'all';
+    let kw = '';
+
+    const CAT_LABELS = {
+      all: '全部问题',
+      term: '译名与术语',
+      cite: '待核引文',
+      punc: '标点与空格',
+      dup: '重复字词',
+    };
+
+    const draw = () => {
+      const d107 = desk() || {};
+      const names = layered(NAMES_KEY, d107.names);
+      const docs = collectAuditDocs();
+      const allIssues = runAudit(docs, names);
+
+      const counts = {
+        all: allIssues.length,
+        term: allIssues.filter((x) => x.cat === 'term').length,
+        cite: allIssues.filter((x) => x.cat === 'cite').length,
+        punc: allIssues.filter((x) => x.cat === 'punc').length,
+        dup: allIssues.filter((x) => x.cat === 'dup').length,
+      };
+
+      const filtered = allIssues.filter((x) => {
+        if (filterCat !== 'all' && x.cat !== filterCat) return false;
+        if (filterDoc !== 'all' && x.doc.uid !== filterDoc) return false;
+        if (kw) {
+          const q = norm(kw);
+          const hay = norm([x.title, x.detail, x.doc.title, x.snippet ? x.snippet.pre + x.snippet.hit + x.snippet.post : ''].join(' '));
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const fixableTerms = filtered.filter((x) => x.cat === 'term' && x.fix);
+
+      const copyReport = async () => {
+        const lines = [
+          `# 全稿译名与术语一致性巡检报告`,
+          '',
+          `- 扫描稿件：${docs.length} 篇（论文正文 ${docs.filter((d) => d.kind === 'paper').length} 篇，章节笔记 ${docs.filter((d) => d.kind === 'chapter').length} 份）`,
+          `- 核对译名库：${names.length} 条`,
+          `- 发现问题：${filtered.length} 项（译名 ${counts.term} · 待核引文 ${counts.cite} · 标点空格 ${counts.punc} · 重复字词 ${counts.dup}）`,
+          '',
+          ...filtered.map((x, i) => `${i + 1}. [${CAT_LABELS[x.cat]}] **${x.doc.title}** — ${x.title}${x.snippet ? `（…${x.snippet.pre}【${x.snippet.hit}】${x.snippet.post}…）` : ''}`),
+        ];
+        try {
+          await navigator.clipboard.writeText(lines.join('\n'));
+          message('已复制 Markdown 巡检报告。');
+        } catch {
+          message('复制失败，请检查剪贴板权限。');
+        }
+      };
+
+      const fixAllTerms = () => {
+        if (!fixableTerms.length) return;
+        const undos = [];
+        let total = 0;
+        for (const it of fixableTerms) {
+          const res = applyTermFix(it.doc, it.fix.from, it.fix.to);
+          if (res) { total += res.count; undos.push(res.undo); }
+        }
+        if (total > 0) {
+          lastAuditUndo = {
+            label: `批量统一 ${total} 处译名`,
+            run: () => { for (let i = undos.length - 1; i >= 0; i--) undos[i](); },
+          };
+          message(`已将 ${total} 处非首选异译统一为译名表首推写法，并自动保存。`);
+          draw();
+        }
+      };
+
+      const head = h('div', { class: 'ch-heading' },
+        h('h1', {}, '全稿译名与术语一致性巡检'),
+        h('div', { class: 'ch-head-r' },
+          lastAuditUndo ? btn(`撤销（${lastAuditUndo.label}）`, () => {
+            const u = lastAuditUndo;
+            lastAuditUndo = null;
+            u.run();
+            message('已撤销上次译名替换。');
+            draw();
+          }, { class: 'ch-edit au115-undo' }) : null,
+          fixableTerms.length ? btn(`一键统一当前 ${fixableTerms.length} 项译名`, fixAllTerms, { class: 'ch-edit au115-fixall' }) : null,
+          btn('译名表', () => { location.hash = '#/chapters?tool=names'; }, { class: 'ch-edit' }),
+          btn('复制报告', copyReport, { class: 'ch-edit' })
+        )
+      );
+
+      const summary = h('div', { class: 'au115-sum' },
+        Object.entries(CAT_LABELS).map(([k, lbl]) =>
+          h('button', {
+            type: 'button',
+            class: 'au115-kpi' + (filterCat === k ? ' is-on' : ''),
+            'data-cat': k,
+            'aria-pressed': String(filterCat === k),
+            onclick: () => { filterCat = k; draw(); },
+          }, h('b', {}, String(counts[k])), h('span', {}, lbl))
+        )
+      );
+
+      const docSel = h('select', {
+        class: 'mx115-sel',
+        'aria-label': '按稿件筛选',
+        onchange: () => { filterDoc = docSel.value; draw(); },
+      },
+        h('option', { value: 'all', selected: filterDoc === 'all' }, `全部稿件 (${docs.length})`),
+        docs.map((d) => h('option', { value: d.uid, selected: filterDoc === d.uid }, `${d.kindLabel} · ${d.title}`))
+      );
+
+      const searchEl = h('input', {
+        type: 'search',
+        class: 'mx115-search',
+        value: kw,
+        placeholder: '搜译名、问题或片段…',
+        'aria-label': '筛选巡检问题',
+        oninput: () => { kw = searchEl.value.trim(); draw(); },
+      });
+
+      const bar = h('div', { class: 'au115-bar' },
+        h('div', { class: 'au115-bar-l' }, docSel, searchEl),
+        h('span', { class: 'mx115-stat' }, `已核对 ${names.length} 条标准译名 · ${docs.length} 份文稿`)
+      );
+
+      const listEl = h('div', { class: 'au115-list' });
+      if (!docs.length) {
+        listEl.append(h('p', { class: 'ch-none' }, '当前还没有可巡检的论文正文或章节笔记。请先在「我的论文」或「论文章节」中写作或同步数据。'));
+      } else if (!filtered.length) {
+        listEl.append(h('p', { class: 'ch-none au115-clean' }, '未检出符合当前条件的问题，文稿译名与格式保持一致。'));
+      } else {
+        for (const it of filtered) {
+          const fixBtn = it.fix ? btn(`统一为「${it.fix.to}」`, () => {
+            const res = applyTermFix(it.doc, it.fix.from, it.fix.to);
+            if (res) {
+              lastAuditUndo = {
+                label: `「${it.fix.from}」→「${it.fix.to}」(${res.count} 处)`,
+                run: res.undo,
+              };
+              message(`已将 ${res.count} 处「${it.fix.from}」统一为「${it.fix.to}」。`);
+              draw();
+            }
+          }, { class: 'au115-fix' }) : null;
+
+          listEl.append(
+            h('article', { class: 'au115-item', 'data-sev': it.sev, 'data-cat': it.cat },
+              h('header', {},
+                h('span', { class: 'au115-cat' }, CAT_LABELS[it.cat]),
+                h('a', { class: 'au115-doc', href: it.doc.href }, `${it.doc.kindLabel} · ${it.doc.title}`),
+                h('div', { class: 'au115-iacts' }, fixBtn, h('a', { class: 'au115-go', href: it.doc.href }, '打开稿件 ↗'))
+              ),
+              h('h3', {}, it.title),
+              it.snippet ? h('p', { class: 'au115-snip' }, it.snippet.pre, h('mark', {}, it.snippet.hit), it.snippet.post) : null,
+              it.detail ? h('small', {}, it.detail) : null
+            )
+          );
+        }
+      }
+
+      wrap.replaceChildren(head, summary, bar, listEl);
+    };
+
+    draw();
+    return wrap;
+  }
+
   return {
     matrixView,
-    tool: (name, outlineData) => (name === 'graph' ? graphView(outlineData) : null),
+    auditView,
+    tool: (name, outlineData) => (name === 'graph' ? graphView(outlineData) : name === 'audit' ? auditView() : null),
   };
 };

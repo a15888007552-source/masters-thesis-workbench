@@ -3329,6 +3329,50 @@ body.wb .gp115-chips{display:flex;flex-wrap:wrap;gap:6px 12px}
 body.wb .gp115-rel{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:2px 0;font:13.5px/1.45 var(--ed-sans);color:var(--db-ink-2);cursor:pointer;min-height:0}
 body.wb .gp115-rel small{font-size:11.5px;color:var(--db-clay-ink)}
 body.wb .gp115-rel:hover{color:var(--db-ink);text-decoration:underline;text-underline-offset:3px}
+body.wb .mx115-paper{font:600 12.5px/1.4 var(--ed-sans);text-decoration:none}
+body.wb .mx115-paper.is-cited{color:var(--db-sage)}
+body.wb .mx115-paper.is-cited:hover{text-decoration:underline;text-underline-offset:3px}
+body.wb .mx115-paper.is-uncited{color:var(--db-ink-3);font-weight:400}
+body.wb .mx115-linked{margin:0;padding:4px 0 6px;display:flex;align-items:center;gap:12px;font:13.5px/1.5 var(--ed-sans);color:var(--db-clay-ink);border-bottom:1px dashed var(--db-line-2)}
+body.wb .mx115-clear{border:0;background:transparent;box-shadow:none;padding:0;min-height:0;font:600 13px/1.4 var(--ed-sans);color:var(--db-ink-2);cursor:pointer}
+body.wb .mx115-clear:hover{color:var(--db-ink);text-decoration:underline;text-underline-offset:3px}
+body.wb .gp115-dacts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:8px 0 4px}
+body.wb .gp115-open-btn{border:0;background:transparent;box-shadow:none;padding:0;min-height:0;font:600 14px/1.5 var(--ed-sans);color:var(--db-sage);cursor:pointer}
+body.wb .gp115-open-btn:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* 全稿译名与术语一致性巡检 */
+body.wb .au115{display:grid;gap:12px}
+body.wb .au115-sum{display:flex;flex-wrap:wrap;gap:6px 26px;padding:6px 0 10px;border-bottom:1px solid var(--db-line)}
+body.wb .au115-kpi{display:inline-flex;align-items:baseline;gap:7px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;padding:4px 2px;min-height:0;cursor:pointer;color:var(--db-ink-2);font:14px/1.4 var(--ed-sans)}
+body.wb .au115-kpi b{font:600 22px/1.2 var(--ed-serif);font-variant-numeric:tabular-nums;color:var(--db-ink)}
+body.wb .au115-kpi[data-cat=term] b{color:var(--db-clay-ink)}
+body.wb .au115-kpi[data-cat=cite] b{color:var(--db-amber)}
+body.wb .au115-kpi[data-cat=punc] b{color:var(--db-plum,#6d4c7d)}
+body.wb .au115-kpi[data-cat=dup] b{color:var(--db-sage)}
+body.wb .au115-kpi.is-on{border-bottom-color:var(--db-clay);color:var(--db-ink)}
+body.wb .au115-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+body.wb .au115-bar-l{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+body.wb .au115-fixall{color:var(--db-clay-ink)!important;font-weight:600}
+body.wb .au115-undo{color:var(--db-amber)!important}
+body.wb .au115-list{display:grid;border-top:1px solid var(--db-line-2)}
+body.wb .au115-item{padding:14px 6px 14px 14px;border-bottom:1px solid var(--db-line);border-left:2.5px solid var(--db-amber);display:grid;gap:5px}
+body.wb .au115-item[data-sev=high]{border-left-color:var(--db-clay)}
+body.wb .au115-item header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font:13px/1.5 var(--ed-sans);color:var(--db-ink-3)}
+body.wb .au115-cat{font-weight:600;color:var(--db-ink-2)}
+body.wb .au115-item[data-cat=term] .au115-cat{color:var(--db-clay-ink)}
+body.wb .au115-item[data-cat=cite] .au115-cat{color:var(--db-amber)}
+body.wb .au115-doc{color:var(--db-ink-2);text-decoration:none}
+body.wb .au115-doc:hover{color:var(--db-clay-ink);text-decoration:underline;text-underline-offset:3px}
+body.wb .au115-iacts{margin-left:auto;display:inline-flex;align-items:center;gap:14px}
+body.wb .au115-fix{border:0;background:transparent;box-shadow:none;padding:0;min-height:0;font:600 13.5px/1.4 var(--ed-sans);color:var(--db-sage);cursor:pointer}
+body.wb .au115-fix:hover{text-decoration:underline;text-underline-offset:3px}
+body.wb .au115-go{color:var(--db-ink-3);text-decoration:none;font:13px/1.4 var(--ed-sans)}
+body.wb .au115-go:hover{color:var(--db-clay-ink);text-decoration:underline;text-underline-offset:3px}
+body.wb .au115-item h3{margin:0;font:600 15.5px/1.5 var(--ed-sans);color:var(--db-ink)}
+body.wb .au115-snip{margin:0;font:15px/1.75 var(--ed-serif);color:var(--db-ink-2);overflow-wrap:anywhere}
+body.wb .au115-snip mark{background:color-mix(in srgb,var(--db-amber) 26%,transparent);color:var(--db-ink);font-weight:600;padding:0 2px;border-radius:2px}
+body.wb .au115-item small{font:13px/1.5 var(--ed-sans);color:var(--db-ink-3)}
+body.wb .au115-clean{color:var(--db-sage)!important}
 @media(max-width:1040px){
  body.wb .mx115-row{grid-template-columns:1fr}
  body.wb .mx115-row.mx115-th{display:none}

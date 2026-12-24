@@ -1869,7 +1869,7 @@ function viewChapters(r){
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();input.select()
  }
  const tool107=r.P.get('tool');
- tree.append(btn('＋ 新增章节',()=>nameDialog(true)),h('a',{class:'ch-tools','aria-current':tool107==='time'?'page':null,href:'#/chapters?tool=time'},'创作与版本年表'),h('a',{class:'ch-tools','aria-current':tool107==='names'?'page':null,href:'#/chapters?tool=names'},'译名表'),h('a',{class:'ch-tools','aria-current':tool107==='graph'?'page':null,href:'#/chapters?tool=graph'},'关系图'),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
+ tree.append(btn('＋ 新增章节',()=>nameDialog(true)),h('a',{class:'ch-tools','aria-current':tool107==='time'?'page':null,href:'#/chapters?tool=time'},'创作与版本年表'),h('a',{class:'ch-tools','aria-current':tool107==='names'?'page':null,href:'#/chapters?tool=names'},'译名表'),h('a',{class:'ch-tools','aria-current':tool107==='graph'?'page':null,href:'#/chapters?tool=graph'},'关系图'),h('a',{class:'ch-tools','aria-current':tool107==='audit'?'page':null,href:'#/chapters?tool=audit'},'全稿巡检'),link('资料管理','#/data','ch-tools'),btn('导出笔记',backup));
  const page107=desk107.tool(tool107)||atlas115.tool(tool107,outlineData19);
  if(page107){
   lastShelf=location.hash;tree.querySelector('.branch[aria-current]')?.removeAttribute('aria-current');
@@ -1926,7 +1926,7 @@ const desk107=window.WorkbenchDesk107({h,btn,link,slug,read,save,message,byId,co
  loadOutline:()=>loadOutline19(),oldCite:(d,page)=>formatCitations88(d,{customPage:page}),groveLetter:L=>loadGroveLetter(L),
  pageTexts:async(d,a,b)=>{const k=d.versions[0].content,{step}=await pack.view.plan92(k),out=[];for(let i=Math.floor((a-1)/step);i<=Math.floor((b-1)/step);i++)for(const row of (await pack.view.part92(k,i)).pages)if(row.page>=a&&row.page<=b)out.push(row.text);return out}
 });
-const atlas115=window.WorkbenchAtlas115({h,btn,link,slug,read,save,message,byId,code,noteData,chapterList,chapterData,route,norm,
+const atlas115=window.WorkbenchAtlas115({h,btn,link,slug,read,save,saveDevice,saveChapter,message,byId,code,noteData,chapterList,chapterData,route,norm,
  shortName:(d,id)=>shortName19(d,id),plain19:t=>plain19(t),quoteText:n=>cleanQuote57(n?.quote||''),
  extraNotes:(id,v)=>extraNotes19(id,v),visible:c=>visible34(c,outlineData19?.read?new Set(outlineData19.read):null),
  resume:d=>resumeLink(d),desk:()=>pack?.index?.desk107,desk107
