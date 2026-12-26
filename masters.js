@@ -250,7 +250,7 @@ const mergeSameY=items=>{
 };
 
 const JOURNAL_RE=/(?:第\s*\d+\s*期|总第\s*\d+\s*期|学报|音乐研究|音乐艺术|音乐与表演|黄钟|中国音乐学|中国音乐|人民音乐|星海音乐学院|中央音乐学院|上海音乐学院|南京艺术学院|武汉音乐学院|沈阳音乐学院|西安音乐学院|四川音乐学院|天津音乐学院|交响|音乐探索|音乐创作|乐府新声|当代音乐|歌剧|艺苑|艺术百家|文艺研究|美育|音乐生活|齐鲁艺苑|Journal of|Central Conservatory|Shanghai Conservatory|Musicology in China|MUSIC\s*&\s*PERFORMANCE)/i;
-const META_LINE_RE=/^(?:\[?\s*(?:DOI|中图分类号|文献标识码|文章编号|收稿日期|修回日期|基金项目|作者单位|通讯作者)\s*\]?\s*[:：]?)/i;
+const META_LINE_RE=/^(?:\[?\s*(?:DOI|中图分类号|文献标识码|文章编号|收稿日期|修回日期|基金项目|作者单位|通讯作者)\s*\]?\s*[:：]?|[（(]\s*(?:责任编辑|责编|特约编辑|校对|编审)\s*[:：][^）)]{1,24}[）)])/i;
 const WATERMARK_RE=/China Academic Journal|All rights reserved|cnki\.net|中国知网|万方数据|维普资讯|超星|龙源期刊|http:\/\/www\.cnki/i;
 
 function makeNoiseCheck(d){
@@ -329,7 +329,7 @@ const headingLevel=t=>{
  if(/^[1-9]\d?(?:\.\d+)*[、.．\s][^\d\s]/.test(s)&&s.length<=36&&!/[。；]$/.test(s)&&!isCaptionLine(s))return 3;
  return 0;
 };
-const isRefHead=t=>/^(?:参考文献|主要参考文献|References)$/i.test(String(t||'').replace(/\s+/g,''));
+const isRefHead=t=>/^(?:\[|【)?(?:参考文献|主要参考文献|References)(?:\]|】)?[:：]?$/i.test(String(t||'').replace(/\s+/g,''));
 const isFnHead=t=>/^(?:注\s*释|脚\s*注|Notes?)$/i.test(String(t||'').replace(/\s+/g,''));
 const isOcrNoiseFrag=t=>{
  const s=String(t||'').trim();
@@ -502,14 +502,20 @@ function buildPaper(d,v,pages){
     else inAbs=false;
    }
 
-   // 进入参考文献或注释标题
+   // 进入参考文献或注释标题（含无标题直接从 [1] 开头的参考文献区！）
+   const implicitRefStart=!inRefs&&pg>=Math.max(1,pages.length-2)&&/^\[1\]\s*\S/.test(t)&&(/\[(?:M|J|D|C|N|R|G|S|P|EB\/OL)\]/i.test(t)||/(?:出版社|Press|Journal|University|\d{4}\s*[.:,，])/.test(t));
    if(isRefHead(t)){inRefs=true;seenBodyOnPage=true;colRows.push({...row,isRefHead:true});bodyTextRows.push(row);prevRawRow=row;continue}
+   if(implicitRefStart){inRefs=true;seenBodyOnPage=true}
    if(isFnHead(t)&&pg===pages.length){inRefs=false;prevRawRow=row;continue}
 
    if(inRefs){
-    const refStart=/^(?:\[\d{1,3}\]|\d{1,3}[.、．]\s*\S)/.test(t);
-    if(refStart||!refsList.length)refsList.push({page:pg,text:t});
-    else refsList[refsList.length-1].text+=((/[A-Za-z0-9]/.test(refsList[refsList.length-1].text.slice(-1))&&/[A-Za-z0-9]/.test(t[0]))?' ':'')+t;
+    // 一行里可能黏着多条 [1]...[2]...，按 [n] 逐条拆开！
+    const parts=t.split(/(?=\[\d{1,3}\]\s*)/).map(x=>x.trim()).filter(Boolean);
+    for(const part of parts){
+     const refStart=/^(?:\[\d{1,3}\]|\d{1,3}[.、．]\s*\S)/.test(part);
+     if(refStart||!refsList.length)refsList.push({page:pg,text:part});
+     else refsList[refsList.length-1].text+=((/[A-Za-z0-9]/.test(refsList[refsList.length-1].text.slice(-1))&&/[A-Za-z0-9]/.test(part[0]))?' ':'')+part;
+    }
     bodyTextRows.push(row);prevRawRow=row;continue;
    }
 
@@ -533,7 +539,7 @@ function buildPaper(d,v,pages){
    medH
   });
 
-  if(pg>1)blocks.push({type:'page',page:pg});
+  // 不再插入破坏连续阅读的分页横条！跨页断句下面会自动无缝拼回同一自然段
 
   if(sparsePage){
    // OCR 严重缺失或纯谱例/图表页：留出整页插图槽位，异步直接嵌入主题色融合原页图！
@@ -576,13 +582,16 @@ function buildPaper(d,v,pages){
     const indented=r.x>baseX+2.3;
     const prevHardEnd=!prev||/[。！？：；”’》）\]\.!?]$/.test(prev.text)||prev.r<colR-5.5;
     const startsWithCont=/^[a-z,;:\)）\]》”’]/.test(r.text);
-    if(ri===0&&isSameBandRight&&(!indented||startsWithCont)){
+    // 同页跨栏续接 + 跨页无痕续接：若上一块是未收尾正文段且本段首行非缩进（或续接标点/小写开头），无缝拼回同一段！
+    const isPageFirstRow=si===0&&ri===0;
+    if(((ri===0&&isSameBandRight)||isPageFirstRow)&&(!indented||startsWithCont)){
      const tail=blocks.at(-1);
-     if(tail&&tail.type==='p'&&tail.page===pg&&!/[。！？：:”’》）]$/.test(tail.text)){
+     if(tail&&tail.type==='p'&&!/[。！？：；”’》）]$/.test(tail.text)){
       curP=tail;blocks.pop();
       const a=curP.text.slice(-1),b=r.text[0];
       curP.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+r.text;
-      curP.b=Math.max(curP.b,r.b);
+      if(tail.page===pg)curP.b=Math.max(curP.b,r.b);
+      else curP.crossPages=true;
       prev=r;continue;
      }
     }

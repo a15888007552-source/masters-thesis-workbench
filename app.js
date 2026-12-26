@@ -4310,11 +4310,25 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    const ec=parseInt(el.dataset.col||'0',10)%10;
    const wantSide=fig.tag==='left'?1:fig.tag==='right'?2:0;
    if(wantSide&&ec&&ec!==wantSide)continue;
-   const overlap=Math.min(fig.y1+0.5,eb)-Math.max(fig.y0-0.5,ey);
+   const mid=(ey+eb)/2;
+   const overlap=Math.min(fig.y1+1.5,eb)-Math.max(fig.y0-1.5,ey);
    const eh=Math.max(0.8,eb-ey);
-   if(ey>=fig.y0-0.8&&eb<=fig.y1+0.8){el.remove()}
-   else if(overlap>eh*0.58){el.remove()}
+   if((ey>=fig.y0-2.2&&eb<=fig.y1+2.2)||(mid>=fig.y0-1.5&&mid<=fig.y1+1.5)||overlap>eh*0.38){el.remove()}
   }
+ };
+
+ /* 移除页底漏网脚注或表格残渣后，把被它们临时隔开的前后两半跨页句子无缝拼回同一自然段 */
+ const stitchBrokenAcross=(pg)=>{
+  const nextFirst=article.querySelector(`p[data-page="${pg+1}"]:not(.pp-cap)`);
+  if(!nextFirst)return;
+  const prev=nextFirst.previousElementSibling;
+  if(!prev||prev.tagName!=='P'||prev.classList.contains('pp-cap'))return;
+  const pt=prev.textContent.trim(),nt=nextFirst.textContent.trim();
+  if(!pt||!nt||/[。！？：；”’》）]$/.test(pt))return;
+  const joinSp=/[A-Za-z0-9]/.test(pt.slice(-1))&&/[A-Za-z0-9]/.test(nt[0]);
+  if(joinSp)prev.append(' ');
+  while(nextFirst.firstChild)prev.append(nextFirst.firstChild);
+  nextFirst.remove();
  };
 
  const pumpFigs=()=>{
@@ -4327,11 +4341,13 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
     if(fnRuleY)moveTrailingFnToBack(layout.page,fnRuleY);
     if(figs.length){
      for(const fg of figs){clearCoveredText(layout.page,fg);insertFigure(layout.page,fg)}
-     requestAnimationFrame(place);
     }else if(layout.sparsePage){
      const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
      if(slot)slot.replaceChildren(h('div',{class:'mp-fig-loading'},'本页未检出正文或图像'));
     }
+    stitchBrokenAcross(layout.page);
+    if(layout.page>1)stitchBrokenAcross(layout.page-1);
+    requestAnimationFrame(place);
    }).catch(()=>{
     if(!figAlive)return;
     const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
@@ -4354,9 +4370,13 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    if(pg>0){queuePageFig(pg);if(pg+1<=max)queuePageFig(pg+1)}
   }
  },{rootMargin:'1200px 0px'});
- for(const el of article.querySelectorAll('.mp-page-break[data-page],.mp-fig-pending[data-page]'))figObs.observe(el);
- // 首屏与当前页立即启动提取
- queuePageFig(curPg);if(curPg===1&&max>=2)queuePageFig(2);if(curPg>1)queuePageFig(curPg-1);
+ const seenObsPg=new Set();
+ for(const el of article.querySelectorAll('[data-page]')){
+  const pg=parseInt(el.dataset.page,10);
+  if(pg>0&&!seenObsPg.has(pg)){seenObsPg.add(pg);figObs.observe(el)}
+ }
+ // 启动全部页面后台按需顺序提取（先当前页及相邻页，其余随滚动触发）
+ queuePageFig(curPg);if(curPg+1<=max)queuePageFig(curPg+1);if(curPg>1)queuePageFig(curPg-1);
 
  node.addEventListener('click',e=>{
   const sp=e.target.closest('[data-scan-page]');
