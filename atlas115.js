@@ -326,6 +326,19 @@ window.WorkbenchAtlas115 = function (env) {
 
     const renderRows = () => {
       const list = visibleRows();
+      // 边写边存，不等离开输入框：写到一半关网页也不丢
+      const autosave = (ed, r, field) => {
+        let timer = 0;
+        const put = () => {
+          clearTimeout(timer);
+          const val = ed.value.trim();
+          if (val === r[field] || !saveMatrixField(s.id, r.docId, { [field]: val })) return;
+          r[field] = val;
+          drawStats(visibleRows().length);
+        };
+        ed.oninput = () => { clearTimeout(timer); timer = setTimeout(put, 600); };
+        ed.onblur = put;
+      };
       drawStats(list.length);
       if (!list.length) {
         tableBody.replaceChildren(h('p', { class: 'ch-none' }, '没有符合当前筛选条件的文献。'));
@@ -348,28 +361,16 @@ window.WorkbenchAtlas115 = function (env) {
           rows: 2,
           placeholder: '概括核心观点、与本论点的关系…',
           'aria-label': r.title + ' 核心观点',
-          onblur: () => {
-            const val = pointEd.value.trim();
-            if (val !== r.point) {
-              r.point = val;
-              if (saveMatrixField(s.id, r.docId, { point: val })) drawStats(visibleRows().length);
-            }
-          },
         }, r.point);
+        autosave(pointEd, r, 'point');
 
         const matEd = h('textarea', {
           class: 'mx115-ed is-sub',
           rows: 2,
           placeholder: '所用史料、分析方法或待核处…',
           'aria-label': r.title + ' 所用史料',
-          onblur: () => {
-            const val = matEd.value.trim();
-            if (val !== r.materials) {
-              r.materials = val;
-              saveMatrixField(s.id, r.docId, { materials: val });
-            }
-          },
         }, r.materials);
+        autosave(matEd, r, 'materials');
 
         const refChips = h('div', { class: 'mx115-refs' },
           r.refs.slice(0, 6).map((rf) => h('a', { href: rf.href, title: rf.label }, rf.label)),
@@ -1100,7 +1101,15 @@ window.WorkbenchAtlas115 = function (env) {
     };
   }
 
-  function replaceTextInHtmlSafely(html, fromStr, toStr) {
+  // keep：标准译名和更长的异译里可能正好含有要改的这个词，它们原样留着
+  function swapTerm(text, fromStr, toStr, keep = []) {
+    let count = 0;
+    const words = [...keep, fromStr].filter(Boolean).sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const out = String(text).replace(new RegExp(words.join('|'), 'g'), (x) => (x === fromStr ? (count++, toStr) : x));
+    return { text: out, count };
+  }
+
+  function replaceTextInHtmlSafely(html, fromStr, toStr, keep) {
     if (!fromStr || fromStr === toStr) return { html, count: 0 };
     const doc = new DOMParser().parseFromString('<div id="__au115">' + String(html || '') + '</div>', 'text/html');
     const root = doc.getElementById('__au115');
@@ -1115,9 +1124,9 @@ window.WorkbenchAtlas115 = function (env) {
     }
     let count = 0;
     for (const tn of nodes) {
-      const parts = tn.nodeValue.split(fromStr);
-      count += parts.length - 1;
-      tn.nodeValue = parts.join(toStr);
+      const res = swapTerm(tn.nodeValue, fromStr, toStr, keep);
+      count += res.count;
+      if (res.count) tn.nodeValue = res.text;
     }
     return { html: root.innerHTML, count };
   }
@@ -1213,7 +1222,7 @@ window.WorkbenchAtlas115 = function (env) {
               : `非首选异译：「${alt}」→ 建议统一为「${rule.canon}」（${count} 处）`,
             detail: [rule.orig ? '原名：' + rule.orig : '', rule.note || ''].filter(Boolean).join('　·　'),
             snippet: makeSnippet(txt, firstPos, alt.length),
-            fix: { from: alt, to: rule.canon, count },
+            fix: { from: alt, to: rule.canon, count, keep: [rule.canon, ...rule.alts.filter((x) => x.length > alt.length)] },
           });
         }
       }
@@ -1305,39 +1314,39 @@ window.WorkbenchAtlas115 = function (env) {
     return issues;
   }
 
-  function applyTermFix(doc, fromStr, toStr) {
+  function applyTermFix(doc, { from: fromStr, to: toStr, keep }) {
+    // 撤销只退回这次改的那段文字。这之后又写过东西，就不退了，免得把新写的一起抹掉
     if (doc.kind === 'paper') {
       const cur = read(doc.paperKey, null);
       if (!cur?.html) return null;
-      const { html, count } = replaceTextInHtmlSafely(cur.html, fromStr, toStr);
-      if (!count) return null;
-      const prev = { ...cur };
-      if (!save(doc.paperKey, { ...cur, html, updated: Date.now() })) return null;
-      return {
-        count,
-        undo: () => save(doc.paperKey, prev),
-      };
-    }
-    if (doc.kind === 'chapter') {
-      const cd = chapterData(doc.chId);
-      if (!cd) return null;
-      const prevText = doc.sec ? String(cd.sections?.[doc.sec] || '') : String(cd.text || '');
-      if (!prevText.includes(fromStr)) return null;
-      const parts = prevText.split(fromStr);
-      const count = parts.length - 1;
-      const nextText = parts.join(toStr);
-      const nextCd = { ...cd, sections: { ...(cd.sections || {}) } };
-      if (doc.sec) nextCd.sections[doc.sec] = nextText;
-      else nextCd.text = nextText;
-      const ok = saveChapter ? saveChapter(doc.chId, nextCd) : save('thesis:v1:chapter:' + doc.chId, { ...nextCd, updated: Date.now() });
-      if (!ok) return null;
+      const before = cur.html;
+      const { html, count } = replaceTextInHtmlSafely(before, fromStr, toStr, keep);
+      if (!count || !save(doc.paperKey, { ...cur, html, updated: Date.now() })) return null;
       return {
         count,
         undo: () => {
-          const back = { ...nextCd, sections: { ...(nextCd.sections || {}) } };
-          if (doc.sec) back.sections[doc.sec] = prevText;
-          else back.text = prevText;
-          return saveChapter ? saveChapter(doc.chId, back) : save('thesis:v1:chapter:' + doc.chId, { ...back, updated: Date.now() });
+          const now = read(doc.paperKey, null);
+          return now?.html === html && save(doc.paperKey, { ...now, html: before, updated: Date.now() });
+        },
+      };
+    }
+    if (doc.kind === 'chapter') {
+      const get = (cd) => (doc.sec ? String(cd?.sections?.[doc.sec] || '') : String(cd?.text || ''));
+      const put = (cd, text) => {
+        if (doc.sec) (cd.sections ||= {})[doc.sec] = text;
+        else cd.text = text;
+        return saveChapter ? saveChapter(doc.chId, cd) : save('thesis:v1:chapter:' + doc.chId, { ...cd, updated: Date.now() });
+      };
+      const cd = chapterData(doc.chId);
+      if (!cd) return null;
+      const before = get(cd);
+      const { text, count } = swapTerm(before, fromStr, toStr, keep);
+      if (!count || !put(cd, text)) return null;
+      return {
+        count,
+        undo: () => {
+          const now = chapterData(doc.chId);
+          return get(now) === text && put(now, before);
         },
       };
     }
@@ -1408,13 +1417,13 @@ window.WorkbenchAtlas115 = function (env) {
         const undos = [];
         let total = 0;
         for (const it of fixableTerms) {
-          const res = applyTermFix(it.doc, it.fix.from, it.fix.to);
+          const res = applyTermFix(it.doc, it.fix);
           if (res) { total += res.count; undos.push(res.undo); }
         }
         if (total > 0) {
           lastAuditUndo = {
             label: `批量统一 ${total} 处译名`,
-            run: () => { for (let i = undos.length - 1; i >= 0; i--) undos[i](); },
+            run: () => undos.reverse().map((undo) => undo()).every(Boolean),
           };
           message(`已将 ${total} 处非首选异译统一为译名表首推写法，并自动保存。`);
           draw();
@@ -1427,8 +1436,7 @@ window.WorkbenchAtlas115 = function (env) {
           lastAuditUndo ? btn(`撤销（${lastAuditUndo.label}）`, () => {
             const u = lastAuditUndo;
             lastAuditUndo = null;
-            u.run();
-            message('已撤销上次译名替换。');
+            message(u.run() ? '已撤销上次译名替换。' : '替换之后又改过的稿子没有撤销，免得丢掉新写的内容。');
             draw();
           }, { class: 'ch-edit au115-undo' }) : null,
           fixableTerms.length ? btn(`一键统一当前 ${fixableTerms.length} 项译名`, fixAllTerms, { class: 'ch-edit au115-fixall' }) : null,
@@ -1480,7 +1488,7 @@ window.WorkbenchAtlas115 = function (env) {
       } else {
         for (const it of filtered) {
           const fixBtn = it.fix ? btn(`统一为「${it.fix.to}」`, () => {
-            const res = applyTermFix(it.doc, it.fix.from, it.fix.to);
+            const res = applyTermFix(it.doc, it.fix);
             if (res) {
               lastAuditUndo = {
                 label: `「${it.fix.from}」→「${it.fix.to}」(${res.count} 处)`,

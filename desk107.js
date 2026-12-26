@@ -150,7 +150,9 @@ function daily(){
 const idOf=x=>String(x?.key??x?.created??JSON.stringify([x?.page,x?.quote,x?.source,x?.lang,x?.at]));
 const same=(a,b)=>{if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>Object.hasOwn(b,x)&&same(a[x],b[x]))};
 function mergeBack(old,now){
- const list=(a,b)=>{const m=new Map((b||[]).map(x=>[idOf(x),x]));for(const x of a||[])m.set(idOf(x),x);return [...m.values()]};
+ // 编号相同的几条各算各的，不并成一条
+ const ids=arr=>{const n=new Map();return (arr||[]).map(x=>{const id=idOf(x),i=n.get(id)||0;n.set(id,i+1);return [id+'~'.repeat(i),x]})};
+ const list=(a,b)=>[...new Map([...ids(b),...ids(a)]).values()];
  // 撤销删除：旧笔记回来时，删除标记也要一起拿掉
  if(Array.isArray(old)&&Array.isArray(now))return list(old,now.filter(x=>!(x.hidden&&x.from&&!old.some(y=>idOf(y)===idOf(x)))));
  if(old?.cards&&now?.cards)return {...now,...old,cards:list(old.cards,now.cards),updated:Date.now()};
@@ -203,9 +205,14 @@ function openRestore(title,old){
 }
 function backupView(){
  const box=h('section',{class:'bk107-page'},h('h2',{},'每天的备份')),list=h('div',{class:'bk107-days'},h('p',{class:'bk107-none'},'正在载入…'));box.append(list);
+ // 两台设备改了同一处时，没有留下的那一份
+ (async()=>{
+  const rows=await (await cloud()).drafts();if(!rows.length)return;
+  box.append(h('h2',{},'两台设备同时改过的'),h('div',{class:'bk107-days'},rows.map(x=>h('div',{class:'bk107-day'},h('b',{},x.mine?'这台设备的那份':'另一台设备的那份'),h('span',{},new Date(x.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})),h('span',{},x.count+' 处不同'),btn('查看和恢复',async()=>{try{openRestore('没有留下的那份笔记',await x.open())}catch{message('这一份读不出来。')}})))))
+ })().catch(()=>{});
  const pick=h('input',{type:'file',accept:'.json',hidden:true,onchange:async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{let j=JSON.parse(await f.text());if(j.format==='thesis-notes-enc-v1')j={format:'thesis-notes-v1',data:await (await cloud()).openBox(j.box)};if(j.format!=='thesis-notes-v1'||!j.data||Object.keys(j.data).some(k=>!k.startsWith('thesis:v1:')))throw 0;openRestore(f.name.replace(/\.json$/,''),j.data)}catch{message('这不是工作台的笔记备份。')}
+  try{let j=JSON.parse(await f.text());if(j.format==='thesis-notes-enc-v1')j={format:'thesis-notes-v1',data:await (await cloud()).openBox(j.box)};if(j.format!=='thesis-notes-v1'||!j.data||Object.keys(j.data).some(k=>!k.startsWith('thesis:v1:')))throw 0;openRestore(f.name.replace(/\.json$/,''),S24().validate(j.data))}catch{message('这不是工作台的笔记备份。')}
  }});
  const draw=async()=>{
   let H;try{H=(await history()).data}catch{list.replaceChildren(h('p',{class:'bk107-none'},'云端备份没有载入，联网后再打开。'));return}

@@ -145,10 +145,11 @@ _transport=threading.local()
 
 
 def address(path):
-    """Blocks live in four data repositories; only the lock file is beside the app."""
+    """Blocks live in eight data repositories; only the lock file is beside the app. Same rule as tools/push_vault.py."""
     if path=="lock.json":
         return BASE + path
-    return f"/thesis-vault-{int(path.split('/')[1][0],16)>>2}/{path}"
+    k=int(path.split('/')[1][0],16)
+    return f"/thesis-vault-{(k>>2)+(5 if k&2 else 0)}/{path}"
 
 
 def fetch(path, limit):
@@ -206,7 +207,7 @@ def unpack(cipher, folder, digest):
 
 
 def unlock(key):
-    lock = json.loads(fetch("lock.json", 64 * 1024))
+    lock = json.loads(fetch("lock.json", MIB))
     master = decrypt(AESGCM(key), decode(lock["assistant"], 60), b"thesis18:assistant")
     cipher = AESGCM(master)
     catalog = unpack(cipher, "c", lock["catalog"])
@@ -215,6 +216,16 @@ def unlock(key):
         if len(s)>=100000:raise ReaderError("分类目录长度超限。")
         raw = base64.urlsafe_b64decode(s+"="*(-len(s)%4))
         catalog["shelf"] = json.loads(gzip.decompress(decrypt(cipher,raw,b"thesis18:shelf")))
+    if "supplement53" in lock:
+        # Later editions of a text (new translations, corrected OCR) replace the block named in the catalog.
+        s = lock["supplement53"]
+        raw = base64.urlsafe_b64decode(s+"="*(-len(s)%4))
+        extra = json.loads(gzip.decompress(decrypt(cipher,raw,b"thesis18:edition53")))
+        for d in catalog["docs"]:
+            for v in d["versions"]:
+                digest = extra.get(v.get("content"),{}).get("hash","")
+                if re.fullmatch(r"[0-9a-f]{64}", digest or ""):
+                    catalog["texts"][v["content"]] = digest
     return cipher, catalog
 
 

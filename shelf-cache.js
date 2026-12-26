@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-grove121', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=single42','app.js?v=grove121','desk107.js?v=grove114','work113.js?v=grove114','atlas115.js?v=grove121','catalog.js?v=echo3','ink.css?v=33bp','editorial.css?v=grove121','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=5','stage76/player.js?v=7','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30'];
+const release='wb-masters-app-guard122', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','app.js?v=guard122','desk107.js?v=guard122','work113.js?v=grove114','atlas115.js?v=guard122','catalog.js?v=echo3','ink.css?v=33bp','editorial.css?v=grove121','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=5','stage76/player.js?v=7','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  await Promise.allSettled(shell.slice(0,15).map(async f=>{
@@ -37,7 +37,8 @@ self.addEventListener('fetch',e=>{
     return Promise.race([fresh,new Promise(ok=>setTimeout(()=>ok(stored),4000))])
   }
   if(stored)return stored;
-  const res=await fetch(r);
+  // 没有版本号的文件不拿浏览器自己存的旧的，免得把旧文件存进新一版
+  const res=await(r.mode==='navigate'?fetch(r):fetch(r,{cache:'no-cache'}));
   if(res.status===200&&!res.redirected)await c.put(r,res.clone()).catch(()=>{});
   return res
  })())

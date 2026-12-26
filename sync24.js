@@ -17,6 +17,57 @@ function entities(arr){
  }
  return m
 }
+// 两边从同一份文字出发，各改了不同的地方，就把两边的修改都留下。改在同一处时返回 null，由调用的地方决定。
+// 先按段对齐，再逐段合；一段里两边都动过，才细到字。
+function weave(base,mine,theirs){
+ const cut=x=>x.split(/(?<=\n|<\/(?:p|h\d|li|tr|blockquote)>)/),B=cut(base),pair=x=>{
+  let a=0,b=B.length,z=x.length;const to=Array(b).fill(-1);
+  while(a<b&&a<z&&B[a]===x[a]){to[a]=a;a++}
+  while(b>a&&z>a&&B[b-1]===x[z-1])to[--b]=--z;
+  const n=b-a,m=z-a;if(n*m>2e7)return null;
+  const w=m+1,t=new Uint16Array((n+1)*w);
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)t[i*w+j]=B[a+i]===x[a+j]?t[(i+1)*w+j+1]+1:Math.max(t[(i+1)*w+j],t[i*w+j+1]);
+  for(let i=0,j=0;i<n&&j<m;)if(B[a+i]===x[a+j])to[a+i++]=a+j++;else if(t[(i+1)*w+j]>=t[i*w+j+1])i++;else j++;
+  return to
+ };
+ const M=cut(mine),T=cut(theirs),pm=pair(M),pt=pair(T);
+ if(!pm||!pt)return stitch(base,mine,theirs);
+ const one=(b,x,y)=>x===y||y===b?x:x===b?y:stitch(b,x,y);
+ let out='',i=0,j=0,k=0;
+ for(let n=0;n<=B.length;n++){
+  const end=n===B.length;if(!end&&(pm[n]<0||pt[n]<0))continue;
+  const b=B.slice(i,n),x=M.slice(j,end?M.length:pm[n]),y=T.slice(k,end?T.length:pt[n]);
+  // 段数没变就一段对一段；对不上再把这一片当成整块
+  let part=b.length>1&&b.length===x.length&&b.length===y.length?b.map((z,r)=>one(z,x[r],y[r])):[null];
+  if(part.includes(null))part=[one(b.join(''),x.join(''),y.join(''))];
+  if(part[0]===null)return null;
+  out+=part.join('')+(end?'':B[n]);i=n+1;j=pm[n]+1;k=pt[n]+1
+ }
+ return out
+}
+function stitch(base,mine,theirs){
+ const edit=x=>{
+  let a=0,b=base.length,z=x.length;
+  while(a<b&&a<z&&base[a]===x[a])a++;
+  if(a&&/[\ud800-\udbff]/.test(base[a-1]))a--;
+  while(b>a&&z>a&&base[b-1]===x[z-1]){b--;z--}
+  if(b<base.length&&/[\udc00-\udfff]/.test(base[b])){b++;z++}
+  return [a,b,x.slice(a,z)]
+ };
+ const m=edit(mine),t=edit(theirs);
+ // 两边都在同一处插入：一份包含另一份就取长的；开头相同说明是同一句的两种写法，不硬拼
+ if(m[0]===t[0]&&m[1]===t[1]&&m[0]===m[1]){
+  if(m[2].includes(t[2]))return mine;
+  if(t[2].includes(m[2]))return theirs;
+  let n=0;while(n<m[2].length&&m[2][n]===t[2][n])n++;
+  if(n>5)return null;
+  const gap=/\n$/.test(t[2])||/^\n/.test(m[2])?'':'\n';
+  return base.slice(0,m[0])+t[2]+gap+m[2]+base.slice(m[1])
+ }
+ if(m[1]<=t[0])return base.slice(0,m[0])+m[2]+base.slice(m[1],t[0])+t[2]+base.slice(t[1]);
+ if(t[1]<=m[0])return base.slice(0,t[0])+t[2]+base.slice(t[1],m[0])+m[2]+base.slice(m[1]);
+ return null
+}
 // Three-way reconciliation. A missing local storage entry after a reset never erases a cloud record.
 function merge(base,mine,theirs,field='',conflicts=[],path=[]){
  if(same(mine,theirs))return mine;
@@ -45,6 +96,10 @@ function merge(base,mine,theirs,field='',conflicts=[],path=[]){
  if(typeof mine==='string'&&typeof theirs==='string'){
   if(!mine&&base==null)return theirs;
   if(!theirs&&base==null)return mine;
+  // 只有成段的文字才拼；立场、类别、日期这类短值不拼
+  const prose=field==='thesis:v1:jot'||path.at(-2)==='sections'||['text','body','html','point','materials','note'].includes(field);
+  const both=prose&&typeof base==='string'?weave(base,mine,theirs):null;
+  if(both!==null)return both;
   conflicts.push({path,mine,theirs});
   return mine
  }
@@ -55,8 +110,9 @@ function combine(base,mine,remote,conflicts=[]){
  const out={...remote};
  for(const k of Object.keys(mine)){
   if(!k.startsWith('thesis:v1:'))continue;
-  const v=merge(base[k],mine[k],remote[k],k,conflicts,[k]);
-  if(v!==undefined)out[k]=v
+  // 整项缺失只说明那一边没有存着（清过浏览器、换了新设备），不算删除，两边都不因此丢东西
+  const v=Object.hasOwn(remote,k)?merge(base[k],mine[k],remote[k],k,conflicts,[k]):mine[k];
+  out[k]=v===undefined?mine[k]:v
  }
  return out
 }
@@ -215,12 +271,14 @@ function tidy39(o){
 async function start(cfg,io){
  const cloud=await channel(cfg);
  let stopped=false,running=false,again=false,timer,baseState={},last=null,delay=1800;
- let paused=false,revision=0;
+ let paused=false,revision=0,tries=0,owed=null;
  let status='正在同步',pending=false;
  function report(t){if(stopped)return;if(paused)t='同步已暂停 · 仅存本机';status=t;io.report(t)}
  function schedule(ms){if(stopped||paused)return;clearTimeout(timer);timer=setTimeout(flush,ms)}
  const slot='wb:notes:24:'+cfg.project;
  const saved=await io.db('get',slot).catch(()=>null);
+ // 有冲突还没告诉过用户：先记进浏览器，上传到一半关了网页，下次打开再说
+ owed=await io.db('get',slot+':owed').catch(()=>null)||null;
  if(saved?.buf)try{baseState=await cloud.open(saved.buf);last={...saved,data:baseState}}catch{}
  async function flush(){
   if(stopped||paused)return;
@@ -236,45 +294,58 @@ async function start(cfg,io){
    const mine=validate(io.read());
    if(paused||epoch!==revision)return;
    const conflicts=[],local=tidy39(mine),server=tidy39(remote.data);
-   const baseline=tidy39(baseState);
+   // 这个网站从不整项删除笔记。上次同步过的条目在本机整项不见了，说明浏览器被清过，
+   // 旧的共同起点对不上这台机器了，改为两边合起来，免得把“清掉了”当成“删掉了”。
+   const baseline=Object.keys(baseState).every(k=>Object.hasOwn(mine,k))?tidy39(baseState):{};
    // When working on the same paragraph, the active editor owns the current draft.
    // Without local edits, a genuinely newer cloud revision wins over an old cache.
-   const preferLocal=pending||!remote.version||same(baseState,remote.data)||!last&&!!saved?.buf;
+   const preferLocal=pending||!remote.version||same(baseline,remote.data)||!last&&!!saved?.buf;
    const merged=preferLocal?combine(baseline,local,server,conflicts):combine(baseline,server,local,conflicts);
    if(conflicts.length||!same(local,mine)||!same(server,remote.data)){
     const snapshot=await cloud.pack(mine);
     const name=slot+':previous39:'+Math.floor(Date.now()/60000)%16;
-    await io.db('put',name,{time:Date.now(),local:snapshot,remote:remote.buf});
+    await io.db('put',name,{time:Date.now(),local:snapshot,remote:remote.buf,clash:conflicts.length,kept:preferLocal?'local':'remote'});
     await io.db('put',slot+':previous39:last',name);
     if(stopped||paused||epoch!==revision||!same(mine,io.read())){again=true;return}
    }
    const incoming=!same(merged,mine);
    const upload=!same(merged,remote.data);
-   if(incoming&&io.busy()){
+   // 正在打字时不改动这个页面，但自己写的照样先传上去
+   const hold=incoming&&io.busy();
+   if(hold&&!upload){
     report('本机已保存');wait=1800;return
    }
+   let snapshot=null;
    if(incoming&&Object.keys(mine).length){
-    const snapshot=await cloud.pack(mine);
+    snapshot=await cloud.pack(mine);
     await io.db('put',slot+':history:'+Math.floor(Date.now()/300000)%8,{time:Date.now(),buf:snapshot});
-    if(!same(mine,io.read())||io.busy()){again=true;return}
+    if(!same(mine,io.read())){again=true;return}
    }
    if(stopped||paused||epoch!==revision)return;
+   if(conflicts.length){owed=[conflicts.length,preferLocal];await io.db('put',slot+':owed',owed);if(stopped||paused||epoch!==revision)return}
    const done=upload?await cloud.write(merged,remote.version):remote;
+   const moved=done.version!==last?.version;
+   last=done;tries=0;
    if(upload){
-    // The confirmed write is now our own ancestor, even when typing continued during the request.
-    baseState=merged;last=done;
-    if(done.buf)await io.db('put',slot,{version:done.version,buf:done.buf});
+    // 云端里别人新加的内容，此刻还没有写进这台浏览器。共同起点只能算到本机当时那一份，
+    // 算成合并后的整份，下一轮就会把还没写进来的内容当成“本机删掉了”，再去云端删掉。
+    baseState=incoming?local:merged;
+    if(!incoming)await io.db('put',slot,{version:done.version,buf:done.buf});
+    else if(snapshot)await io.db('put',slot,{version:'',buf:snapshot})
    }
    if(stopped||paused||epoch!==revision)return;
-   if(!same(mine,io.read())||incoming&&io.busy()){again=true;return}
+   // 上传成功了、回话却断在路上时，下一轮已看不出冲突，所以等连上了再说
+   if(owed){io.clash?.(...owed);owed=null;await io.db('del',slot+':owed').catch(()=>{})}
+   if(!same(mine,io.read())){again=true;return}
+   if(incoming&&io.busy()){pending=false;report('本机已保存');wait=1800;return}
    if(incoming)io.apply(merged,mine);
-   if(!upload&&done.version!==last?.version&&done.buf)await io.db('put',slot,{version:done.version,buf:done.buf});
-   baseState=merged;last=done;delay=1800;
+   if((incoming||moved&&!upload)&&done.buf)await io.db('put',slot,{version:done.version,buf:done.buf});
+   baseState=merged;delay=1800;
    if(!same(merged,io.read())){again=true;return}
    pending=false;report('已同步')
   }catch(e){
-   if(e.message==='retry'){last=null;wait=180;report('正在同步')}
-   else{wait=delay;delay=Math.min(45000,delay*2);report(e.message==='capacity'?'本机已保存，云端空间不足':pending?'本机已保存，等待同步':'等待联网同步')}
+   if(e.message==='retry'){last=null;wait=Math.min(8000,180*2**tries++);report('正在同步')}
+   else{wait=delay;delay=Math.min(45000,delay*2);report(e.message==='capacity'?'本机已保存，云端空间不足':/quota/i.test(e.name)?'浏览器存满了，别处的新内容写不进来':pending?'本机已保存，等待同步':'等待联网同步')}
   }finally{
    running=false;schedule(again?200:wait)
   }
@@ -283,10 +354,19 @@ async function start(cfg,io){
  const wake=()=>schedule(10);
  schedule(0);
  return {status:()=>status,changed,wake,flush,openBox:b=>cloud.open(bytes(b)),readHistory:cloud.readHistory,writeHistory:cloud.writeHistory,
+ // 两台设备改了同一处时，没有留下的那一份
+ async drafts(){
+  const out=[];
+  for(let i=0;i<16;i++){
+   const x=await io.db('get',slot+':previous39:'+i).catch(()=>null),buf=x?.kept==='local'?x.remote:x?.local;
+   if(x?.clash&&buf)out.push({time:x.time,count:x.clash,mine:x.kept==='remote',open:()=>cloud.open(buf)})
+  }
+  return out.sort((a,b)=>b.time-a.time)
+ },
  pause(value=true){paused=value;revision++;clearTimeout(timer);report(value?'已暂停':'恢复同步中');if(!value)wake()},
  stop:()=>{stopped=true;clearTimeout(timer)}}
 }
-root.WorkbenchSync24={channel,start,combine,tidy39,addDay,dayData}
+root.WorkbenchSync24={channel,start,combine,weave,validate,tidy39,addDay,dayData}
 })(globalThis)
 
 

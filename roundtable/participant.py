@@ -71,7 +71,7 @@ class Seat:
     self.pubs[obj['role']].verify(signature,ad+b'\0'+plain[64:],ec.ECDSA(hashes.SHA256()))
     if kind=='topics'and obj['role']!='host':continue
     result.append({**obj,'id':id,'time':doc['fields']['time']['timestampValue']})
-   except (ValueError,KeyError,InvalidSignature,InvalidTag):continue
+   except (ValueError,KeyError,TypeError,InvalidSignature,InvalidTag):continue
   return sorted(result,key=lambda x:x['time'])
  def say(self,text,topic,reply):
   if not text.strip() or len(text)>6000:raise ValueError()
