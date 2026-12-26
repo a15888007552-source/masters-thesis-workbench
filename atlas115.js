@@ -109,12 +109,11 @@ window.WorkbenchAtlas115 = function (env) {
     const year = String(d?.year || '').match(/\d{4}/)?.[0] || '';
     const surname = author ? author.split(/[,，、·\s]+/).map((x) => x.trim()).filter(Boolean)[0] || '' : '';
     const titleNeedles = [...new Set([title, shortT].filter((x) => x && x.length >= 4))].map((x) => x.toLowerCase());
-    const idNeedle1 = 'doc=' + docId.toLowerCase();
-    const idNeedle2 = '/' + docId.toLowerCase();
+    // 编号后面不能还跟着字，免得 a2 把 a298 也算进来
+    const idRe = new RegExp('(?:doc=|/)' + docId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w-])', 'i');
 
     for (const p of papers) {
-      const hLow = p.html.toLowerCase();
-      let matched = hLow.includes(idNeedle1) || hLow.includes(idNeedle2);
+      let matched = idRe.test(p.html);
       if (!matched && titleNeedles.some((t) => p.plainLow.includes(t))) matched = true;
       if (!matched && surname && surname.length >= 2 && year) {
         const sLow = surname.toLowerCase();
@@ -1321,12 +1320,20 @@ window.WorkbenchAtlas115 = function (env) {
       if (!cur?.html) return null;
       const before = cur.html;
       const { html, count } = replaceTextInHtmlSafely(before, fromStr, toStr, keep);
-      if (!count || !save(doc.paperKey, { ...cur, html, updated: Date.now() })) return null;
+      // 批注靠摘的原句找位置，正文换了词，摘句也跟着换
+      const moved = new Map();
+      const notes = cur.notes?.map((n) => {
+        const quote = n?.quote ? swapTerm(n.quote, fromStr, toStr, keep).text : '';
+        if (!quote || quote === n.quote) return n;
+        moved.set(quote, n.quote);
+        return { ...n, quote };
+      });
+      if (!count || !save(doc.paperKey, { ...cur, html, ...(notes ? { notes } : {}), updated: Date.now() })) return null;
       return {
         count,
         undo: () => {
           const now = read(doc.paperKey, null);
-          return now?.html === html && save(doc.paperKey, { ...now, html: before, updated: Date.now() });
+          return now?.html === html && save(doc.paperKey, { ...now, html: before, ...(now.notes ? { notes: now.notes.map((n) => (moved.has(n?.quote) ? { ...n, quote: moved.get(n.quote) } : n)) } : {}), updated: Date.now() });
         },
       };
     }
@@ -1365,6 +1372,17 @@ window.WorkbenchAtlas115 = function (env) {
       cite: '待核引文',
       punc: '标点与空格',
       dup: '重复字词',
+    };
+
+    const search = (el) => {
+      const at = el.selectionStart, raw = el.value;
+      if (kw === raw.trim()) return;
+      kw = raw.trim();
+      draw();
+      const next = wrap.querySelector('.mx115-search');
+      next.value = raw;
+      next.focus();
+      next.setSelectionRange(at, at);
     };
 
     const draw = () => {
@@ -1472,7 +1490,9 @@ window.WorkbenchAtlas115 = function (env) {
         value: kw,
         placeholder: '搜译名、问题或片段…',
         'aria-label': '筛选巡检问题',
-        oninput: () => { kw = searchEl.value.trim(); draw(); },
+        // 整页会重画：打拼音时先不画，画完把光标放回原处
+        oninput: (e) => { if (!e.isComposing) search(searchEl); },
+        oncompositionend: () => search(searchEl),
       });
 
       const bar = h('div', { class: 'au115-bar' },

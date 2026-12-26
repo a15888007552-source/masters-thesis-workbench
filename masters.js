@@ -144,7 +144,7 @@ function turner(items,build,start,put){
  function go(i,first){i=(i+n)%n;if(i===cur)return;const dir=first?0:i>cur?1:-1;cur=i;const x=build(i),old=slot.firstElementChild;bar.set(i);cap.classList.remove('on');if(!first)put(i);
   for(const[b,k]of[[L,-1],[R,1]]){const t=items[(i+k+n)%n].t;b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(k<0?'M19 12H5M11 6 5 12l6 6':'M5 12h14M13 6l6 6-6 6')+'"/></svg><span></span>';b.lastChild.textContent=t;b.setAttribute('aria-label',t)}
   entry.replaceChildren(...x.entry);if(old){old.classList.add('out');setTimeout(()=>old.remove(),calm()?0:220)}x.disc.style.setProperty('--turn',dir*8+'deg');slot.append(x.disc)}
- stage.addEventListener('wheel',e=>{e.preventDefault();const t=Date.now();if(t<lock)return;wheel+=e.deltaY||e.deltaX;if(Math.abs(wheel)>60){go(cur+(wheel>0?1:-1));wheel=0;lock=t+520}},{passive:false});
+ stage.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)return;e.preventDefault();const t=Date.now();if(t<lock)return;wheel+=e.deltaY||e.deltaX;if(Math.abs(wheel)>60){go(cur+(wheel>0?1:-1));wheel=0;lock=t+520}},{passive:false});
  const keys=e=>{if(!stage.isConnected){document.removeEventListener('keydown',keys);return}if(e.target.closest?.('input,textarea,[contenteditable],dialog')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(cur+(e.key==='ArrowRight'?1:-1))}};
  setTimeout(()=>document.addEventListener('keydown',keys));go(start,true);return{entry,stage,bar}}
 
@@ -163,7 +163,7 @@ function masters(first){
    if(big)keep.push([tx-22,ty-18,tx+22,ty+18]);
    rim+=`<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}"/>`+(big?`<text x="${f(tx)}" y="${f(ty)}" transform="rotate(${f(Math.abs(at(y))>95?at(y)+180:at(y))} ${f(tx)} ${f(ty)})">${y}</text>`:'')
   }
-  const D2=disc({name:s.name,core:[s.name],keep,sub:`${a} — ${z} · ${ps.length} 篇`,lo,hi,rim,stars,rings:dirs.map(([d])=>({d,r:R[d]}))});
+  const D2=disc({name:s.name,core:[s.name],keep,sub:(ys.length?`${a} — ${z} · `:'')+ps.length+' 篇',lo,hi,rim,stars,rings:dirs.map(([d])=>({d,r:R[d]}))});
   let dir='';
   const body=h('div',{class:'ms-scroll'}),chips=h('div',{class:'ms-chips'}),draw=()=>{
    chips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dir));
@@ -174,7 +174,7 @@ function masters(first){
   chips.append(h('button',{type:'button','data-d':'',onclick:()=>{dir='';draw()}},'全部',h('small',{},ps.length)),
    ...dirs.map(([d,n])=>h('button',{type:'button','data-d':d,onclick:()=>{dir=dir===d?'':d;draw()}},d,h('small',{},n))));
   D2.querySelector('.core').onclick=()=>{dir='';draw()};draw();save('thesis:masters:who',s.id);
-  return{entry:[h('header',{class:'ms-top'},h('h1',{},s.name),h('span',{},`${a} — ${z}　·　${ps.length} 篇`)),chips,body],disc:D2}
+  return{entry:[h('header',{class:'ms-top'},h('h1',{},s.name),h('span',{},(ys.length?`${a} — ${z}　·　`:'')+ps.length+' 篇')),chips,body],disc:D2}
  };
  const id=S[first]?first:read('thesis:masters:who',''),t=turner(items,build,Math.max(0,D.scholars.findIndex(s=>s.id===id)),i=>at('who',D.scholars[i].id));
  return desk('',t.entry,t.stage,t.bar)}
@@ -270,8 +270,8 @@ function buildPaper(d,v,pages){
   if(!raw.length){blocks.push({type:'page',page:pg});continue}
   const allRows=mergeSameY(raw);
   const bodyRaw=raw.filter(it=>it[1]>=7&&it[1]<=92&&!isNoiseLine(String(it[4]||'').trim(),it[1],d.journal));
-  const leftRaw=bodyRaw.filter(it=>it[0]+it[2]<=52.8),rightRaw=bodyRaw.filter(it=>it[0]>=47.2);
-  const spanRaw=bodyRaw.filter(it=>it[0]<44&&it[0]+it[2]>56);
+  const spanRaw=bodyRaw.filter(it=>it[0]<44&&it[0]+it[2]>56),colRaw=bodyRaw.filter(it=>!spanRaw.includes(it));
+  const leftRaw=colRaw.filter(it=>it[0]+it[2]/2<50),rightRaw=colRaw.filter(it=>it[0]+it[2]/2>=50); // 按中线分栏，每一行都归一栏，不漏不重
   const twoCol=leftRaw.length>=6&&rightRaw.length>=6&&spanRaw.length<bodyRaw.length*.28;
 
   let ordered=[];
@@ -435,7 +435,7 @@ const warm=()=>{if(!D&&env.ready()&&used())load().then(()=>{if(/^#\/(chapters|na
 
 /* 原页模式划选吸附 */
 const near=(layer,x,y)=>{let q=null,d=1e12,r;for(const n of layer.querySelectorAll('span')){const b=n.getBoundingClientRect(),u=Math.max(b.left-x,0,x-b.right),v=Math.max(b.top-y,0,y-b.bottom)*2,z=u*u+v*v||Math.abs(y-(b.top+b.bottom)/2)/1e4;if(z<d){d=z;q=n;r=b}}
- if(!q)return null;const t=q.firstChild,len=t.length;if(x<=r.left)return[t,0];if(x>=r.right)return[t,len];const k=document.caretRangeFromPoint(x,r.top+r.height/2);return k?.startContainer===t?[t,k.startOffset]:[t,Math.round((x-r.left)/r.width*len)]};
+ if(!q)return null;const t=q.firstChild,len=t.length;if(x<=r.left)return[t,0];if(x>=r.right)return[t,len];const k=document.caretRangeFromPoint?.(x,r.top+r.height/2);return k?.startContainer===t?[t,k.startOffset]:[t,Math.round((x-r.left)/r.width*len)]};
 document.addEventListener('mousedown',e=>{const layer=document.body.classList.contains('on-master')&&!e.button&&e.detail<2&&!e.shiftKey&&e.target.closest?.('.scanText span')?.parentElement;if(!layer)return;
  const a=near(layer,e.clientX,e.clientY);if(!a)return;e.preventDefault();document.activeElement?.blur?.();getSelection().removeAllRanges();
  const move=m=>{if(!layer.isConnected)return up();if(Math.hypot(m.clientX-e.clientX,m.clientY-e.clientY)<4)return;const z=near(layer,m.clientX,m.clientY);if(z)getSelection().setBaseAndExtent(...a,...z)};
