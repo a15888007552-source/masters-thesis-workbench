@@ -207,14 +207,16 @@ function notes(){
  rail.append(row('','全部',all.length),...D.scholars.map(s=>[s,all.filter(([p])=>p.who===s.id).length]).filter(x=>x[1]).map(([s,n])=>row(s.id,s.name,n)));arrows(rail);slide(rail,rail.querySelector('.ms-pickrow'));
  panel.append(h('header',{class:'ms-top'},top,num),body);draw();return desk('notes',panel,rail)}
 
-/* —— 名师论文三栏精排文本重建（去页眉页脚/精准分栏/脚注防吞/自动提取主题色融合插图） —— */
+/* —— 名师论文三栏精排文本重建（去页眉页脚与PUA乱码/精准分栏/脚注统一收至文末/像素级真表格、五线谱与脚注线检测/真透明融纸插图） —— */
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
-const normLine=s=>String(s||'').replace(/\s+/g,' ')
+const stripPua=s=>String(s||'').replace(/[\ue000-\uf8ff\ufffe\uffff\u200b-\u200f]/g,'');
+const toHalfDigits=s=>String(s||'').replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xfee0));
+const normLine=s=>stripPua(s).replace(/\s+/g,' ')
  .replace(/([\u4e00-\u9fff，。；：！？、“”‘’（）《》])\s+([\u4e00-\u9fff，。；：！？、“”‘’（）《》])/g,'$1$2')
  .replace(/([\u4e00-\u9fff，。；：！？、“”‘’（）《》])\s+([\u4e00-\u9fff，。；：！？、“”‘’（）《》])/g,'$1$2')
  .replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/（\s+/g,'（').replace(/\s+）/g,'）')
  .replace(/\s+([，。；：！？、》”’])/g,'$1').replace(/([《“‘])\s+/g,'$1').trim();
-const compactKey=s=>String(s||'').replace(/[\s—–\-−·•.,，。：:;；！？!?"'“”‘’()（）\[\]【】《》\u3000/\\|_]+/g,'').toLowerCase();
+const compactKey=s=>toHalfDigits(stripPua(s)).replace(/[\s—–\-−·•.,，。：:;；！？!?"'“”‘’()（）\[\]【】《》\u3000/\\|_]+/g,'').toLowerCase();
 const joinSegs=segs=>{
  let out='';
  for(const s of segs){
@@ -258,32 +260,31 @@ function makeNoiseCheck(d){
  const authorKey=compactKey(d.author||'');
  const normYear=String(d.year||'').trim();
  const isHeaderFooter=(t,y,b)=>{
-  const s=String(t||'').trim();
+  const s=toHalfDigits(stripPua(t)).trim();
   if(!s)return true;
   if(WATERMARK_RE.test(s)||META_LINE_RE.test(s))return true;
   const inTop=y<15.5,inBot=y>88.5||b>94;
   if(inTop||inBot){
-   // 纯页码/装饰点线页码：·145· / - 145 - / 145 / —145— / 第 2 页
-   if(/^[·•\-—–−·\[\]()（）\s第页之/\\\d]{1,18}$/.test(s)&&/\d/.test(s))return true;
+   // 纯页码/装饰点线页码：·145· / - 145 - / －１４９－ / 145 / 第 2 页
+   if(/^[·•\-—–−·\[\]()（）\s第页之/\\\d]{1,22}$/.test(s)&&/\d/.test(s))return true;
    if(/^[·•\-—–−_\s]+$/.test(s))return true;
    // 刊名 / 期号 / 英文刊名
-   if((JOURNAL_RE.test(s)||(jName&&s.includes(jName))||(normYear&&new RegExp(normYear+'\\s*[年./-]\\s*\\d{1,2}').test(s)))&&s.length<=72)return true;
+   if((JOURNAL_RE.test(s)||(jName&&s.includes(jName))||(normYear&&new RegExp(normYear+'\\s*[年./-]\\s*\\d{1,2}').test(s)))&&s.length<=76)return true;
    // 页眉：作者：标题·页码· / 标题·页码 / 作者·标题 等
    const k=compactKey(s);
-   if(k.length>=3&&s.length<=80){
+   if(k.length>=3&&s.length<=84){
     const hasTitle=(titleMain.length>=4&&k.includes(titleMain.slice(0,Math.min(titleMain.length,10))))||(titleFull.length>=6&&k.includes(titleFull.slice(0,Math.min(titleFull.length,10))))||(titleFull.length>=6&&titleFull.includes(k));
     const hasAuthor=authorKey.length>=2&&k.includes(authorKey);
-    const hasPageTail=/[·•\-—–]\s*\d{1,4}\s*[·•\-—–]?\s*$/.test(s)||/^\s*[·•\-—–]?\s*\d{1,4}\s*[·•\-—–]/.test(s)||/\s+\d{1,4}\s*$/.test(s);
+    const hasPageTail=/[·•\-—–−]\s*\d{1,4}\s*[·•\-—–−]?\s*$/.test(s)||/^\s*[·•\-—–−]?\s*\d{1,4}\s*[·•\-—–−]/.test(s)||/\s+\d{1,4}\s*$/.test(s);
     if(hasTitle&&(hasAuthor||hasPageTail||inTop&&y<12.5||inBot))return true;
     if(hasAuthor&&hasPageTail)return true;
    }
   }
   // 极贴边缘的短乱码或单字页码
-  if((y<6.5||b>95.5)&&s.length<=36)return true;
-  // 明显是“沈伟：论整体序列音乐的接受困境·145·”这种位于任何上方边缘的标题页眉
+  if((y<6.5||b>95.5)&&s.length<=38)return true;
   if(y<20){
    const k=compactKey(s);
-   if(authorKey.length>=2&&titleMain.length>=4&&k.startsWith(authorKey)&&k.includes(titleMain.slice(0,Math.min(titleMain.length,8)))&&/[·•\-—–]\s*\d{1,4}\s*[·•\-—–]?\s*$/.test(s))return true;
+   if(authorKey.length>=2&&titleMain.length>=4&&k.startsWith(authorKey)&&k.includes(titleMain.slice(0,Math.min(titleMain.length,8)))&&/[·•\-—–−]\s*\d{1,4}\s*[·•\-—–−]?\s*$/.test(s))return true;
   }
   return false;
  };
@@ -380,7 +381,8 @@ function buildPaper(d,v,pages){
 
  for(const pgObj of pages){
   const pg=pgObj.page;
-  const allRaw=(pgObj.ocr53||[]).filter(x=>x&&String(x[4]||'').trim());
+  // 先剔除知网 PUA 乱码框与纯空白框
+  const allRaw=(pgObj.ocr53||[]).map(x=>x?[x[0],x[1],x[2],x[3],stripPua(x[4])]:null).filter(x=>x&&String(x[4]||'').trim());
   const bodyRaw=allRaw.filter(it=>!isNoise(String(it[4]||'').trim(),it[1],it[1]+it[3]));
   const layout=orderPageRows(bodyRaw);
   const ordered=layout.rows;
@@ -426,12 +428,12 @@ function buildPaper(d,v,pages){
     if(/^作者简介/.test(t))authorBio=(authorBio?authorBio+' ':'')+t;
     curFn=null;prevFnY=-1;continue;
    }
-   // 脚注行识别：支持 ①-⑳、[1]、⑴ 等，必须位于栏底/页底或字号明显偏小，避免吞正文！
+   // 脚注行识别：支持 ①-⑳、[1]、⑴ 等，以及紧跟脚注开启后的续行（允许英文书名行高略大与跨栏通栏续行！）
    const circM=t.match(/^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s*(.+)$/);
-   const brkFnM=!inRefs&&row.y>68&&row.h<medH*.92?t.match(/^([\[［（(]\d{1,2}[\]］）)])\s*(.+)$/):null;
-   if(circM&&(row.y>56||row.h<medH*.92||inFnZone(row,prevRawRow))){
+   const brkFnM=!inRefs&&row.y>65&&row.h<medH*.96?t.match(/^([\[［（(]\d{1,2}[\]］）)])\s*(.+)$/):null;
+   if(circM&&(row.y>54||row.h<medH*.94||inFnZone(row,prevRawRow))){
     const num=CIRC.indexOf(circM[1])+1;
-    curFn={page:pg,sym:circM[1],num,key:`${pg}:${num}`,text:circM[2].trim()};
+    curFn={page:pg,sym:circM[1],num,key:`${pg}:${num}`,text:circM[2].trim(),y:row.y};
     footnotes.push(curFn);fnIndex.set(curFn.key,footnotes.length);
     prevFnY=row.y;prevFnCol=row.col;fnRowsThisPage.push(row);prevRawRow=row;continue;
    }
@@ -439,14 +441,35 @@ function buildPaper(d,v,pages){
     const num=parseInt(brkFnM[1].replace(/\D/g,''),10);
     if(num>0&&num<=20){
      const sym=CIRC[num-1]||brkFnM[1];
-     curFn={page:pg,sym,num,key:`${pg}:${num}`,text:brkFnM[2].trim()};
+     curFn={page:pg,sym,num,key:`${pg}:${num}`,text:brkFnM[2].trim(),y:row.y};
      footnotes.push(curFn);fnIndex.set(curFn.key,footnotes.length);
      prevFnY=row.y;prevFnCol=row.col;fnRowsThisPage.push(row);prevRawRow=row;continue;
     }
    }
-   // 脚注续行（极其严格：必须同栏、紧邻、小字号、非标题、非摘要、非题注、非参考文献）
-   if(curFn&&row.col===prevFnCol&&row.y>=prevFnY-.8&&(row.y-prevFnY)<=Math.max(3.6,medH*2.45)&&row.h<medH*.93&&!headingLevel(t)&&!isCaptionLine(t)&&!/^(?:摘\s*要|关键词|中图分类号|参考文献)/.test(t)){
-    curFn.text+=t;prevFnY=row.y;fnRowsThisPage.push(row);prevRawRow=row;continue;
+   // 脚注续行：一旦进入页底脚注区，允许英文文献行略高（<= medH*1.12），允许左栏转通栏续行，直至遇到新标题/参考文献/栏顶回跳
+   const sameOrContCol=row.col===prevFnCol||(prevFnCol!==0&&row.col===0&&row.y>prevFnY);
+   const fnGapOk=row.y>=prevFnY-.8&&(row.y-prevFnY)<=Math.max(4.8,medH*3.2);
+   if(curFn&&sameOrContCol&&fnGapOk&&row.y>56&&row.h<=medH*1.12&&!headingLevel(t)&&!isCaptionLine(t)&&!/^(?:摘\s*要|关键词|中图分类号|参考文献)/.test(t)){
+    const a=curFn.text.slice(-1),b=t[0];
+    curFn.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+t;
+    prevFnY=row.y;if(row.col===0)prevFnCol=0;fnRowsThisPage.push(row);prevRawRow=row;continue;
+   }
+   // 额外兜底：位于页底 y>72 且带明显文献著录特征（[M]/[J]/[D]/[C]、Publisher/Press/pp./vol. 等）且紧邻结尾括号的行，直接视作脚注！
+   const looksLikeFnCite=row.y>68&&!inRefs&&(/\[(?:M|J|D|C|R|N|EB\/OL)\]/i.test(t)||/(?:University\s+Press|Press,\s*\d{4}|第\s*\d+\s*页|转引自|参见|载《|见《|同上)/.test(t));
+   if(looksLikeFnCite&&(fnRowsThisPage.length||row.y>74)){
+    if(curFn){
+     const a=curFn.text.slice(-1),b=t[0];
+     curFn.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+t;
+    }else if(footnotes.length&&footnotes[footnotes.length-1].page===pg){
+     const lf=footnotes[footnotes.length-1];
+     const a=lf.text.slice(-1),b=t[0];
+     lf.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+t;
+     curFn=lf;
+    }else{
+     curFn={page:pg,sym:'※',num:0,key:`${pg}:extra`,text:t,y:row.y};
+     footnotes.push(curFn);
+    }
+    prevFnY=row.y;prevFnCol=row.col;fnRowsThisPage.push(row);prevRawRow=row;continue;
    }
    curFn=null;prevFnY=-1;prevFnCol=null;
 
@@ -536,7 +559,9 @@ function buildPaper(d,v,pages){
      prev=null;continue;
     }
     const indented=r.x>baseX+2.3;
-    if(ri===0&&isSameBandRight&&!indented){
+    const prevHardEnd=!prev||/[。！？：；”’》）\]\.!?]$/.test(prev.text)||prev.r<colR-5.5;
+    const startsWithCont=/^[a-z,;:\)）\]》”’]/.test(r.text);
+    if(ri===0&&isSameBandRight&&(!indented||startsWithCont)){
      const tail=blocks.at(-1);
      if(tail&&tail.type==='p'&&tail.page===pg&&!/[。！？：:”’》）]$/.test(tail.text)){
       curP=tail;blocks.pop();
@@ -546,9 +571,11 @@ function buildPaper(d,v,pages){
       prev=r;continue;
      }
     }
-    const prevEnded=prev&&/[。！？：:”’》）]$/.test(prev.text)&&prev.r<colR-7.5;
+    const prevEnded=prev&&/[。！？：:”’》）]$/.test(prev.text)&&prev.r<colR-7.0;
     const bigGap=prev&&(r.y-prev.b)>Math.max(2.6,medH*2.2);
-    if(!curP||indented||prevEnded||bigGap){
+    // 只有上一行已收尾或明显留白/空距，缩进才算新段（杜绝英文书名换行误缩进！）
+    const startNewPara=!curP||bigGap||prevEnded||(indented&&prevHardEnd&&!startsWithCont);
+    if(startNewPara){
      if(curP)blocks.push(curP);
      curP={type:'p',page:pg,text:r.text,y:r.y,b:r.b,col:seg.col};
     }else{
@@ -639,7 +666,7 @@ function buildPaper(d,v,pages){
   if(footnotes.length){
    back.append(
     h('h2',{},'注释'),
-    h('ol',{class:'pp-notes mp-notes'},footnotes.map((fn,idx)=>h('li',{id:'pp-fn-'+(idx+1),'data-page':String(fn.page),'data-sym':fn.sym},
+    h('ol',{class:'pp-notes mp-notes'},footnotes.map((fn,idx)=>h('li',{id:'pp-fn-'+(idx+1),'data-page':String(fn.page),'data-y':String(fn.y??99),'data-sym':fn.sym},
      h('p',{},fn.text,h('span',{class:'mp-fn-pg'},`　（第 ${fn.page} 页）`))
     )))
    );
@@ -716,30 +743,146 @@ function normalizePaperToWhite(ctx,w,h){
  return{hasColor,inkRatio:inkCount/(w*h)};
 }
 
-/* 在给定区域内找连续空白文字带里真正有墨迹的图形/谱例/表格框 */
+/* 像素级检测水平实线：同时抓出「三线表/框线表」、「五线谱谱例」以及「底部脚注分隔短横线」！ */
+function findHorizontalLines(px,sampleW,sampleH,inkThr){
+ const lines=[];
+ for(let y=Math.floor(sampleH*0.07);y<Math.floor(sampleH*0.93);y++){
+  let runStart=-1,bestLen=0,bestX0=0,bestX1=0;
+  let gapTol=0;
+  for(let x=0;x<sampleW;x++){
+   const p=(y*sampleW+x)*4;
+   const lum=px[p]*.299+px[p+1]*.587+px[p+2]*.114;
+   if(lum<inkThr){
+    if(runStart<0)runStart=x;
+    gapTol=0;
+   }else{
+    if(runStart>=0){
+     gapTol++;
+     if(gapTol>2){
+      const len=x-gapTol-runStart;
+      if(len>bestLen){bestLen=len;bestX0=runStart;bestX1=x-gapTol}
+      runStart=-1;gapTol=0;
+     }
+    }
+   }
+  }
+  if(runStart>=0){
+   const len=sampleW-runStart;
+   if(len>bestLen){bestLen=len;bestX0=runStart;bestX1=sampleW-1}
+  }
+  if(bestLen>=sampleW*0.14){
+   const last=lines.at(-1);
+   if(last&&y-last.y1<=1&&Math.abs(bestX0-last.x0)<sampleW*0.06){
+    last.y1=y;last.x0=Math.min(last.x0,bestX0);last.x1=Math.max(last.x1,bestX1);
+   }else{
+    lines.push({y0:y,y1:y,x0:bestX0,x1:bestX1,len:bestLen});
+   }
+  }
+ }
+ return lines.map(l=>({
+  yp:(l.y0+l.y1)/2/sampleH*100,
+  x0p:l.x0/sampleW*100,
+  x1p:l.x1/sampleW*100,
+  wp:(l.x1-l.x0)/sampleW*100
+ }));
+}
+
+/* 在给定区域内找：1) 底部脚注分隔短横线 2) 真表格（三线表/框线表） 3) 真五线谱（5条等距平行细线） 4) 空白带插图 */
 function detectFigureRegions(ctx,W,H,layout){
  if(layout.sparsePage){
-  // 缺字页 / 纯谱例页：截取页眉下到页脚上的完整主体，再去白边
-  return[{x0:2,y0:7,x1:98,y1:93,full:true}];
+  return{regions:[{x0:2,y0:7,x1:98,y1:93,full:true,kind:'full'}],fnRuleY:null};
  }
- const sampleW=Math.min(240,W),sampleH=Math.min(340,H);
+ const sampleW=Math.min(320,W),sampleH=Math.min(450,H);
  const tmp=document.createElement('canvas');tmp.width=sampleW;tmp.height=sampleH;
  const tctx=tmp.getContext('2d',{willReadFrequently:true});
  tctx.drawImage(ctx.canvas,0,0,sampleW,sampleH);
  const px=tctx.getImageData(0,0,sampleW,sampleH).data;
 
- // 估算全局纸底亮度
- let lumSum=0,lumCnt=0;
  const ls=[];
- for(let i=0;i<sampleW*sampleH;i+=17){
+ for(let i=0;i<sampleW*sampleH;i+=19){
   const p=i*4;ls.push(px[p]*.299+px[p+1]*.587+px[p+2]*.114);
  }
  ls.sort((a,b)=>a-b);
  const bgLum=ls[Math.floor(ls.length*.88)]||245;
  const inkThr=Math.max(120,bgLum-32);
 
- // 按区域（通栏 / 若双栏则也扫左栏、右栏）检查非文字覆盖带
+ const hLines=findHorizontalLines(px,sampleW,sampleH,inkThr);
+
+ // 1) 检测页面底部的「脚注分隔短横线」（位于 y=56..90%、宽度 10%..44%、左端靠左边界）
+ let fnRuleY=null;
+ let fnRuleX1=100;
+ for(const l of hLines){
+  if(l.yp>56&&l.yp<90&&l.wp>=10&&l.wp<=46&&l.x0p<18){
+   fnRuleY=l.yp;fnRuleX1=l.x1p;break;
+  }
+ }
+ // 若检测到脚注横线，忽略横线以下的线避免把脚注底线误当表格
+ const bodyLines=hLines.filter(l=>!(fnRuleY&&l.yp>=fnRuleY-.5));
+
+ // 2) 检测五线谱组（>=4 条间距近似相等且 <= 2.6% 页高的平行长线）& 三线表/框线表（>=2 条宽度相近的水平长线）
  const regions=[];
+ const usedLine=new Set();
+ // 先找五线谱簇
+ for(let i=0;i<bodyLines.length;i++){
+  if(usedLine.has(i)||bodyLines[i].wp<26)continue;
+  const grp=[i];
+  let prev=bodyLines[i];
+  for(let j=i+1;j<bodyLines.length;j++){
+   const cur=bodyLines[j];
+   if(cur.yp-prev.yp>2.8)break;
+   if(cur.yp-prev.yp>=0.35&&Math.abs(cur.x0p-prev.x0p)<10&&Math.abs(cur.wp-prev.wp)<14){
+    grp.push(j);prev=cur;
+   }
+  }
+  if(grp.length>=4){
+   grp.forEach(idx=>usedLine.add(idx));
+   const gLines=grp.map(idx=>bodyLines[idx]);
+   // 合并上下相邻五线谱（如双排大谱表、钢琴谱）
+   let x0=Math.min(...gLines.map(l=>l.x0p));
+   let x1=Math.max(...gLines.map(l=>l.x1p));
+   let y0=gLines[0].yp-3.6;
+   let y1=gLines[gLines.length-1].yp+3.8;
+   regions.push({x0:Math.max(2,x0-2.5),x1:Math.min(98,x1+2.5),y0:Math.max(7,y0),y1:Math.min(fnRuleY?fnRuleY-1:92,y1),areaPct:(x1-x0)*(y1-y0),tag:'full',kind:'score'});
+  }
+ }
+ // 合并纵向距离很近的多行谱例（< 5.5% 页高）
+ regions.sort((a,b)=>a.y0-b.y0);
+ const mergedScores=[];
+ for(const r of regions){
+  const last=mergedScores.at(-1);
+  if(last&&r.kind==='score'&&last.kind==='score'&&r.y0-last.y1<5.5){
+   last.x0=Math.min(last.x0,r.x0);last.x1=Math.max(last.x1,r.x1);
+   last.y1=Math.max(last.y1,r.y1);last.areaPct=(last.x1-last.x0)*(last.y1-last.y0);
+  }else mergedScores.push(r);
+ }
+ regions.length=0;regions.push(...mergedScores);
+
+ // 再找三线表 / 框线表（剩下来的横向对齐、宽度 >= 30% 页宽、纵距 3.5..48% 的水平线组）
+ const tableCandidates=bodyLines.filter((l,idx)=>!usedLine.has(idx)&&l.wp>=30&&l.yp>9&&l.yp<(fnRuleY?fnRuleY-1.5:90));
+ const tVisited=new Set();
+ for(let i=0;i<tableCandidates.length;i++){
+  if(tVisited.has(i))continue;
+  const grp=[tableCandidates[i]];tVisited.add(i);
+  for(let j=i+1;j<tableCandidates.length;j++){
+   const prev=grp[grp.length-1],cur=tableCandidates[j];
+   if(Math.abs(cur.x0p-prev.x0p)<12&&Math.abs(cur.x1p-prev.x1p)<12&&cur.yp-prev.yp>=2.5&&cur.yp-prev.yp<=42){
+    grp.push(cur);tVisited.add(j);
+   }
+  }
+  if(grp.length>=2){
+   const x0=Math.min(...grp.map(l=>l.x0p));
+   const x1=Math.max(...grp.map(l=>l.x1p));
+   const y0=grp[0].yp-1.2;
+   const y1=grp[grp.length-1].yp+1.4;
+   // 避免把大段页眉页脚误判为表
+   if(y1-y0>=3.2&&y1-y0<=62&&!(y0<10&&grp.length===2&&y1-y0>55)){
+    const isLeft=x1<52,isRight=x0>48;
+    regions.push({x0:Math.max(2,x0-1.5),x1:Math.min(98,x1+1.5),y0:Math.max(7,y0),y1:Math.min(fnRuleY?fnRuleY-0.8:92,y1),areaPct:(x1-x0)*(y1-y0),tag:isLeft?'left':isRight?'right':'full',kind:'table'});
+   }
+  }
+ }
+
+ // 3) 原有的空白文字带插图检测（照片/折线图/曲式图/无水平线谱例）
  const textCovered=(x0p,x1p,yp)=>{
   const rows=layout.bodyRows.concat(layout.fnRows||[]);
   for(const r of rows){
@@ -756,19 +899,15 @@ function detectFigureRegions(ctx,W,H,layout){
  const scanBand=(x0p,x1p,yStart,yEnd,minHeightPct,minInkRatio,tag)=>{
   const x0=Math.max(0,Math.floor(x0p/100*sampleW));
   const x1=Math.min(sampleW,Math.ceil(x1p/100*sampleW));
-  const bw=Math.max(1,x1-x0);
   const y0=Math.max(0,Math.floor(yStart/100*sampleH));
   const y1=Math.min(sampleH,Math.ceil(yEnd/100*sampleH));
   let open=-1;
   const rawBands=[];
   for(let y=y0;y<y1;y++){
    const yp=(y+0.5)/sampleH*100;
-   const covered=textCovered(x0p,x1p,yp);
-   if(!covered){
+   if(!textCovered(x0p,x1p,yp)){
     if(open<0)open=y;
-   }else{
-    if(open>=0){rawBands.push([open,y]);open=-1}
-   }
+   }else if(open>=0){rawBands.push([open,y]);open=-1}
   }
   if(open>=0)rawBands.push([open,y1]);
 
@@ -792,7 +931,6 @@ function detectFigureRegions(ctx,W,H,layout){
    const ratio=tot?ink/tot:0;
    const boxHp=(maxY-minY+1)/sampleH*100;
    const boxWp=(maxX-minX+1)/sampleW*100;
-   // 过滤纯页边阴影、单条脚注横线（很细 < 2.2% 页高）与纯白留白
    if(ratio>=minInkRatio&&boxHp>=Math.max(2.8,minHeightPct*.55)&&boxWp>=14){
     regions.push({
      x0:Math.max(0,(minX/sampleW*100)-1.6),
@@ -800,37 +938,35 @@ function detectFigureRegions(ctx,W,H,layout){
      y0:Math.max(0,(minY/sampleH*100)-1.1),
      y1:Math.min(100,((maxY+1)/sampleH*100)+1.1),
      areaPct:boxWp*boxHp,
-     tag
+     tag,
+     kind:'fig'
     });
    }
   }
  };
 
- // 第 1 轮：通栏扫描（排除顶部页眉 y<9、底部页脚 y>91，以及第 1 页标题区）
  const yTop=layout.page===1?Math.min(42,Math.max(12,...(layout.bodyRows.slice(0,1).map(r=>r.y-1)))):9;
- const yBot=layout.fnRows?.length?Math.min(91,Math.min(...layout.fnRows.map(r=>r.y))-1.5):91;
+ const yBot=fnRuleY?Math.min(91,fnRuleY-1):(layout.fnRows?.length?Math.min(91,Math.min(...layout.fnRows.map(r=>r.y))-1.5):91);
  if(yBot>yTop+6)scanBand(4,96,yTop,yBot,4.8,0.0045,'full');
-
- // 第 2 轮：如果是双栏页，也分别扫左栏和右栏的栏内插图/谱例
  if(layout.twoCol&&layout.leftBounds&&layout.rightBounds){
   scanBand(layout.leftBounds[0],layout.leftBounds[1],yTop,yBot,5.2,0.0055,'left');
   scanBand(layout.rightBounds[0],layout.rightBounds[1],yTop,yBot,5.2,0.0055,'right');
  }
 
- // 去重：如果栏内区域已被通栏区域大面积包含则丢弃
+ // 去重（表格和五线谱优先级高于空白带插图）
  const uniq=[];
- regions.sort((a,b)=>b.areaPct-a.areaPct);
+ regions.sort((a,b)=>(b.kind==='table'?3:b.kind==='score'?2:1)-(a.kind==='table'?3:a.kind==='score'?2:1)||b.areaPct-a.areaPct);
  for(const r of regions){
   const dup=uniq.some(u=>{
    const ox=Math.max(0,Math.min(u.x1,r.x1)-Math.max(u.x0,r.x0));
    const oy=Math.max(0,Math.min(u.y1,r.y1)-Math.max(u.y0,r.y0));
    const inter=ox*oy;
    const ra=(r.x1-r.x0)*(r.y1-r.y0);
-   return ra>0&&inter/ra>0.55;
+   return ra>0&&inter/ra>0.48;
   });
   if(!dup)uniq.push(r);
  }
- return uniq.sort((a,b)=>a.y0-b.y0||a.x0-b.x0);
+ return{regions:uniq.sort((a,b)=>a.y0-b.y0||a.x0-b.x0),fnRuleY,fnRuleX1};
 }
 
 /* 对裁出的图形再做一次精确像素白边修剪 */
@@ -892,24 +1028,24 @@ document.addEventListener('mousedown',e=>{const layer=document.body.classList.co
  const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up)};
  document.addEventListener('mousemove',move);document.addEventListener('mouseup',up)});
 
-/* 提取某一页的谱例/图表/缺字区并返回主题色融合图像数据 */
+/* 提取某一页的真表格/五线谱/插图/缺字区 + 像素级脚注分隔横线位置 */
 async function extractFiguresForPage(layout){
- if(!layout?.hash)return[];
+ if(!layout?.hash)return{figs:[],fnRuleY:null};
  const buf=await env.page(layout.hash,'low');
  const {img,url}=await loadImgFromBuf(buf);
  try{
   const W=img.naturalWidth,H=img.naturalHeight;
-  if(!W||!H)return[];
+  if(!W||!H)return{figs:[],fnRuleY:null};
   const srcCanvas=document.createElement('canvas');srcCanvas.width=W;srcCanvas.height=H;
   const ctx=srcCanvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(img,0,0);
-  const regs=detectFigureRegions(ctx,W,H,layout);
+  const det=detectFigureRegions(ctx,W,H,layout);
   const out=[];
-  for(const reg of regs){
+  for(const reg of det.regions){
    const res=await cropAndNormalize(srcCanvas,reg);
-   if(res)out.push({...res,y0:reg.y0,y1:reg.y1,x0:reg.x0,x1:reg.x1,full:!!reg.full,tag:reg.tag||'full'});
+   if(res)out.push({...res,y0:reg.y0,y1:reg.y1,x0:reg.x0,x1:reg.x1,full:!!reg.full,tag:reg.tag||'full',kind:reg.kind||'fig'});
   }
-  return out;
+  return{figs:out,fnRuleY:det.fnRuleY};
  }finally{
   URL.revokeObjectURL(url);
  }

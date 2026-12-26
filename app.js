@@ -4260,13 +4260,73 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    else{const back=article.querySelector('.pp-back');if(back)back.before(figure);else article.append(figure)}
   }
  };
+ /* 把误留在页底正文里的脚注段落按原页纵坐标顺序挪去文末注释区（若同页已有兜底碎片则按 y 升序合成为完整一条） */
+ const moveTrailingFnToBack=(pg,fnRuleY)=>{
+  if(!fnRuleY)return;
+  const moved=[...article.querySelectorAll(`p[data-page="${pg}"]:not(.pp-cap)`)].filter(p=>parseFloat(p.dataset.y||'0')>=fnRuleY-0.6);
+  if(!moved.length)return;
+  let back=article.querySelector('.pp-back');
+  if(!back){back=h('section',{class:'pp-back'});article.append(back)}
+  let ol=back.querySelector('.pp-notes');
+  if(!ol){
+   ol=h('ol',{class:'pp-notes mp-notes'});
+   back.prepend(h('h2',{},'注释'),ol);
+  }
+  const movedY=Math.min(...moved.map(p=>parseFloat(p.dataset.y||'99')));
+  const movedTxt=moved.map(p=>p.textContent.trim()).filter(Boolean).join('');
+  if(movedTxt){
+   const sameExtra=[...ol.querySelectorAll(`li[data-page="${pg}"][data-sym="※"]`)][0];
+   if(sameExtra){
+    const exY=parseFloat(sameExtra.dataset.y||'99');
+    const pEl=sameExtra.querySelector('p');
+    const pgSpan=pEl?.querySelector('.mp-fn-pg');
+    if(pgSpan)pgSpan.remove();
+    const exTxt=(pEl?.textContent||'').trim();
+    const joinPair=(a,b)=>a&&b&&/[A-Za-z0-9]/.test(a.slice(-1))&&/[A-Za-z0-9]/.test(b[0])?a+' '+b:a+b;
+    const combined=movedY<=exY?joinPair(movedTxt,exTxt):joinPair(exTxt,movedTxt);
+    sameExtra.dataset.y=String(Math.min(movedY,exY));
+    if(pEl)pEl.replaceChildren(combined,h('span',{class:'mp-fn-pg'},`　（第 ${pg} 页）`));
+   }else{
+    const nextIdx=ol.children.length+1;
+    const li=h('li',{id:'pp-fn-'+nextIdx,'data-page':String(pg),'data-y':String(movedY),'data-sym':'·'},
+     h('p',{},movedTxt,h('span',{class:'mp-fn-pg'},`　（第 ${pg} 页）`))
+    );
+    const after=[...ol.children].find(x=>{
+     const xp=parseInt(x.dataset.page||'999',10),xy=parseFloat(x.dataset.y||'99');
+     return xp>pg||(xp===pg&&xy>movedY);
+    });
+    if(after)after.before(li);else ol.append(li);
+   }
+  }
+  for(const p of moved)p.remove();
+ };
+
+ /* 真表格 / 五线谱插位时，剔除落在图形框内部的散碎 OCR 单元格/音符文字（避免重复或糊成一坨！） */
+ const clearCoveredText=(pg,fig)=>{
+  if(fig.kind!=='table'&&fig.kind!=='score')return;
+  const pageEls=[...article.querySelectorAll(`p[data-page="${pg}"]:not(.pp-cap)`)];
+  for(const el of pageEls){
+   const ey=parseFloat(el.dataset.y||'0'),eb=parseFloat(el.dataset.b||String(ey));
+   const ec=parseInt(el.dataset.col||'0',10)%10;
+   const wantSide=fig.tag==='left'?1:fig.tag==='right'?2:0;
+   if(wantSide&&ec&&ec!==wantSide)continue;
+   const overlap=Math.min(fig.y1+0.5,eb)-Math.max(fig.y0-0.5,ey);
+   const eh=Math.max(0.8,eb-ey);
+   if(ey>=fig.y0-0.8&&eb<=fig.y1+0.8){el.remove()}
+   else if(overlap>eh*0.58){el.remove()}
+  }
+ };
+
  const pumpFigs=()=>{
   while(figAlive&&figBusy<2&&figQueue.length){
    const layout=figQueue.shift();figBusy++;
-   masters122.extractFiguresForPage(layout).then(figs=>{
+   masters122.extractFiguresForPage(layout).then(res=>{
     if(!figAlive)return;
+    const figs=Array.isArray(res)?res:(res?.figs||[]);
+    const fnRuleY=Array.isArray(res)?null:res?.fnRuleY;
+    if(fnRuleY)moveTrailingFnToBack(layout.page,fnRuleY);
     if(figs.length){
-     for(const fg of figs)insertFigure(layout.page,fg);
+     for(const fg of figs){clearCoveredText(layout.page,fg);insertFigure(layout.page,fg)}
      requestAnimationFrame(place);
     }else if(layout.sparsePage){
      const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
