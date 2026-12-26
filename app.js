@@ -3945,6 +3945,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
 
  const built=masters122.buildPaper(d,v,a.pages||[]);
  const article=built.article;
+ const pageLayouts=built.pageLayouts||[];
  const railL=h('div',{class:'pp-rail'}),railR=h('div',{class:'pp-rail'});
  const pop=h('div',{class:'pp-pop',role:'tooltip',hidden:true});
  const addLeft=h('button',{type:'button',class:'mp-col-add',onclick:()=>openNewNote('批注','',curPg,null)},'＋ 批注');
@@ -4187,16 +4188,18 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   pop.style.top=(below?rc.bottom+10:rc.top-10-pop.offsetHeight)+'px'
  }
 
- /* 高清原页扫描快速弹窗（随时看谱例/图表） */
+ /* 高清原页扫描快速弹窗（随时看谱例/图表，默认融进当前主题底色，不刺眼） */
  function openScanDialog(startPg){
   let pno=Math.max(1,Math.min(max,startPg||1));
-  const ttl=h('span',{}),imgWrap=h('div',{class:'mp-scan-bd'},'正在读取原页…');
+  let blendPaper=true;
+  const ttl=h('span',{}),imgWrap=h('div',{class:'mp-scan-bd mp-blend'},'正在读取原页…');
+  const blendB=h('button',{type:'button',onclick:()=>{blendPaper=!blendPaper;imgWrap.classList.toggle('mp-blend',blendPaper);blendB.textContent=blendPaper?'原色':'融纸'}},'原色');
   const prevB=h('button',{type:'button',onclick:()=>showP(pno-1)},'‹ 上页');
   const nextB=h('button',{type:'button',onclick:()=>showP(pno+1)},'下页 ›');
   const fullA=h('a',{href:slug(d.id,{v:iv+1,p:pno,view:'scan',...ctx34?.params}),onclick:()=>dlg.close()},'切到原页模式');
   const closeB=h('button',{type:'button',onclick:()=>dlg.close()},'关闭');
   const dlg=h('dialog',{class:'mp-scan-dlg'},
-   h('div',{class:'mp-scan-hd'},ttl,h('div',{class:'mp-scan-hd-act'},prevB,nextB,fullA,closeB)),
+   h('div',{class:'mp-scan-hd'},ttl,h('div',{class:'mp-scan-hd-act'},blendB,prevB,nextB,fullA,closeB)),
    imgWrap
   );
   dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
@@ -4216,6 +4219,84 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   };
   document.body.append(dlg);dlg.showModal();showP(pno)
  }
+
+ /* 后台按需提取每页谱例 / 图表 / 插图 / 缺字区并自动融进主题背景色内联嵌入 */
+ const figDone=new Set(),figQueue=[];let figBusy=0,figAlive=true;
+ const insertFigure=(pg,fig)=>{
+  const u=URL.createObjectURL(fig.blob);blobUrls.push(u);
+  const img=h('img',{src:u,alt:`第 ${pg} 页谱例或图示`,loading:'lazy',width:String(fig.w),height:String(fig.h)});
+  const figure=h('figure',{class:'pp-fig mp-fig'+(fig.hasColor?' mp-fig-color':''),'data-page':String(pg),'data-y':String(fig.y0),'data-scan-page':String(pg),title:'点击查看高清原页'},img);
+  if(fig.full){
+   const slot=article.querySelector(`.mp-fig-pending[data-page="${pg}"]`);
+   if(slot){slot.replaceWith(figure);return}
+  }
+  // 优先找本页与该图紧邻的 .pp-cap 题注（图下方 0~10% 或图上方 0~7%）合并成完整图注块
+  const caps=[...article.querySelectorAll(`.pp-cap[data-page="${pg}"]`)];
+  const nearCap=caps.find(c=>{
+   const cy=parseFloat(c.dataset.y||'0'),cb=parseFloat(c.dataset.b||String(cy));
+   return (cy>=fig.y1-2&&cy<=fig.y1+12)||(cb<=fig.y0+2&&cb>=fig.y0-9);
+  });
+  if(nearCap){
+   const capEl=h('figcaption',{},...nearCap.childNodes);
+   figure.append(capEl);
+   nearCap.replaceWith(figure);
+   return;
+  }
+  // 否则优先匹配同栏（左栏/右栏/通栏），再按 y0 精确插到本页最合适的位置
+  const allNodes=[...article.querySelectorAll(`p[data-page="${pg}"],h2[data-page="${pg}"],h3[data-page="${pg}"],.pp-cap[data-page="${pg}"],figure[data-page="${pg}"]`)];
+  const wantSide=fig.tag==='left'?1:fig.tag==='right'?2:0;
+  const colNodes=wantSide?allNodes.filter(el=>(parseInt(el.dataset.col||'0',10)%10)===wantSide):allNodes;
+  const nodes=colNodes.length?colNodes:allNodes;
+  let anchor=null;
+  for(const el of nodes){
+   const ey=parseFloat(el.dataset.y||'0');
+   if(ey>fig.y0+1.5){anchor=el;break}
+  }
+  if(anchor)anchor.before(figure);
+  else if(nodes.length)nodes[nodes.length-1].after(figure);
+  else{
+   const pb=article.querySelector(`.mp-page-break[data-page="${pg}"]`);
+   if(pb)pb.after(figure);
+   else{const back=article.querySelector('.pp-back');if(back)back.before(figure);else article.append(figure)}
+  }
+ };
+ const pumpFigs=()=>{
+  while(figAlive&&figBusy<2&&figQueue.length){
+   const layout=figQueue.shift();figBusy++;
+   masters122.extractFiguresForPage(layout).then(figs=>{
+    if(!figAlive)return;
+    if(figs.length){
+     for(const fg of figs)insertFigure(layout.page,fg);
+     requestAnimationFrame(place);
+    }else if(layout.sparsePage){
+     const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
+     if(slot)slot.replaceChildren(h('div',{class:'mp-fig-loading'},'本页未检出正文或图像'));
+    }
+   }).catch(()=>{
+    if(!figAlive)return;
+    const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
+    if(slot)slot.replaceChildren(h('button',{type:'button',class:'mp-fig-retry','data-scan-page':String(layout.page)},'原页载入失败，点击查看原页 ↗'));
+   }).finally(()=>{figBusy--;pumpFigs()});
+  }
+ };
+ const queuePageFig=pg=>{
+  if(figDone.has(pg))return;
+  const lay=pageLayouts.find(x=>x.page===pg);
+  if(!lay)return;
+  figDone.add(pg);
+  figQueue.push(lay);
+  pumpFigs();
+ };
+ const figObs=new IntersectionObserver(entries=>{
+  for(const ent of entries){
+   if(!ent.isIntersecting)continue;
+   const pg=parseInt(ent.target.dataset.page,10);
+   if(pg>0){queuePageFig(pg);if(pg+1<=max)queuePageFig(pg+1)}
+  }
+ },{rootMargin:'1200px 0px'});
+ for(const el of article.querySelectorAll('.mp-page-break[data-page],.mp-fig-pending[data-page]'))figObs.observe(el);
+ // 首屏与当前页立即启动提取
+ queuePageFig(curPg);if(curPg===1&&max>=2)queuePageFig(2);if(curPg>1)queuePageFig(curPg-1);
 
  node.addEventListener('click',e=>{
   const sp=e.target.closest('[data-scan-page]');
@@ -4254,6 +4335,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  addEventListener('keydown',onKey);
  addEventListener('hashchange',hidePick,{passive:true});
  node._stopListening=()=>{
+  figAlive=false;figObs.disconnect();
   keepEditors();pendingFlushes.delete(keepEditors);
   ro.disconnect();clearTimeout(saveT);clearTimeout(litTimer);
   removeEventListener('scroll',onScroll);removeEventListener('keydown',onKey);removeEventListener('hashchange',hidePick);

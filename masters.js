@@ -207,13 +207,14 @@ function notes(){
  rail.append(row('','全部',all.length),...D.scholars.map(s=>[s,all.filter(([p])=>p.who===s.id).length]).filter(x=>x[1]).map(([s,n])=>row(s.id,s.name,n)));arrows(rail);slide(rail,rail.querySelector('.ms-pickrow'));
  panel.append(h('header',{class:'ms-top'},top,num),body);draw();return desk('notes',panel,rail)}
 
-/* —— 名师论文三栏精排文本重建（单栏/双栏/摘要/章节标题/脚注自动整理） —— */
+/* —— 名师论文三栏精排文本重建（去页眉页脚/精准分栏/脚注防吞/自动提取主题色融合插图） —— */
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 const normLine=s=>String(s||'').replace(/\s+/g,' ')
  .replace(/([\u4e00-\u9fff，。；：！？、“”‘’（）《》])\s+([\u4e00-\u9fff，。；：！？、“”‘’（）《》])/g,'$1$2')
  .replace(/([\u4e00-\u9fff，。；：！？、“”‘’（）《》])\s+([\u4e00-\u9fff，。；：！？、“”‘’（）《》])/g,'$1$2')
  .replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/（\s+/g,'（').replace(/\s+）/g,'）')
  .replace(/\s+([，。；：！？、》”’])/g,'$1').replace(/([《“‘])\s+/g,'$1').trim();
+const compactKey=s=>String(s||'').replace(/[\s—–\-−·•.,，。：:;；！？!?"'“”‘’()（）\[\]【】《》\u3000/\\|_]+/g,'').toLowerCase();
 const joinSegs=segs=>{
  let out='';
  for(const s of segs){
@@ -230,134 +231,330 @@ const mergeSameY=items=>{
  const rows=[];
  for(const it of sorted){
   const last=rows.at(-1);
-  if(last&&Math.abs(it[1]-last.y)<=Math.max(.85,Math.min(it[3],last.h)*.55)){
+  // 同一水平线内且横向间隔足够近才合并（禁止跨栏误拼）
+  const sameLine=last&&Math.abs(it[1]-last.y)<=Math.max(.8,Math.min(it[3],last.h)*.52);
+  const gap=last?Math.max(it[0]-last.r,last.x-(it[0]+it[2])):999;
+  if(sameLine&&gap<4.0){
    last.segs.push(it);
    last.x=Math.min(last.x,it[0]);
    last.r=Math.max(last.r,it[0]+it[2]);
    last.h=Math.max(last.h,it[3]);
+   last.b=Math.max(last.b,it[1]+it[3]);
   }else{
-   rows.push({x:it[0],y:it[1],r:it[0]+it[2],h:it[3],segs:[it]})
+   rows.push({x:it[0],y:it[1],r:it[0]+it[2],b:it[1]+it[3],h:it[3],segs:[it]})
   }
  }
- return rows.map(r=>({x:r.x,y:r.y,r:r.r,w:r.r-r.x,h:r.h,text:joinSegs(r.segs.sort((a,b)=>a[0]-b[0]))})).filter(r=>r.text)
+ return rows.map(r=>({x:r.x,y:r.y,r:r.r,b:r.b,w:r.r-r.x,h:r.h,text:joinSegs(r.segs.sort((a,b)=>a[0]-b[0]))})).filter(r=>r.text)
 };
-const isNoiseLine=(t,y,jName)=>{
- if(/China Academic Journal|All rights reserved|cnki\.net|中国知网|万方数据|维普资讯|MUSIC\s*&\s*PERFORMANCE/i.test(t))return true;
- if(/^(?:\[?(?:DOI|中图分类号|文献标识码|文章编号|收稿日期|基金项目)\]?\s*[:：]?)/i.test(t))return true;
- if((y<18||y>90)&&(/^[·•\-—–\s\d]{1,12}$/.test(t)||/(?:Journal of|Central Conservatory|Shanghai Conservatory|Musicology in China)/i.test(t)||((/第\s*\d+\s*期|学报|音乐研究|音乐艺术|音乐与表演|黄钟|中国音乐学|人民音乐|星海音乐学院/.test(t)||(jName&&t.includes(jName)))&&t.length<=60)))return true;
- return false
+
+const JOURNAL_RE=/(?:第\s*\d+\s*期|总第\s*\d+\s*期|学报|音乐研究|音乐艺术|音乐与表演|黄钟|中国音乐学|中国音乐|人民音乐|星海音乐学院|中央音乐学院|上海音乐学院|南京艺术学院|武汉音乐学院|沈阳音乐学院|西安音乐学院|四川音乐学院|天津音乐学院|交响|音乐探索|音乐创作|乐府新声|当代音乐|歌剧|艺苑|艺术百家|文艺研究|美育|音乐生活|齐鲁艺苑|Journal of|Central Conservatory|Shanghai Conservatory|Musicology in China|MUSIC\s*&\s*PERFORMANCE)/i;
+const META_LINE_RE=/^(?:\[?\s*(?:DOI|中图分类号|文献标识码|文章编号|收稿日期|修回日期|基金项目|作者单位|通讯作者)\s*\]?\s*[:：]?)/i;
+const WATERMARK_RE=/China Academic Journal|All rights reserved|cnki\.net|中国知网|万方数据|维普资讯|超星|龙源期刊|http:\/\/www\.cnki/i;
+
+function makeNoiseCheck(d){
+ const jName=String(d.journal||'').trim();
+ const titleFull=compactKey(d.title||'');
+ const titleMain=compactKey(String(d.title||'').split(/——|—|：|:/)[0]);
+ const authorKey=compactKey(d.author||'');
+ const normYear=String(d.year||'').trim();
+ const isHeaderFooter=(t,y,b)=>{
+  const s=String(t||'').trim();
+  if(!s)return true;
+  if(WATERMARK_RE.test(s)||META_LINE_RE.test(s))return true;
+  const inTop=y<15.5,inBot=y>88.5||b>94;
+  if(inTop||inBot){
+   // 纯页码/装饰点线页码：·145· / - 145 - / 145 / —145— / 第 2 页
+   if(/^[·•\-—–−·\[\]()（）\s第页之/\\\d]{1,18}$/.test(s)&&/\d/.test(s))return true;
+   if(/^[·•\-—–−_\s]+$/.test(s))return true;
+   // 刊名 / 期号 / 英文刊名
+   if((JOURNAL_RE.test(s)||(jName&&s.includes(jName))||(normYear&&new RegExp(normYear+'\\s*[年./-]\\s*\\d{1,2}').test(s)))&&s.length<=72)return true;
+   // 页眉：作者：标题·页码· / 标题·页码 / 作者·标题 等
+   const k=compactKey(s);
+   if(k.length>=3&&s.length<=80){
+    const hasTitle=(titleMain.length>=4&&k.includes(titleMain.slice(0,Math.min(titleMain.length,10))))||(titleFull.length>=6&&k.includes(titleFull.slice(0,Math.min(titleFull.length,10))))||(titleFull.length>=6&&titleFull.includes(k));
+    const hasAuthor=authorKey.length>=2&&k.includes(authorKey);
+    const hasPageTail=/[·•\-—–]\s*\d{1,4}\s*[·•\-—–]?\s*$/.test(s)||/^\s*[·•\-—–]?\s*\d{1,4}\s*[·•\-—–]/.test(s)||/\s+\d{1,4}\s*$/.test(s);
+    if(hasTitle&&(hasAuthor||hasPageTail||inTop&&y<12.5||inBot))return true;
+    if(hasAuthor&&hasPageTail)return true;
+   }
+  }
+  // 极贴边缘的短乱码或单字页码
+  if((y<6.5||b>95.5)&&s.length<=36)return true;
+  // 明显是“沈伟：论整体序列音乐的接受困境·145·”这种位于任何上方边缘的标题页眉
+  if(y<20){
+   const k=compactKey(s);
+   if(authorKey.length>=2&&titleMain.length>=4&&k.startsWith(authorKey)&&k.includes(titleMain.slice(0,Math.min(titleMain.length,8)))&&/[·•\-—–]\s*\d{1,4}\s*[·•\-—–]?\s*$/.test(s))return true;
+  }
+  return false;
+ };
+ return isHeaderFooter;
+}
+
+const CAPTION_RE=/^(?:谱\s*例|例\s*谱|谱\s*例\s*\d|图\s*版|图\s*表|插\s*图|图|表|例|Ex\.?|Example|Fig\.?|Figure|Table)\s*(?:[一二三四五六七八九十\d]+[.\-—–\d]*|[A-Z]\b)/i;
+const isCaptionLine=t=>{
+ const s=String(t||'').trim();
+ if(!s||s.length>90)return false;
+ if(/^[谱图表格例]/.test(s)&&CAPTION_RE.test(s)&&!/[。！？]$/.test(s))return true;
+ if(/^(?:Ex\.?|Example|Fig\.?|Figure|Table)\s*\d/i.test(s)&&!/[。！？]$/.test(s))return true;
+ return false;
+};
+const formatCaption=t=>{
+ const s=String(t||'').trim();
+ const m=s.match(/^((?:谱例|例谱|图版|图表|插图|谱|图|表|例|Example|Ex\.?|Figure|Fig\.?|Table)\s*[一二三四五六七八九十\d]+(?:[.\-—–]\d+)?)\s*[:：]?\s*(.*)$/i);
+ if(m)return{label:m[1].replace(/\s+/g,''),rest:m[2].trim()};
+ return{label:'',rest:s};
 };
 const headingLevel=t=>{
- const s=t.replace(/\s+/g,'');
- if(s.length<2||s.length>44||/[。！？；]$/.test(s))return 0;
- if(/^(?:[一二三四五六七八九十]+、|引\s*言|绪\s*论|结\s*语|结\s*论|余\s*论|小\s*结|前\s*言|附\s*记|参考文献|注\s*释)$/.test(s)||/^[一二三四五六七八九十]+、[^\n]{1,36}$/.test(s))return 2;
- if(/^(?:（[一二三四五六七八九十]+）|\([一二三四五六七八九十]+\)|[1-9]\d?[、.．][^\d])/.test(s)&&s.length<=36)return 3;
- return 0
+ const s=String(t||'').replace(/\s+/g,'');
+ if(s.length<2||s.length>46||/[。！？；，]$/.test(s))return 0;
+ if(/^(?:[一二三四五六七八九十]+、|引\s*言|绪\s*论|结\s*语|结\s*论|余\s*论|小\s*结|前\s*言|附\s*记|参考文献|注\s*释|主要参考文献|尾\s*声)$/.test(s))return 2;
+ if(/^[一二三四五六七八九十]+、[^\n]{1,38}$/.test(s)&&!/^\d/.test(s))return 2;
+ if(/^(?:（[一二三四五六七八九十]+）|\([一二三四五六七八九十]+\))[^\n]{1,34}$/.test(s)&&!/[。；]$/.test(s))return 3;
+ if(/^[1-9]\d?(?:\.\d+)*[、.．\s][^\d\s]/.test(s)&&s.length<=36&&!/[。；]$/.test(s)&&!isCaptionLine(s))return 3;
+ return 0;
 };
+const isRefHead=t=>/^(?:参考文献|主要参考文献|References)$/i.test(String(t||'').replace(/\s+/g,''));
+const isFnHead=t=>/^(?:注\s*释|脚\s*注|Notes?)$/i.test(String(t||'').replace(/\s+/g,''));
+const isOcrNoiseFrag=t=>{
+ const s=String(t||'').trim();
+ if(!s)return true;
+ // 乐谱里被 OCR 误识出来的单字母/符号碎片（不含连续两个以上汉字，且非数字页码或带括号注号）
+ if(/^[\s\W_a-zA-Z0-9]{1,5}$/.test(s)&&!/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/.test(s)&&!/^[（(\[]\d{1,2}[）)\]]$/.test(s))return true;
+ return false;
+};
+
+/* 先按原始框分栏再各自 mergeSameY，彻底杜绝左右栏被拼成同一行！ */
+function orderPageRows(bodyRaw){
+ if(!bodyRaw.length)return{rows:[],twoCol:false,leftBounds:null,rightBounds:null};
+ const isRawSpan=it=>it[2]>46||(it[0]<40&&it[0]+it[2]>60);
+ const spanRaw=bodyRaw.filter(isRawSpan);
+ const colRaw=bodyRaw.filter(it=>!isRawSpan(it));
+ const leftRaw=colRaw.filter(it=>it[0]+it[2]/2<50&&it[0]+it[2]<54.5);
+ const rightRaw=colRaw.filter(it=>it[0]+it[2]/2>=50&&it[0]>45.5);
+ // 兜底未归类窄块（中心判定）
+ const placed=new Set([...spanRaw,...leftRaw,...rightRaw]);
+ for(const it of colRaw){if(!placed.has(it)){(it[0]+it[2]/2<50?leftRaw:rightRaw).push(it)}}
+ const twoCol=leftRaw.length>=2&&rightRaw.length>=2&&spanRaw.length<Math.max(6,bodyRaw.length*.62);
+ if(!twoCol){
+  return{rows:mergeSameY(bodyRaw).sort((a,b)=>a.y-b.y||a.x-b.x).map(r=>({...r,col:0})),twoCol:false,leftBounds:null,rightBounds:null};
+ }
+ const spans=mergeSameY(spanRaw).sort((a,b)=>a.y-b.y);
+ const leftMerged=mergeSameY(leftRaw).sort((a,b)=>a.y-b.y||a.x-b.x);
+ const rightMerged=mergeSameY(rightRaw).sort((a,b)=>a.y-b.y||a.x-b.x);
+ const lx0=Math.min(...leftMerged.map(r=>r.x)),lx1=Math.max(...leftMerged.map(r=>r.r));
+ const rx0=Math.min(...rightMerged.map(r=>r.x)),rx1=Math.max(...rightMerged.map(r=>r.r));
+ const out=[];
+ let cursorY=-1;
+ const emitBand=(yMin,yMax,bandIdx)=>{
+  const L=leftMerged.filter(r=>r.y>=yMin&&r.y<yMax);
+  const R=rightMerged.filter(r=>r.y>=yMin&&r.y<yMax);
+  for(const r of L)out.push({...r,col:bandIdx*10+1});
+  for(const r of R)out.push({...r,col:bandIdx*10+2});
+ };
+ let bandIdx=1;
+ for(let i=0;i<spans.length;i++){
+  const sp=spans[i],prevSp=spans[i-1];
+  if(!prevSp||sp.y-prevSp.b>3.8){
+   emitBand(cursorY,sp.y-.3,bandIdx++);
+  }
+  out.push({...sp,col:0,isSpan:true});
+  cursorY=sp.b+.1;
+ }
+ emitBand(cursorY,105,bandIdx);
+ return{rows:out,twoCol:true,leftBounds:[Math.max(4,lx0-1),Math.min(49.5,lx1+1)],rightBounds:[Math.max(50.5,rx0-1),Math.min(96,rx1+1)]};
+}
+
 function buildPaper(d,v,pages){
  const m=v.master,rawTitle=String(d.title||'').trim();
  const tParts=rawTitle.split(/——/);
  const mainTitle=tParts[0].trim(),subTitle=tParts.slice(1).join('——').trim();
- const normTitle=rawTitle.replace(/[\s—–\-：“”‘’"'\u3000·]/g,'');
- const authorNorm=String(d.author||'').replace(/\s+/g,'');
+ const normTitle=compactKey(rawTitle);
+ const authorNorm=compactKey(d.author||'');
+ const isNoise=makeNoiseCheck(d);
  let absText='',kwText='',authorBio='';
  const footnotes=[];
  const fnIndex=new Map();
- const blocks=[]; // {type:'page'|'h2'|'h3'|'p', page, text}
+ const refsList=[];
+ const blocks=[]; // {type:'page'|'h2'|'h3'|'p'|'cap'|'figSlot', page, text, y, figKind}
+ const pageLayouts=[]; // 供异步原页插图提取使用
 
  for(const pgObj of pages){
-  const pg=pgObj.page,raw=(pgObj.ocr53||[]).filter(x=>x&&String(x[4]||'').trim());
-  if(!raw.length){blocks.push({type:'page',page:pg});continue}
-  const allRows=mergeSameY(raw);
-  const bodyRaw=raw.filter(it=>it[1]>=7&&it[1]<=92&&!isNoiseLine(String(it[4]||'').trim(),it[1],d.journal));
-  const spanRaw=bodyRaw.filter(it=>it[0]<44&&it[0]+it[2]>56),colRaw=bodyRaw.filter(it=>!spanRaw.includes(it));
-  const leftRaw=colRaw.filter(it=>it[0]+it[2]/2<50),rightRaw=colRaw.filter(it=>it[0]+it[2]/2>=50); // 按中线分栏，每一行都归一栏，不漏不重
-  const twoCol=leftRaw.length>=6&&rightRaw.length>=6&&spanRaw.length<bodyRaw.length*.28;
+  const pg=pgObj.page;
+  const allRaw=(pgObj.ocr53||[]).filter(x=>x&&String(x[4]||'').trim());
+  const bodyRaw=allRaw.filter(it=>!isNoise(String(it[4]||'').trim(),it[1],it[1]+it[3]));
+  const layout=orderPageRows(bodyRaw);
+  const ordered=layout.rows;
 
-  let ordered=[];
-  if(twoCol){
-   const topSpan=mergeSameY(spanRaw.filter(it=>it[1]<34));
-   const botSpan=mergeSameY(spanRaw.filter(it=>it[1]>=34));
-   ordered=[
-    ...topSpan.map(r=>({...r,col:0})),
-    ...mergeSameY(leftRaw).map(r=>({...r,col:1})),
-    ...mergeSameY(rightRaw).map(r=>({...r,col:2})),
-    ...botSpan.map(r=>({...r,col:3}))
-   ];
-  }else{
-   ordered=allRows.map(r=>({...r,col:0}));
-  }
+  // 计算页内有效正文字数（排查像 m-p225 第 2 页那种空/纯图/OCR 缺失页）
+  const meaningfulChars=ordered
+   .filter(r=>!isOcrNoiseFrag(r.text))
+   .reduce((n,r)=>n+r.text.replace(/\s+/g,'').length,0);
+  const sparsePage=meaningfulChars<45;
 
-  // Median font height for footnote detection
-  const hs=ordered.map(r=>r.h).sort((a,b)=>a-b);
-  const medH=hs[Math.floor(hs.length*.5)]||1.4;
+  // 正文中位行高（排除极端短符号行）
+  const hs=ordered.filter(r=>r.text.length>=6).map(r=>r.h).sort((a,b)=>a-b);
+  const fallbackHs=ordered.map(r=>r.h).sort((a,b)=>a-b);
+  const medH=(hs.length?hs[Math.floor(hs.length*.5)]:fallbackHs[Math.floor(fallbackHs.length*.5)])||1.45;
 
-  // Separate footnotes / authorBio / abstract / keywords / body
+  // 分离页眉残留、作者简介、摘要、关键词、脚注、参考文献、题注与正文
   const colRows=[];
   let curFn=null;
   let inAbs=false;
+  let inRefs=false;
+  let prevFnY=-1;
+  let prevFnCol=null;
+  let seenBodyOnPage=false;
+  let prevRawRow=null;
+  const fnRowsThisPage=[];
+  const bodyTextRows=[]; // 用于插图检测时的精准正文文字覆盖掩码
+
   for(const row of ordered){
    const t=row.text;
-   if(isNoiseLine(t,row.y,d.journal))continue;
-   if(/^作者简介\s*[:：]/.test(t)){authorBio=(authorBio?authorBio+' ':'')+t;curFn=null;continue}
-   // Skip duplicated title / subtitle / author (with affiliation) on page 1
-   if(pg===1&&row.y<40){
-    const nt=t.replace(/[\s—–\-：“”‘’"'\u3000·]/g,'');
-    if(nt&&(nt===authorNorm||(authorNorm&&nt.startsWith(authorNorm)&&/[（(]/.test(t)&&t.length<=36)||(nt.length>=4&&(normTitle.includes(nt)||nt.includes(normTitle)))))continue;
+   if(isNoise(t,row.y,row.b))continue;
+   // 过滤第 1 页重复的论文主标题 / 副标题 / 作者（含单位）
+   if(pg===1&&row.y<40&&!seenBodyOnPage){
+    const nt=compactKey(t);
+    if(nt&&(nt===authorNorm||(authorNorm&&nt.startsWith(authorNorm)&&(t.length<=36||/[（(]/.test(t)))||(nt.length>=4&&(normTitle.includes(nt)||nt.includes(normTitle))))){
+     continue;
+    }
    }
-   // Footnote line
-   const fnM=t.match(/^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s*(.+)$/);
-   if(fnM&&(row.y>62||row.h<medH*.92)){
-    const num=CIRC.indexOf(fnM[1])+1;
-    curFn={page:pg,sym:fnM[1],num,key:`${pg}:${num}`,text:fnM[2].trim()};
-    footnotes.push(curFn);fnIndex.set(curFn.key,footnotes.length);continue
+   // 过滤纯乐谱识别碎片（避免把高音谱号/拍号/升降号当文字塞进正文！）
+   if(isOcrNoiseFrag(t)&&!CAPTION_RE.test(t)&&!headingLevel(t))continue;
+
+   // 作者简介（通常在首页底部或文末）
+   if(/^(?:作者简介|基金项目|收稿日期)\s*[:：]/.test(t)){
+    if(/^作者简介/.test(t))authorBio=(authorBio?authorBio+' ':'')+t;
+    curFn=null;prevFnY=-1;continue;
    }
-   if(curFn&&row.y>65&&row.h<medH*.92&&!headingLevel(t)&&!/^(?:摘\s*要|关键词)/.test(t)){
-    curFn.text+=t;continue
+   // 脚注行识别：支持 ①-⑳、[1]、⑴ 等，必须位于栏底/页底或字号明显偏小，避免吞正文！
+   const circM=t.match(/^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s*(.+)$/);
+   const brkFnM=!inRefs&&row.y>68&&row.h<medH*.92?t.match(/^([\[［（(]\d{1,2}[\]］）)])\s*(.+)$/):null;
+   if(circM&&(row.y>56||row.h<medH*.92||inFnZone(row,prevRawRow))){
+    const num=CIRC.indexOf(circM[1])+1;
+    curFn={page:pg,sym:circM[1],num,key:`${pg}:${num}`,text:circM[2].trim()};
+    footnotes.push(curFn);fnIndex.set(curFn.key,footnotes.length);
+    prevFnY=row.y;prevFnCol=row.col;fnRowsThisPage.push(row);prevRawRow=row;continue;
    }
-   curFn=null;
-   // Abstract & keywords on page 1 (supports 摘要： / [摘要] / 【摘要】)
-   if(pg===1&&/^(?:\[|【)?\s*摘\s*要\s*(?:\]|】)?\s*[:：]?/.test(t)){
-    inAbs=true;absText=t.replace(/^(?:\[|【)?\s*摘\s*要\s*(?:\]|】)?\s*[:：]?\s*/,'');continue
+   if(brkFnM){
+    const num=parseInt(brkFnM[1].replace(/\D/g,''),10);
+    if(num>0&&num<=20){
+     const sym=CIRC[num-1]||brkFnM[1];
+     curFn={page:pg,sym,num,key:`${pg}:${num}`,text:brkFnM[2].trim()};
+     footnotes.push(curFn);fnIndex.set(curFn.key,footnotes.length);
+     prevFnY=row.y;prevFnCol=row.col;fnRowsThisPage.push(row);prevRawRow=row;continue;
+    }
+   }
+   // 脚注续行（极其严格：必须同栏、紧邻、小字号、非标题、非摘要、非题注、非参考文献）
+   if(curFn&&row.col===prevFnCol&&row.y>=prevFnY-.8&&(row.y-prevFnY)<=Math.max(3.6,medH*2.45)&&row.h<medH*.93&&!headingLevel(t)&&!isCaptionLine(t)&&!/^(?:摘\s*要|关键词|中图分类号|参考文献)/.test(t)){
+    curFn.text+=t;prevFnY=row.y;fnRowsThisPage.push(row);prevRawRow=row;continue;
+   }
+   curFn=null;prevFnY=-1;prevFnCol=null;
+
+   // 第 1 页摘要 / 关键词（支持 摘要： / [摘要] / 【摘要】 / 内容提要）
+   if(pg===1&&!seenBodyOnPage&&/^(?:\[|【)?\s*(?:摘\s*要|内容提要|提\s*要)\s*(?:\]|】)?\s*[:：]?/.test(t)){
+    inAbs=true;absText=t.replace(/^(?:\[|【)?\s*(?:摘\s*要|内容提要|提\s*要)\s*(?:\]|】)?\s*[:：]?\s*/,'');prevRawRow=row;continue;
    }
    if(pg===1&&/^(?:\[|【)?\s*关\s*键\s*词\s*(?:\]|】)?\s*[:：]?/.test(t)){
-    inAbs=false;kwText=t.replace(/^(?:\[|【)?\s*关\s*键\s*词\s*(?:\]|】)?\s*[:：]?\s*/,'');continue
+    inAbs=false;kwText=t.replace(/^(?:\[|【)?\s*关\s*键\s*词\s*(?:\]|】)?\s*[:：]?\s*/,'');prevRawRow=row;continue;
    }
    if(inAbs){
-    if(row.y>68||headingLevel(t)||/^(?:\[|【)?(?:中图分类号|文献标识码|文章编号|DOI|Abstract|Key\s*words)/i.test(t)){inAbs=false}
-    else if(row.h<=medH*1.08&&row.x>8){absText+=t;continue}
+    const stopAbs=row.y>68||headingLevel(t)||/^(?:\[|【)?(?:中图分类号|文献标识码|文章编号|DOI|Abstract|Key\s*words|一、|引\s*言)/i.test(t)||(prevRawRow&&(row.y-prevRawRow.y)>Math.max(3.8,medH*2.6));
+    if(stopAbs){inAbs=false;}
+    else if(row.h<=medH*1.08){absText+=t;prevRawRow=row;continue;}
     else inAbs=false;
    }
-   colRows.push(row)
+
+   // 进入参考文献或注释标题
+   if(isRefHead(t)){inRefs=true;seenBodyOnPage=true;colRows.push({...row,isRefHead:true});bodyTextRows.push(row);prevRawRow=row;continue}
+   if(isFnHead(t)&&pg===pages.length){inRefs=false;prevRawRow=row;continue}
+
+   if(inRefs){
+    const refStart=/^(?:\[\d{1,3}\]|\d{1,3}[.、．]\s*\S)/.test(t);
+    if(refStart||!refsList.length)refsList.push({page:pg,text:t});
+    else refsList[refsList.length-1].text+=((/[A-Za-z0-9]/.test(refsList[refsList.length-1].text.slice(-1))&&/[A-Za-z0-9]/.test(t[0]))?' ':'')+t;
+    bodyTextRows.push(row);prevRawRow=row;continue;
+   }
+
+   seenBodyOnPage=true;
+   colRows.push(row);
+   bodyTextRows.push(row);
+   prevRawRow=row;
   }
+
+  // 把该页保存供插图检测（即使 sparsePage=true，也记下来以便整页补图）
+  pageLayouts.push({
+   page:pg,
+   hash:m.pg[pg-1]?.[0]||'',
+   twoCol:layout.twoCol,
+   leftBounds:layout.leftBounds,
+   rightBounds:layout.rightBounds,
+   bodyRows:bodyTextRows,
+   fnRows:fnRowsThisPage,
+   allRows:ordered,
+   sparsePage,
+   medH
+  });
 
   if(pg>1)blocks.push({type:'page',page:pg});
 
-  // Group colRows per column into paragraphs
-  const byCol=new Map();
-  for(const r of colRows){if(!byCol.has(r.col))byCol.set(r.col,[]);byCol.get(r.col).push(r)}
-  for(const rows of byCol.values()){
+  if(sparsePage){
+   // OCR 严重缺失或纯谱例/图表页：留出整页插图槽位，异步直接嵌入主题色融合原页图！
+   blocks.push({type:'figSlot',page:pg,fullPage:true,col:0,y0:7,y1:93,x0:2,x1:98,cap:''});
+   continue;
+  }
+
+  // 按阅读顺位分组拼接段落，同时保持通栏/左栏/右栏的精准插图锚点
+  const byBandCol=[];
+  for(const r of colRows){
+   const last=byBandCol.at(-1);
+   if(last&&last.col===r.col)last.rows.push(r);
+   else byBandCol.push({col:r.col,rows:[r]});
+  }
+  for(let si=0;si<byBandCol.length;si++){
+   const seg=byBandCol[si];
+   const rows=seg.rows;
    const xs=rows.map(r=>r.x).sort((a,b)=>a-b);
    const rs=rows.map(r=>r.r).sort((a,b)=>a-b);
    const baseX=xs[Math.floor(xs.length*.2)]??10;
    const colR=rs[Math.floor(rs.length*.85)]??90;
+   // 同一 band 的左栏 -> 右栏：若左栏末段未以句末标点收尾且右栏首行非标题/非缩进，无缝接成同一自然段
+   const prevSeg=byBandCol[si-1];
+   const isSameBandRight=prevSeg&&seg.col%10===2&&prevSeg.col%10===1&&Math.floor(seg.col/10)===Math.floor(prevSeg.col/10);
    let curP=null,prev=null;
-   for(const r of rows){
+   for(let ri=0;ri<rows.length;ri++){
+    const r=rows[ri];
+    if(r.isRefHead)continue;
     const hl=headingLevel(r.text);
     if(hl){
      if(curP){blocks.push(curP);curP=null}
-     blocks.push({type:hl===2?'h2':'h3',page:pg,text:r.text});
-     prev=null;continue
+     blocks.push({type:hl===2?'h2':'h3',page:pg,text:r.text,y:r.y,b:r.b,col:seg.col});
+     prev=null;continue;
     }
-    const indented=r.x>baseX+2.4;
-    const prevEnded=prev&&/[。！？：:”’》）]$/.test(prev.text)&&prev.r<colR-8.0;
-    const bigGap=prev&&(r.y-prev.y)>Math.max(3.8,medH*2.6);
+    if(isCaptionLine(r.text)){
+     if(curP){blocks.push(curP);curP=null}
+     blocks.push({type:'cap',page:pg,text:r.text,y:r.y,b:r.b,x:r.x,r:r.r,col:seg.col});
+     prev=null;continue;
+    }
+    const indented=r.x>baseX+2.3;
+    if(ri===0&&isSameBandRight&&!indented){
+     const tail=blocks.at(-1);
+     if(tail&&tail.type==='p'&&tail.page===pg&&!/[。！？：:”’》）]$/.test(tail.text)){
+      curP=tail;blocks.pop();
+      const a=curP.text.slice(-1),b=r.text[0];
+      curP.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+r.text;
+      curP.b=Math.max(curP.b,r.b);
+      prev=r;continue;
+     }
+    }
+    const prevEnded=prev&&/[。！？：:”’》）]$/.test(prev.text)&&prev.r<colR-7.5;
+    const bigGap=prev&&(r.y-prev.b)>Math.max(2.6,medH*2.2);
     if(!curP||indented||prevEnded||bigGap){
      if(curP)blocks.push(curP);
-     curP={type:'p',page:pg,text:r.text};
+     curP={type:'p',page:pg,text:r.text,y:r.y,b:r.b,col:seg.col};
     }else{
      const a=curP.text.slice(-1),b=r.text[0];
      curP.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+r.text;
+     curP.b=Math.max(curP.b,r.b);
     }
     prev=r;
    }
@@ -365,8 +562,13 @@ function buildPaper(d,v,pages){
   }
  }
 
- // Render structured paper DOM matching .pp-paper
- const article=h('article',{class:'pp-paper'});
+ function inFnZone(row,prev){
+  if(!prev)return false;
+  return row.y>60&&(row.y-prev.b)>1.6;
+ }
+
+ // 构造 1:1 对齐「我的论文」的 DOM 结构
+ const article=h('article',{class:'pp-paper mp-paper'});
  const head=h('header',{class:'pp-head'},
   m?.dir?h('p',{class:'pp-kicker'},m.dir):null,
   h('h1',{},mainTitle),
@@ -397,31 +599,279 @@ function buildPaper(d,v,pages){
    last=re.lastIndex;
   }
   if(last<txt.length)frag.append(txt.slice(last));
-  return frag
+  return frag;
  };
 
  let bi=0;
+ const pageBreakEls=new Map();
  for(const blk of blocks){
   if(blk.type==='page'){
-   article.append(h('div',{class:'mp-page-break','data-page':String(blk.page)},
+   const pb=h('div',{class:'mp-page-break','data-page':String(blk.page)},
     h('span',{},'第 '+blk.page+' 页'),
     h('button',{type:'button','data-scan-page':String(blk.page)},'查看原页 ↗')
-   ));
+   );
+   pageBreakEls.set(blk.page,pb);
+   article.append(pb);
+  }else if(blk.type==='figSlot'){
+   const ph=h('figure',{class:'pp-fig mp-fig mp-fig-pending','data-page':String(blk.page),'data-full':'1','data-y':'7'},
+    h('div',{class:'mp-fig-loading'},'正在载入第 '+blk.page+' 页原图…')
+   );
+   article.append(ph);
+  }else if(blk.type==='cap'){
+   const fc=formatCaption(blk.text);
+   const el=h('p',{class:'pp-cap','data-page':String(blk.page),'data-y':String(blk.y||0),'data-b':String(blk.b||0),'data-col':String(blk.col||0)});
+   if(fc.label)el.append(h('b',{},fc.label),'　',fc.rest);
+   else el.append(blk.text);
+   article.append(el);
   }else{
    bi++;
-   const el=h(blk.type,{'data-i':String(bi),'data-page':String(blk.page)});
+   const el=h(blk.type,{'data-i':String(bi),'data-page':String(blk.page),'data-y':String(blk.y||0),'data-b':String(blk.b||0),'data-col':String(blk.col||0)});
    el.append(renderInline(blk.text,blk.page));
    article.append(el);
   }
  }
+
  if(authorBio)article.append(h('p',{class:'pp-author-bio'},authorBio));
- if(footnotes.length){
-  article.append(h('section',{class:'mp-footnotes'},
-   h('h2',{},'注释'),
-   h('ol',{},footnotes.map((fn,idx)=>h('li',{id:'pp-fn-'+(idx+1)},`${fn.sym} ${fn.text}（第 ${fn.page} 页）`)))
-  ));
+
+ // 文末注释与参考文献：100% 复用「我的论文」.pp-back / .pp-notes / .pp-refs
+ if(footnotes.length||refsList.length){
+  const back=h('section',{class:'pp-back'});
+  if(footnotes.length){
+   back.append(
+    h('h2',{},'注释'),
+    h('ol',{class:'pp-notes mp-notes'},footnotes.map((fn,idx)=>h('li',{id:'pp-fn-'+(idx+1),'data-page':String(fn.page),'data-sym':fn.sym},
+     h('p',{},fn.text,h('span',{class:'mp-fn-pg'},`　（第 ${fn.page} 页）`))
+    )))
+   );
+  }
+  if(refsList.length){
+   back.append(
+    h('h2',{},'参考文献'),
+    h('ol',{class:'pp-refs'},refsList.map(rf=>h('li',{},h('p',{},rf.text.replace(/^\[\d{1,3}\]\s*/,'')))))
+   );
+  }
+  article.append(back);
  }
- return {article,footnotes}
+
+ return {article,footnotes,pageLayouts};
+}
+
+/* —— 从原页 WebP 自动检测并裁剪谱例 / 图表 / 插图 / 缺字区，像素级归一化背景融进主题色 —— */
+function loadImgFromBuf(buf){
+ return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(new Blob([buf],{type:'image/webp'}));
+  const img=new Image();
+  img.onload=()=>resolve({img,url});
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('img'))};
+  img.src=url;
+ });
+}
+
+/* 计算一块像素区域的纸底亮度并把白/泛黄/浅灰纸底转为完全透明 Alpha，无论浅色还是深色主题都 100% 无缝融入纸面色！ */
+function normalizePaperToWhite(ctx,w,h){
+ const id=ctx.getImageData(0,0,w,h),data=id.data;
+ const hist=new Uint32Array(256);
+ let total=0;
+ const step=Math.max(1,Math.floor((w*h)/18000));
+ for(let i=0;i<w*h;i+=step){
+  const p=i*4;
+  const lum=Math.round(data[p]*.299+data[p+1]*.587+data[p+2]*.114);
+  hist[lum]++;total++;
+ }
+ let acc=0,paperLum=248;
+ for(let l=255;l>=120;l--){acc+=hist[l];if(acc>=total*.12){paperLum=l;break}}
+ const whiteFloor=Math.max(175,paperLum-14);
+ const blackCeil=Math.max(35,Math.min(110,paperLum-118));
+ const span=Math.max(30,whiteFloor-blackCeil);
+ let hasColor=false,inkCount=0;
+ for(let i=0;i<w*h;i+=step){
+  const p=i*4;
+  const mx=Math.max(data[p],data[p+1],data[p+2]),mn=Math.min(data[p],data[p+1],data[p+2]);
+  if(mx-mn>42){hasColor=true;break}
+ }
+ for(let p=0;p<data.length;p+=4){
+  const r=data[p],g=data[p+1],b=data[p+2];
+  const lum=r*.299+g*.587+b*.114;
+  if(hasColor){
+   const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+   if(lum>=whiteFloor&&mx-mn<26){
+    data[p+3]=0; // 纸底直接完全透明，100% 显示底下主题色
+   }else{
+    inkCount++;
+   }
+  }else{
+   // 灰度谱例/线图/表格/原页扫描：用墨色透明度表示笔画，背景真正 Alpha=0！
+   if(lum>=whiteFloor){
+    data[p+3]=0;
+   }else{
+    const darkness=Math.max(0,Math.min(1,(whiteFloor-lum)/span));
+    const alpha=Math.min(255,Math.round(Math.pow(darkness,0.78)*255));
+    // 统一成极深墨色，暗色主题下用 CSS brightness/invert 直接变成柔和暖白墨色，背景永远透明！
+    data[p]=22;data[p+1]=18;data[p+2]=14;data[p+3]=alpha;
+    if(alpha>30)inkCount++;
+   }
+  }
+ }
+ ctx.putImageData(id,0,0);
+ return{hasColor,inkRatio:inkCount/(w*h)};
+}
+
+/* 在给定区域内找连续空白文字带里真正有墨迹的图形/谱例/表格框 */
+function detectFigureRegions(ctx,W,H,layout){
+ if(layout.sparsePage){
+  // 缺字页 / 纯谱例页：截取页眉下到页脚上的完整主体，再去白边
+  return[{x0:2,y0:7,x1:98,y1:93,full:true}];
+ }
+ const sampleW=Math.min(240,W),sampleH=Math.min(340,H);
+ const tmp=document.createElement('canvas');tmp.width=sampleW;tmp.height=sampleH;
+ const tctx=tmp.getContext('2d',{willReadFrequently:true});
+ tctx.drawImage(ctx.canvas,0,0,sampleW,sampleH);
+ const px=tctx.getImageData(0,0,sampleW,sampleH).data;
+
+ // 估算全局纸底亮度
+ let lumSum=0,lumCnt=0;
+ const ls=[];
+ for(let i=0;i<sampleW*sampleH;i+=17){
+  const p=i*4;ls.push(px[p]*.299+px[p+1]*.587+px[p+2]*.114);
+ }
+ ls.sort((a,b)=>a-b);
+ const bgLum=ls[Math.floor(ls.length*.88)]||245;
+ const inkThr=Math.max(120,bgLum-32);
+
+ // 按区域（通栏 / 若双栏则也扫左栏、右栏）检查非文字覆盖带
+ const regions=[];
+ const textCovered=(x0p,x1p,yp)=>{
+  const rows=layout.bodyRows.concat(layout.fnRows||[]);
+  for(const r of rows){
+   if(isOcrNoiseFrag(r.text))continue;
+   if(yp>=r.y-.6&&yp<=r.b+.6){
+    const ox=Math.max(0,Math.min(x1p,r.r)-Math.max(x0p,r.x));
+    const rw=Math.max(1,r.r-r.x);
+    if(ox/rw>0.25||ox>14)return true;
+   }
+  }
+  return false;
+ };
+
+ const scanBand=(x0p,x1p,yStart,yEnd,minHeightPct,minInkRatio,tag)=>{
+  const x0=Math.max(0,Math.floor(x0p/100*sampleW));
+  const x1=Math.min(sampleW,Math.ceil(x1p/100*sampleW));
+  const bw=Math.max(1,x1-x0);
+  const y0=Math.max(0,Math.floor(yStart/100*sampleH));
+  const y1=Math.min(sampleH,Math.ceil(yEnd/100*sampleH));
+  let open=-1;
+  const rawBands=[];
+  for(let y=y0;y<y1;y++){
+   const yp=(y+0.5)/sampleH*100;
+   const covered=textCovered(x0p,x1p,yp);
+   if(!covered){
+    if(open<0)open=y;
+   }else{
+    if(open>=0){rawBands.push([open,y]);open=-1}
+   }
+  }
+  if(open>=0)rawBands.push([open,y1]);
+
+  for(const [by0,by1] of rawBands){
+   const hp=(by1-by0)/sampleH*100;
+   if(hp<minHeightPct)continue;
+   let ink=0,tot=0;
+   let minX=x1,maxX=x0,minY=by1,maxY=by0;
+   for(let y=by0;y<by1;y++){
+    for(let x=x0;x<x1;x++){
+     const p=(y*sampleW+x)*4;
+     const lum=px[p]*.299+px[p+1]*.587+px[p+2]*.114;
+     if(lum<inkThr){
+      ink++;
+      if(x<minX)minX=x;if(x>maxX)maxX=x;
+      if(y<minY)minY=y;if(y>maxY)maxY=y;
+     }
+     tot++;
+    }
+   }
+   const ratio=tot?ink/tot:0;
+   const boxHp=(maxY-minY+1)/sampleH*100;
+   const boxWp=(maxX-minX+1)/sampleW*100;
+   // 过滤纯页边阴影、单条脚注横线（很细 < 2.2% 页高）与纯白留白
+   if(ratio>=minInkRatio&&boxHp>=Math.max(2.8,minHeightPct*.55)&&boxWp>=14){
+    regions.push({
+     x0:Math.max(0,(minX/sampleW*100)-1.6),
+     x1:Math.min(100,((maxX+1)/sampleW*100)+1.6),
+     y0:Math.max(0,(minY/sampleH*100)-1.1),
+     y1:Math.min(100,((maxY+1)/sampleH*100)+1.1),
+     areaPct:boxWp*boxHp,
+     tag
+    });
+   }
+  }
+ };
+
+ // 第 1 轮：通栏扫描（排除顶部页眉 y<9、底部页脚 y>91，以及第 1 页标题区）
+ const yTop=layout.page===1?Math.min(42,Math.max(12,...(layout.bodyRows.slice(0,1).map(r=>r.y-1)))):9;
+ const yBot=layout.fnRows?.length?Math.min(91,Math.min(...layout.fnRows.map(r=>r.y))-1.5):91;
+ if(yBot>yTop+6)scanBand(4,96,yTop,yBot,4.8,0.0045,'full');
+
+ // 第 2 轮：如果是双栏页，也分别扫左栏和右栏的栏内插图/谱例
+ if(layout.twoCol&&layout.leftBounds&&layout.rightBounds){
+  scanBand(layout.leftBounds[0],layout.leftBounds[1],yTop,yBot,5.2,0.0055,'left');
+  scanBand(layout.rightBounds[0],layout.rightBounds[1],yTop,yBot,5.2,0.0055,'right');
+ }
+
+ // 去重：如果栏内区域已被通栏区域大面积包含则丢弃
+ const uniq=[];
+ regions.sort((a,b)=>b.areaPct-a.areaPct);
+ for(const r of regions){
+  const dup=uniq.some(u=>{
+   const ox=Math.max(0,Math.min(u.x1,r.x1)-Math.max(u.x0,r.x0));
+   const oy=Math.max(0,Math.min(u.y1,r.y1)-Math.max(u.y0,r.y0));
+   const inter=ox*oy;
+   const ra=(r.x1-r.x0)*(r.y1-r.y0);
+   return ra>0&&inter/ra>0.55;
+  });
+  if(!dup)uniq.push(r);
+ }
+ return uniq.sort((a,b)=>a.y0-b.y0||a.x0-b.x0);
+}
+
+/* 对裁出的图形再做一次精确像素白边修剪 */
+function cropAndNormalize(srcCanvas,reg){
+ const W=srcCanvas.width,H=srcCanvas.height;
+ const sx=Math.max(0,Math.floor(reg.x0/100*W));
+ const sy=Math.max(0,Math.floor(reg.y0/100*H));
+ const sw=Math.max(10,Math.min(W-sx,Math.ceil((reg.x1-reg.x0)/100*W)));
+ const sh=Math.max(10,Math.min(H-sy,Math.ceil((reg.y1-reg.y0)/100*H)));
+ const c=document.createElement('canvas');c.width=sw;c.height=sh;
+ const ctx=c.getContext('2d',{willReadFrequently:true});
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,sw,sh);
+ ctx.drawImage(srcCanvas,sx,sy,sw,sh,0,0,sw,sh);
+ const info=normalizePaperToWhite(ctx,sw,sh);
+ if(info.inkRatio<0.0025&&!reg.full)return null;
+
+ // 修剪四周完全透明的边距（Alpha > 20 视为墨迹）
+ const id=ctx.getImageData(0,0,sw,sh).data;
+ let tx0=sw,tx1=0,ty0=sh,ty1=0;
+ for(let y=0;y<sh;y++){
+  for(let x=0;x<sw;x++){
+   const a=id[(y*sw+x)*4+3];
+   if(a>20){
+    if(x<tx0)tx0=x;if(x>tx1)tx1=x;
+    if(y<ty0)ty0=y;if(y>ty1)ty1=y;
+   }
+  }
+ }
+ if(tx1<=tx0||ty1<=ty0)return null;
+ const pad=10;
+ tx0=Math.max(0,tx0-pad);ty0=Math.max(0,ty0-pad);
+ tx1=Math.min(sw-1,tx1+pad);ty1=Math.min(sh-1,ty1+pad);
+ const cw=tx1-tx0+1,ch=ty1-ty0+1;
+ const out=document.createElement('canvas');out.width=cw;out.height=ch;
+ out.getContext('2d').drawImage(c,tx0,ty0,cw,ch,0,0,cw,ch);
+ return new Promise(resolve=>{
+  out.toBlob(blob=>{
+   if(!blob){resolve(null);return}
+   resolve({blob,w:cw,h:ch,hasColor:info.hasColor});
+  },'image/png');
+ });
 }
 
 /* 论文交给书库阅读页：返回同一种条目，图和文字取自加密文件 */
@@ -442,7 +892,30 @@ document.addEventListener('mousedown',e=>{const layer=document.body.classList.co
  const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up)};
  document.addEventListener('mousemove',move);document.addEventListener('mouseup',up)});
 
-return{doc,content,buildPaper,page:env.page,warm,
+/* 提取某一页的谱例/图表/缺字区并返回主题色融合图像数据 */
+async function extractFiguresForPage(layout){
+ if(!layout?.hash)return[];
+ const buf=await env.page(layout.hash,'low');
+ const {img,url}=await loadImgFromBuf(buf);
+ try{
+  const W=img.naturalWidth,H=img.naturalHeight;
+  if(!W||!H)return[];
+  const srcCanvas=document.createElement('canvas');srcCanvas.width=W;srcCanvas.height=H;
+  const ctx=srcCanvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(img,0,0);
+  const regs=detectFigureRegions(ctx,W,H,layout);
+  const out=[];
+  for(const reg of regs){
+   const res=await cropAndNormalize(srcCanvas,reg);
+   if(res)out.push({...res,y0:reg.y0,y1:reg.y1,x0:reg.x0,x1:reg.x1,full:!!reg.full,tag:reg.tag||'full'});
+  }
+  return out;
+ }finally{
+  URL.revokeObjectURL(url);
+ }
+}
+
+return{doc,content,buildPaper,extractFiguresForPage,page:env.page,warm,
  known:async()=>{if(env.ready()&&used())await load().catch(()=>{})},
  noted:()=>D?D.papers.filter(p=>mine(p).length).map(p=>doc('m-'+p.id)):[],
  wait(id){if(D||!env.ready())return false;load().then(()=>{if(location.hash.includes(id))env.again()},()=>{});return true},
