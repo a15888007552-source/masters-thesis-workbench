@@ -6025,7 +6025,7 @@ initRT();
     if (!name || !el || el.querySelector(':scope > .mw-glyph')) return;
     if (end) el.append(glyph(name)); else el.prepend(glyph(name));
   }
-  const icons={home:'progress',adv:'search',nav:'shelf',opera:'music',chapters:'guide',roundtable:'round'};
+  const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'music',chapters:'guide',roundtable:'round'};
   const filters={'格洛夫词条':'guide','有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
   const types={'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','工具书':'guide','笔记':'note'};
   function tree(el) {

@@ -390,6 +390,8 @@ body.wb .wb-quick:focus-within {
 }
 
 body.wb .wb-quick svg {
+  position: static;
+  flex: none;
   width: 14px;
   height: 14px;
   color: var(--db-rail-muted) !important;
@@ -490,6 +492,7 @@ body.wb .ch-tree a:hover {
 body.wb .ch-tree a.is-on,
 body.wb .ch-tree a[aria-current="page"],
 body.wb .ch-tree a[aria-current="true"],
+body.wb .ch-tree .branch.t0[aria-current="true"],
 body.wb .ch-tree .on {
   color: var(--db-clay-ink) !important;
   background: transparent !important;
@@ -653,7 +656,7 @@ body.wb .ch-done:hover {
 
 body.wb .chapter-tabs {
   position: sticky;
-  top: 88px;
+  top: 0;
   z-index: 30;
   background: var(--db-bg) !important;
   backdrop-filter: none !important;
@@ -1045,8 +1048,8 @@ body.wb .ch-write textarea {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent 31px,
-    var(--db-line) 31px,
+    transparent calc(32px - 1px / var(--density, 1)),
+    var(--db-line) calc(32px - 1px / var(--density, 1)),
     var(--db-line) 32px
   ) !important;
   border: 0 !important;
@@ -1607,8 +1610,8 @@ body.wb #jot {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent 31px,
-    var(--db-line) 31px,
+    transparent calc(32px - 1px / var(--density, 1)),
+    var(--db-line) calc(32px - 1px / var(--density, 1)),
     var(--db-line) 32px
   ) !important;
   border: 0 !important;
@@ -3360,7 +3363,7 @@ body.wb .gp115-open-btn{border:0;background:transparent;box-shadow:none;padding:
 body.wb .gp115-open-btn:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* 全稿译名与术语一致性巡检 */
-body.wb .au115{display:grid;gap:12px}
+body.wb .au115{display:grid;gap:12px;align-content:start}
 body.wb .au115-sum{display:flex;flex-wrap:wrap;gap:6px 26px;padding:6px 0 10px;border-bottom:1px solid var(--db-line)}
 body.wb .au115-kpi{display:inline-flex;align-items:baseline;gap:7px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;box-shadow:none;padding:4px 2px;min-height:0;cursor:pointer;color:var(--db-ink-2);font:14px/1.4 var(--ed-sans)}
 body.wb .au115-kpi b{font:600 22px/1.2 var(--ed-serif);font-variant-numeric:tabular-nums;color:var(--db-ink)}
@@ -3398,4 +3401,51 @@ body.wb .au115-clean{color:var(--db-sage)!important}
  body.wb .gp115-stage{grid-template-columns:1fr}
  body.wb .gp115-canvas{height:480px;min-height:420px}
  body.wb .gp115-side{max-height:none;padding-left:0}
+}
+
+/* ===== 排版修补：只纠正错位、重叠和溢出 ===== */
+/* 章节页：标题和“改名”靠左，操作靠右，窄了整块换行 */
+body.wb .ch-heading{flex-wrap:wrap;row-gap:10px}
+body.wb .ch-heading:has(>.ch-done){justify-content:flex-start!important}
+body.wb .ch-heading:has(>.ch-done)>.cb-add{margin-left:auto}
+body.wb .ch-head-r :is(button,a){white-space:nowrap;flex:none}
+/* 左栏的标题、章节、工具对齐到同一条线 */
+@media(min-width:801px){
+ body.wb .ch-tree h2{margin-inline:0!important}
+ body.wb .ch-tree .wb-ghost,body.wb .ch-tree .ch-tools{margin-inline:2px}
+}
+/* 981px 以下是整页滚动，分节栏停在页头下面 */
+@media(max-width:980px){body.wb .chapter-tabs{top:89px}}
+/* 检索结果：同一行的条目顶端对齐，分册按钮归在自己的条目里 */
+body.wb .records:not(.lib-list *) .record{align-items:start;align-content:start}
+body.wb .records .badges{row-gap:2px}
+body.wb .folio-set .record{border-bottom:0!important}
+body.wb .records:not(.lib-list *) .folio-set{margin-inline:-10px}
+body.wb .records:not(.lib-list *) .folio-set .record{margin-inline:0}
+body.wb .records:not(.lib-list *) .folio-set .parts{padding-left:80px}
+body.wb .lib-list .record{margin-inline:0}
+/* 标题字体和链接大小跟其他页一致 */
+body.wb .wb-data h1,body.wb .denied h1{font-family:var(--ed-serif)}
+body.wb .wb-data .data-row>a{font-size:15px;font-weight:600}
+/* 漏了样式的按钮 */
+body.wb button:is(.jump,.existing30){border:1px solid var(--db-line-2);border-radius:3px;background:transparent;color:var(--db-clay-ink);padding:6px 13px;font:500 14px/1.5 var(--ed-sans);cursor:pointer}
+body.wb button:is(.jump,.existing30):hover{background:var(--db-clay-soft)}
+body.wb button.retry87{border:0;background:transparent;color:var(--db-clay-ink);padding:0 2px;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px){
+ body.wb .wb-quick{display:none!important}
+ body.wb .wb-nav{grid-column:1/-1!important}
+ body.wb .lib-list{overflow:visible;--wb-top:88px}
+ body.wb .lib-tools{top:88px}
+ body.wb .records:not(.lib-list *) .folio-set .parts{padding-left:10px}
+ body.wb .ch-tree{padding:6px 12px!important;border-right:0!important;border-bottom:1px solid var(--db-line)!important}
+ body.wb .ch-tree :is(.wb-ghost,.ch-tools){flex:none;margin:0 2px;white-space:nowrap}
+ body.wb .ch-tree .branch span{white-space:nowrap}
+ body.wb .ch-main{padding:22px 18px 60px!important}
+ body.wb .ch-heading{align-items:flex-start!important}
+ body.wb .tb107-names{overflow-x:auto}
+ body.wb .tb107-nm{min-width:760px}
+ body.wb .cl107-row{grid-template-columns:minmax(0,1fr);gap:12px}
+ body.wb .ch-head-r{flex-wrap:wrap;gap:8px 12px!important}
+ body.wb .ol-seg{flex-wrap:wrap;border-right:0!important;padding-right:0!important}
+ body.wb.reading .strip .controls{flex:1 1 100%;justify-content:flex-start}
 }

@@ -204,7 +204,7 @@ function openRestore(title,old){
  dlg.onclick=e=>{if(e.target===dlg)dlg.close()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal()
 }
 function backupView(){
- const box=h('section',{class:'bk107-page'},h('h2',{},'每天的备份')),list=h('div',{class:'bk107-days'},h('p',{class:'bk107-none'},'正在载入…'));box.append(list);
+ const box=h('section',{class:'bk107-page'},h('h2',{},'每天的备份')),needOpen='进入完整书库后，这里会列出每天的备份。',list=h('div',{class:'bk107-days'},h('p',{class:'bk107-none'},env.cloud()?'正在载入…':needOpen));box.append(list);
  // 两台设备改了同一处时，没有留下的那一份
  (async()=>{
   const rows=await (await cloud()).drafts();if(!rows.length)return;
@@ -215,7 +215,7 @@ function backupView(){
   try{let j=JSON.parse(await f.text());if(j.format==='thesis-notes-enc-v1')j={format:'thesis-notes-v1',data:await (await cloud()).openBox(j.box)};if(j.format!=='thesis-notes-v1'||!j.data||Object.keys(j.data).some(k=>!k.startsWith('thesis:v1:')))throw 0;openRestore(f.name.replace(/\.json$/,''),S24().validate(j.data))}catch{message('这不是工作台的笔记备份。')}
  }});
  const draw=async()=>{
-  let H;try{H=(await history()).data}catch{list.replaceChildren(h('p',{class:'bk107-none'},'云端备份没有载入，联网后再打开。'));return}
+  let H;try{H=(await history()).data}catch{list.replaceChildren(h('p',{class:'bk107-none'},env.cloud()?'云端备份没有载入，联网后再打开。':needOpen));return}
   const rows=H.days;
   list.replaceChildren(...rows.map(x=>h('div',{class:'bk107-day'},h('b',{},x.label?x.label:x.name),h('span',{},new Date(x.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' 存'),h('span',{},x.notes+' 条批注'),btn('查看和恢复',async()=>{try{openRestore(x.label?'恢复之前的笔记':x.name+' 的笔记',S24().dayData(H,x.name))}catch{message('这份备份读不出来。')}}))));
   if(!rows.length)list.append(h('p',{class:'bk107-none'},'还没有备份。'))
