@@ -10,7 +10,8 @@ OWNER='a15888007552-source'
 STATE=Path(os.environ.get('THESIS_SHARDS',r'D:\tools\workbench-ops\vault-shards'))
 KEPT=STATE/'kept'
 NAME=re.compile(r'[0-9a-f]{64}\.bin')
-WORKERS=max(1,min(9,int(os.environ.get('THESIS_PUSH_WORKERS','4'))))
+WORKERS=max(1,min(9,int(os.environ.get('THESIS_PUSH_WORKERS','2'))))
+BATCH_BYTES=max(5,int(os.environ.get('THESIS_PUSH_BATCH_MB','35')))*1024*1024
 _PRINT_LOCK=threading.Lock()
 
 def log(msg):
@@ -18,11 +19,15 @@ def log(msg):
         print(msg,flush=True)
 
 def git(folder,*args,data=None,env=None):
+    net=args and args[0] in ('fetch','push')
+    extra=['-c','http.postBuffer=524288000','-c','http.lowSpeedLimit=1024','-c','http.lowSpeedTime=60'] if net else []
     for wait in (3,10,0):
-        r=sp.run(['git','-c','credential.helper=','-c','credential.helper=!gh auth git-credential','-c','pack.window=0',*args],
+        r=sp.run(['git','-c','credential.helper=','-c','credential.helper=!gh auth git-credential','-c','pack.window=0',*extra,*args],
                  cwd=folder,input=data,capture_output=True,env={**os.environ,**(env or {})})
-        if not r.returncode or args[0] not in ('fetch','push'):break
-        time.sleep(wait)
+        if not r.returncode or not net:break
+        if wait:
+            log(f'  retrying git {args[0]} in {folder.name} after {wait}s...')
+            time.sleep(wait)
     if r.returncode:raise SystemExit(f'git {args[0]} failed in {folder}: '+r.stderr.decode('utf8','replace')[-500:])
     return r.stdout.decode('utf8','replace')
 
@@ -42,19 +47,40 @@ def missing(n,local):
     have=set(git(repo,'ls-tree','-r','--name-only','origin/main').split())
     return repo,sorted(p for p in local if shard(p)==n and p not in have)
 
+def chunk_files(files):
+    """Group files into ~BATCH_BYTES batches so each HTTPS push stays fast and resumable."""
+    batches,cur,cur_sz=[],[],0
+    for p in files:
+        sz=Path('vault',p).stat().st_size
+        if cur and cur_sz+sz>BATCH_BYTES:
+            batches.append((cur,cur_sz))
+            cur,cur_sz=[],0
+        cur.append(p);cur_sz+=sz
+    if cur:batches.append((cur,cur_sz))
+    return batches
+
 def publish(n,repo,files,who):
     for p in files:
         if hashlib.sha256(Path('vault',p).read_bytes()).hexdigest()!=p.split('/')[1][:-4]:raise SystemExit('Corrupt file '+p)
-    paths='\n'.join(str(Path('vault',p).resolve()).replace('\\','/') for p in files)+'\n'
-    ids=git(repo,'hash-object','-w','--no-filters','--stdin-paths',data=paths.encode()).split()
-    if len(ids)!=len(files):raise SystemExit('hash-object returned too few ids')
-    lines=['100644 '+i+'\t'+p for i,p in zip(ids,files)]
+    batches=chunk_files(files)
     env={'GIT_INDEX_FILE':str(repo/'push.index')}
-    git(repo,'read-tree','origin/main',env=env)
-    git(repo,'update-index','--index-info',data=('\n'.join(lines)+'\n').encode(),env=env)
-    tree=git(repo,'write-tree','--missing-ok',env=env).strip()
-    commit=git(repo,'commit-tree',tree,'-p','origin/main','-m',f'Add {len(files)} encrypted files',env=who).strip()
-    git(repo,'push','-q','origin',commit+':refs/heads/main')
+    parent='origin/main'
+    git(repo,'read-tree',parent,env=env)
+    for idx,(batch,sz) in enumerate(batches,1):
+        t0=time.time()
+        paths='\n'.join(str(Path('vault',p).resolve()).replace('\\','/') for p in batch)+'\n'
+        ids=git(repo,'hash-object','-w','--no-filters','--stdin-paths',data=paths.encode()).split()
+        if len(ids)!=len(batch):raise SystemExit('hash-object returned too few ids')
+        lines=['100644 '+i+'\t'+p for i,p in zip(ids,batch)]
+        git(repo,'update-index','--index-info',data=('\n'.join(lines)+'\n').encode(),env=env)
+        tree=git(repo,'write-tree','--missing-ok',env=env).strip()
+        commit=git(repo,'commit-tree',tree,'-p',parent,'-m',f'Add {len(batch)} encrypted files',env=who).strip()
+        git(repo,'push','-q','origin',commit+':refs/heads/main')
+        git(repo,'update-ref','refs/remotes/origin/main',commit)
+        parent=commit
+        dt=time.time()-t0
+        tag=f' [{idx}/{len(batches)}]' if len(batches)>1 else ''
+        log(f'  thesis-vault-{n}{tag}: pushed {len(batch)} files ({sz/1048576:.1f} MB) in {dt:.0f}s')
 
 def live(n,path):
     url=f'https://{OWNER}.github.io/thesis-vault-{n}/{path}'
@@ -79,7 +105,8 @@ def main(dry,keeping):
     who={'GIT_AUTHOR_NAME':name,'GIT_AUTHOR_EMAIL':mail,'GIT_COMMITTER_NAME':name,'GIT_COMMITTER_EMAIL':mail}
     def sync_shard(n):
         repo,files=missing(n,local)
-        log(f'thesis-vault-{n}: {len(files)} new')
+        mb=sum(Path('vault',p).stat().st_size for p in files)/1048576 if files else 0.0
+        log(f'thesis-vault-{n}: {len(files)} new'+(f' ({mb:.1f} MB)' if files else ''))
         if files and not dry:
             publish(n,repo,files,who)
             return (n,files[-1])
@@ -94,6 +121,7 @@ def main(dry,keeping):
     sent.sort(key=lambda x:x[0])
     slow=[]
     if sent:
+        log(f'Waiting for GitHub Pages to serve {len(sent)} updated shard(s)...')
         with cf.ThreadPoolExecutor(max_workers=min(len(sent),9)) as pool:
             live_futs={pool.submit(live,n,p):n for n,p in sent}
             for fut in cf.as_completed(live_futs):
