@@ -291,18 +291,33 @@ function makeNoiseCheck(d){
  return isHeaderFooter;
 }
 
-const CAPTION_RE=/^(?:谱\s*例|例\s*谱|谱\s*例\s*\d|图\s*版|图\s*表|插\s*图|图|表|例|Ex\.?|Example|Fig\.?|Figure|Table)\s*(?:[一二三四五六七八九十\d]+[.\-—–\d]*|[A-Z]\b)/i;
+const CAPTION_RE=/^(?:谱\s*例|例\s*谱|谱\s*例\s*\d|图\s*版|图\s*表|插\s*图|图|表|例|Ex\.?|Example|Fig\.?|Figure|Table)\s*(?:[一二三四五六七八九十\d]+(?:[.\-—–]\d+)?|[A-Z]\b)/i;
+const CAPTION_VERB_RE=/^(?:[①②③④⑤⑥⑦⑧⑨⑩]|\s)*(?:是|为|中|里|内|的|所|显示|表明|说明|反映|列出|列举|给出|展示|证明|证实|汇总了|统计了|概括了|归纳了|可知|可见|呈现|体现|囊括|涵盖|分别|主要|系|即|由|从|在|对|将|把|以|按|据|据于|通过|可以|能够)/;
 const isCaptionLine=t=>{
  const s=String(t||'').trim();
- if(!s||s.length>90)return false;
- if(/^[谱图表格例]/.test(s)&&CAPTION_RE.test(s)&&!/[。！？]$/.test(s))return true;
- if(/^(?:Ex\.?|Example|Fig\.?|Figure|Table)\s*\d/i.test(s)&&!/[。！？]$/.test(s))return true;
- return false;
+ if(!s||s.length>72||/[。！？，；]$/.test(s))return false;
+ const m=s.match(/^((?:谱\s*例|例\s*谱|图\s*版|图\s*表|插\s*图|谱|图|表|例|Ex\.?|Example|Fig\.?|Figure|Table)\s*[一二三四五六七八九十\d]+(?:[.\-—–]\d+)?)\s*([:：]?)\s*(.*)$/i);
+ if(!m)return false;
+ const sep=m[2],rest=m[3].trim();
+ // 若无冒号，且紧跟“是/为/中/显示/列出/可知”等正文谓语，绝不是题注！
+ if(!sep&&CAPTION_VERB_RE.test(rest))return false;
+ // 避免把“表1 是20世纪……”这类被 OCR 拆掉后半句的普通段落行误判为题注
+ if(!sep&&rest.length>=2&&/^(?:是|为|中|显示|列出|可见|可知|反映|说明|证明|分别|汇总了)/.test(rest))return false;
+ if(rest.length>56)return false;
+ return true;
 };
 const formatCaption=t=>{
  const s=String(t||'').trim();
- const m=s.match(/^((?:谱例|例谱|图版|图表|插图|谱|图|表|例|Example|Ex\.?|Figure|Fig\.?|Table)\s*[一二三四五六七八九十\d]+(?:[.\-—–]\d+)?)\s*[:：]?\s*(.*)$/i);
- if(m)return{label:m[1].replace(/\s+/g,''),rest:m[2].trim()};
+ // 严禁把“表1 20世纪”误拼成“表1.20”！只有数字紧贴点号才算二级编号
+ const m=s.match(/^((?:谱例|例谱|图版|图表|插图|谱|图|表|例|Example|Ex\.?|Figure|Fig\.?|Table)\s*[一二三四五六七八九十\d]+(?:\.\d+(?=\s|$|[:：]))?)\s*[:：]?\s*(.*)$/i);
+ if(m){
+  // 若匹配成 表1.20 且后接“世纪/年/个/位/种/项/首/部/章”，拆回 表1 + 20世纪
+  if(/\.\d+$/.test(m[1])&&/^(?:世纪|年|个|位|种|项|首|部|章|小节|页|拍|人|国)/.test(m[2])){
+   const parts=m[1].split('.');
+   return{label:parts[0].replace(/\s+/g,''),rest:parts[1]+m[2]};
+  }
+  return{label:m[1].replace(/\s+/g,''),rest:m[2].trim()};
+ }
  return{label:'',rest:s};
 };
 const headingLevel=t=>{
@@ -727,14 +742,14 @@ function normalizePaperToWhite(ctx,w,h){
     inkCount++;
    }
   }else{
-   // 灰度谱例/线图/表格/原页扫描：用墨色透明度表示笔画，背景真正 Alpha=0！
+   // 灰度谱例/线图/表格/原页扫描：纸底完全透明，灰底表头保持柔和半透明，深黑文字锋利清晰！
    if(lum>=whiteFloor){
     data[p+3]=0;
    }else{
     const darkness=Math.max(0,Math.min(1,(whiteFloor-lum)/span));
-    const alpha=Math.min(255,Math.round(Math.pow(darkness,0.78)*255));
-    // 统一成极深墨色，暗色主题下用 CSS brightness/invert 直接变成柔和暖白墨色，背景永远透明！
-    data[p]=22;data[p+1]=18;data[p+2]=14;data[p+3]=alpha;
+    // 柔和压缩中间灰阶（避免表格深灰表头变死黑挡住黑字），保留文字与黑线锐利！
+    const alpha=darkness<0.68?Math.round(Math.pow(darkness,1.45)*165):Math.round((0.55+(darkness-0.68)/0.32*0.45)*255);
+    data[p]=22;data[p+1]=18;data[p+2]=14;data[p+3]=Math.min(255,alpha);
     if(alpha>30)inkCount++;
    }
   }
@@ -743,10 +758,10 @@ function normalizePaperToWhite(ctx,w,h){
  return{hasColor,inkRatio:inkCount/(w*h)};
 }
 
-/* 像素级检测水平实线：同时抓出「三线表/框线表」、「五线谱谱例」以及「底部脚注分隔短横线」！ */
+/* 像素级检测水平实线：提高采样分辨率与浅灰网格线敏感度，完整抓住带灰底/细网格线的表格！ */
 function findHorizontalLines(px,sampleW,sampleH,inkThr){
  const lines=[];
- for(let y=Math.floor(sampleH*0.07);y<Math.floor(sampleH*0.93);y++){
+ for(let y=Math.floor(sampleH*0.06);y<Math.floor(sampleH*0.94);y++){
   let runStart=-1,bestLen=0,bestX0=0,bestX1=0;
   let gapTol=0;
   for(let x=0;x<sampleW;x++){
@@ -758,7 +773,7 @@ function findHorizontalLines(px,sampleW,sampleH,inkThr){
    }else{
     if(runStart>=0){
      gapTol++;
-     if(gapTol>2){
+     if(gapTol>3){
       const len=x-gapTol-runStart;
       if(len>bestLen){bestLen=len;bestX0=runStart;bestX1=x-gapTol}
       runStart=-1;gapTol=0;
@@ -787,26 +802,82 @@ function findHorizontalLines(px,sampleW,sampleH,inkThr){
  }));
 }
 
-/* 在给定区域内找：1) 底部脚注分隔短横线 2) 真表格（三线表/框线表） 3) 真五线谱（5条等距平行细线） 4) 空白带插图 */
+/* 沿着表格任意 2+ 条竖直边框线一直追踪到真实最底端与最顶端，彻底解决大表格在中间被腰斩！ */
+function expandBoxByVerticalBorders(px,sampleW,sampleH,x0p,x1p,y0p,y1p,inkThr,maxBotPct){
+ const xL=Math.max(0,Math.floor((x0p-1.5)/100*sampleW));
+ const xL2=Math.min(sampleW-1,Math.ceil((x0p+2.5)/100*sampleW));
+ const xR=Math.max(0,Math.floor((x1p-2.5)/100*sampleW));
+ const xR2=Math.min(sampleW-1,Math.ceil((x1p+1.5)/100*sampleW));
+ // 也检查表格内部水平线区间内的垂直分割列，防止外框一侧很淡时丢失底部
+ const yMid0=Math.max(0,Math.floor(y0p/100*sampleH));
+ const yMid1=Math.min(sampleH-1,Math.ceil(y1p/100*sampleH));
+ const vCols=[];
+ for(let x=xL;x<=xR2;x+=2){
+  let dark=0,tot=0;
+  for(let y=yMid0;y<=yMid1;y+=2){
+   const p=(y*sampleW+x)*4;
+   if(px[p]*.299+px[p+1]*.587+px[p+2]*.114<inkThr)dark++;
+   tot++;
+  }
+  if(tot>6&&dark/tot>0.55)vCols.push(x);
+ }
+ const hasVert=(y)=>{
+  if(vCols.length>=2){
+   let hit=0;
+   for(const cx of vCols){
+    const p=(y*sampleW+cx)*4;
+    if(px[p]*.299+px[p+1]*.587+px[p+2]*.114<inkThr)hit++;
+   }
+   if(hit>=Math.max(2,Math.floor(vCols.length*0.5)))return true;
+  }
+  let lDark=false,rDark=false;
+  for(let x=xL;x<=xL2;x++){const p=(y*sampleW+x)*4;if(px[p]*.299+px[p+1]*.587+px[p+2]*.114<inkThr){lDark=true;break}}
+  for(let x=xR;x<=xR2;x++){const p=(y*sampleW+x)*4;if(px[p]*.299+px[p+1]*.587+px[p+2]*.114<inkThr){rDark=true;break}}
+  return lDark&&rDark;
+ };
+ let yTop=Math.max(0,Math.floor(y0p/100*sampleH));
+ let yBot=Math.min(sampleH-1,Math.ceil(y1p/100*sampleH));
+ const hardTop=Math.floor(0.065*sampleH);
+ const hardBot=Math.floor((maxBotPct||92.5)/100*sampleH);
+ let miss=0,lastHit=yBot;
+ for(let y=yBot+1;y<=hardBot;y++){
+  if(hasVert(y)){lastHit=y;miss=0}
+  else{miss++;if(miss>8)break}
+ }
+ yBot=lastHit;
+ miss=0;lastHit=yTop;
+ for(let y=yTop-1;y>=hardTop;y--){
+  if(hasVert(y)){lastHit=y;miss=0}
+  else{miss++;if(miss>8)break}
+ }
+ yTop=lastHit;
+ return{y0p:yTop/sampleH*100,y1p:yBot/sampleH*100};
+}
+
+/* 在给定区域内找：1) 底部脚注分隔短横线 2) 真表格（三线表/全框网格表，竖边框追踪到底） 3) 真五线谱 4) 空白带插图 */
 function detectFigureRegions(ctx,W,H,layout){
  if(layout.sparsePage){
   return{regions:[{x0:2,y0:7,x1:98,y1:93,full:true,kind:'full'}],fnRuleY:null};
  }
- const sampleW=Math.min(320,W),sampleH=Math.min(450,H);
+ // 提高采样分辨率到 480x680，避免 1px 浅灰表格线在缩小时丢失！
+ const sampleW=Math.min(480,W),sampleH=Math.min(680,H);
  const tmp=document.createElement('canvas');tmp.width=sampleW;tmp.height=sampleH;
  const tctx=tmp.getContext('2d',{willReadFrequently:true});
  tctx.drawImage(ctx.canvas,0,0,sampleW,sampleH);
  const px=tctx.getImageData(0,0,sampleW,sampleH).data;
 
  const ls=[];
- for(let i=0;i<sampleW*sampleH;i+=19){
+ for(let i=0;i<sampleW*sampleH;i+=29){
   const p=i*4;ls.push(px[p]*.299+px[p+1]*.587+px[p+2]*.114);
  }
  ls.sort((a,b)=>a-b);
  const bgLum=ls[Math.floor(ls.length*.88)]||245;
  const inkThr=Math.max(120,bgLum-32);
+ // 浅灰表格细线专用更敏感阈值（抓住 #c0c0c0-#dcdcdc 的全框网格线）
+ const gridThr=Math.max(140,bgLum-14);
 
  const hLines=findHorizontalLines(px,sampleW,sampleH,inkThr);
+ const hGridLines=findHorizontalLines(px,sampleW,sampleH,gridThr);
 
  // 1) 检测页面底部的「脚注分隔短横线」（位于 y=56..90%、宽度 10%..44%、左端靠左边界）
  let fnRuleY=null;
@@ -816,36 +887,42 @@ function detectFigureRegions(ctx,W,H,layout){
    fnRuleY=l.yp;fnRuleX1=l.x1p;break;
   }
  }
- // 若检测到脚注横线，忽略横线以下的线避免把脚注底线误当表格
+ const bodyLimitY=fnRuleY?fnRuleY-0.8:91;
  const bodyLines=hLines.filter(l=>!(fnRuleY&&l.yp>=fnRuleY-.5));
+ const bodyGridLines=hGridLines.filter(l=>!(fnRuleY&&l.yp>=fnRuleY-.5));
 
- // 2) 检测五线谱组（>=4 条间距近似相等且 <= 2.6% 页高的平行长线）& 三线表/框线表（>=2 条宽度相近的水平长线）
+ // 2) 先精确检测五线谱组（严禁误抓全框表格！五线谱相邻线距严格在 0.30%..1.40% 页高之间且极均匀！）
  const regions=[];
  const usedLine=new Set();
- // 先找五线谱簇
  for(let i=0;i<bodyLines.length;i++){
   if(usedLine.has(i)||bodyLines[i].wp<26)continue;
   const grp=[i];
   let prev=bodyLines[i];
   for(let j=i+1;j<bodyLines.length;j++){
    const cur=bodyLines[j];
-   if(cur.yp-prev.yp>2.8)break;
-   if(cur.yp-prev.yp>=0.35&&Math.abs(cur.x0p-prev.x0p)<10&&Math.abs(cur.wp-prev.wp)<14){
+   const dy=cur.yp-prev.yp;
+   if(dy>1.45)break; // 表格行高一般 >= 2.0%，严格拦住！
+   if(dy>=0.28&&Math.abs(cur.x0p-prev.x0p)<8&&Math.abs(cur.wp-prev.wp)<12){
     grp.push(j);prev=cur;
    }
   }
-  if(grp.length>=4){
-   grp.forEach(idx=>usedLine.add(idx));
+  if(grp.length>=4&&grp.length<=6){
    const gLines=grp.map(idx=>bodyLines[idx]);
-   // 合并上下相邻五线谱（如双排大谱表、钢琴谱）
-   let x0=Math.min(...gLines.map(l=>l.x0p));
-   let x1=Math.max(...gLines.map(l=>l.x1p));
-   let y0=gLines[0].yp-3.6;
-   let y1=gLines[gLines.length-1].yp+3.8;
-   regions.push({x0:Math.max(2,x0-2.5),x1:Math.min(98,x1+2.5),y0:Math.max(7,y0),y1:Math.min(fnRuleY?fnRuleY-1:92,y1),areaPct:(x1-x0)*(y1-y0),tag:'full',kind:'score'});
+   const gaps=[];
+   for(let k=1;k<gLines.length;k++)gaps.push(gLines[k].yp-gLines[k-1].yp);
+   const minG=Math.min(...gaps),maxG=Math.max(...gaps);
+   // 必须是等距五线谱（最大间距不超过最小间距 1.85 倍）且总高 <= 6.5% 页高
+   const totalH=gLines[gLines.length-1].yp-gLines[0].yp;
+   if(totalH<=6.5&&maxG<=minG*1.85){
+    grp.forEach(idx=>usedLine.add(idx));
+    let x0=Math.min(...gLines.map(l=>l.x0p));
+    let x1=Math.max(...gLines.map(l=>l.x1p));
+    let y0=gLines[0].yp-3.2;
+    let y1=gLines[gLines.length-1].yp+3.4;
+    regions.push({x0:Math.max(2,x0-2.5),x1:Math.min(98,x1+2.5),y0:Math.max(7,y0),y1:Math.min(bodyLimitY,y1),areaPct:(x1-x0)*(y1-y0),tag:'full',kind:'score'});
+   }
   }
  }
- // 合并纵向距离很近的多行谱例（< 5.5% 页高）
  regions.sort((a,b)=>a.y0-b.y0);
  const mergedScores=[];
  for(const r of regions){
@@ -857,27 +934,32 @@ function detectFigureRegions(ctx,W,H,layout){
  }
  regions.length=0;regions.push(...mergedScores);
 
- // 再找三线表 / 框线表（剩下来的横向对齐、宽度 >= 30% 页宽、纵距 3.5..48% 的水平线组）
- const tableCandidates=bodyLines.filter((l,idx)=>!usedLine.has(idx)&&l.wp>=30&&l.yp>9&&l.yp<(fnRuleY?fnRuleY-1.5:90));
+ // 3) 检测所有表格（全框网格表 + 三线表）：使用敏感网格线阈值 + 竖边框一直追到底！
+ const tableCandidates=bodyGridLines.filter(l=>l.wp>=30&&l.yp>8&&l.yp<bodyLimitY);
  const tVisited=new Set();
  for(let i=0;i<tableCandidates.length;i++){
   if(tVisited.has(i))continue;
   const grp=[tableCandidates[i]];tVisited.add(i);
   for(let j=i+1;j<tableCandidates.length;j++){
    const prev=grp[grp.length-1],cur=tableCandidates[j];
-   if(Math.abs(cur.x0p-prev.x0p)<12&&Math.abs(cur.x1p-prev.x1p)<12&&cur.yp-prev.yp>=2.5&&cur.yp-prev.yp<=42){
+   if(Math.abs(cur.x0p-prev.x0p)<14&&Math.abs(cur.x1p-prev.x1p)<14&&cur.yp-prev.yp>=1.2&&cur.yp-prev.yp<=42){
     grp.push(cur);tVisited.add(j);
    }
   }
   if(grp.length>=2){
    const x0=Math.min(...grp.map(l=>l.x0p));
    const x1=Math.max(...grp.map(l=>l.x1p));
-   const y0=grp[0].yp-1.2;
-   const y1=grp[grp.length-1].yp+1.4;
-   // 避免把大段页眉页脚误判为表
-   if(y1-y0>=3.2&&y1-y0<=62&&!(y0<10&&grp.length===2&&y1-y0>55)){
+   let y0=grp[0].yp;
+   let y1=grp[grp.length-1].yp;
+   // 沿左右竖直边框再完整向下/向上追一次（避免浅色底线或最后几行被截断！）
+   const exp=expandBoxByVerticalBorders(px,sampleW,sampleH,x0,x1,y0,y1,gridThr,bodyLimitY);
+   y0=Math.min(y0,exp.y0p)-1.2;
+   y1=Math.max(y1,exp.y1p)+1.4;
+   // 只要这张表在竖边框追到底之前已经很大，也允许直接覆盖到表格真实底部（最高 84% 页高）
+   const hitScore=mergedScores.some(s=>Math.max(0,Math.min(s.y1,y1)-Math.max(s.y0,y0))>(y1-y0)*0.45);
+   if(!hitScore&&y1-y0>=3.0&&y1-y0<=84&&!(y0<10&&grp.length===2&&y1-y0>60)){
     const isLeft=x1<52,isRight=x0>48;
-    regions.push({x0:Math.max(2,x0-1.5),x1:Math.min(98,x1+1.5),y0:Math.max(7,y0),y1:Math.min(fnRuleY?fnRuleY-0.8:92,y1),areaPct:(x1-x0)*(y1-y0),tag:isLeft?'left':isRight?'right':'full',kind:'table'});
+    regions.push({x0:Math.max(2,x0-1.6),x1:Math.min(98,x1+1.6),y0:Math.max(7,y0),y1:Math.min(bodyLimitY,y1),areaPct:(x1-x0)*(y1-y0),tag:isLeft?'left':isRight?'right':'full',kind:'table'});
    }
   }
  }
