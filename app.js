@@ -63,6 +63,10 @@ let first = true;
 let prevView='';
 function route(){
   if(door18?.open)return;
+  if(window._swUpdated&&!document.querySelector('dialog[open],input:focus,textarea:focus,[contenteditable]:focus')){
+   window._swUpdated=false;
+   if(sessionStorage.getItem('wb:swReload')!==location.hash){sessionStorage.setItem('wb:swReload',location.hash);location.reload();return}
+  }
   const r=parse(),key=r.name==='doc'?'doc:'+r.id+':'+(r.P.get('v')||''):location.hash.replace(/[?&]edit=1/,'');
   const go=prevView&&key!==prevView&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   prevView=key;
@@ -423,6 +427,8 @@ function warmStatic(){
  if(location.hostname==='127.0.0.1')return;
  const path=new URL('./',document.baseURI);
  if(!path.pathname.endsWith('/masters-thesis-workbench/'))return;
+ const hadCtrl=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl)window._swUpdated=true});
  navigator.serviceWorker.register('shelf-cache.js',{scope:path.pathname,updateViaCache:'none'}).then(reg=>reg?.update?.()).catch(()=>{})
 }
 function autoScale(){
@@ -2805,34 +2811,58 @@ function viewGroveIndex(docs){
 // Only facts the entry states itself: years from its opening parenthesis, then the phrase that follows it.
 // A clause that gives more than one possible year yields nothing.
 function extractGroveMeta(text){
- const m=String(text||'').trim().slice(0,420).match(/^[（(]([^）)]{3,160})[）)]\s*[。，,]?\s*([^。；;\n]{2,60})?/);
+ const m=String(text||'').trim().slice(0,420).match(/^[（(]([^）)]{3,160})[）)]\s*[。.,，]?\s*([^。；;\n]{2,60})?/);
  if(!m)return [];
- const B=/生于|出生|受洗|洗礼/,D=/卒于|逝于|去世|安葬|葬于|下葬/;
- const parts=m[1].split(/[；;]/).flatMap(x=>{
+ const paren=m[1];
+ const B=/生于|出生|受洗|洗礼|\bb(?:ap)?\.?\b/i,D=/卒于|逝于|去世|安葬|葬于|下葬|\bd\.?\b/i;
+ const parts=paren.split(/[；;]/).flatMap(x=>{
   if(!B.test(x)||!D.test(x))return [x];
-  const cut=/^[^，,]*\d{3,4}\s*年[^，,]*生于/.test(x)?x.search(/[，,][^，,]*\d{3,4}\s*年[^，,]*卒于/):x.search(/[，,]\s*卒于/);
+  const cut=/^[^，,]*\d{3,4}\s*年[^，,]*生于/.test(x)?x.search(/[，,][^，,]*\d{3,4}\s*年[^，,]*卒于/):x.search(/[，,]\s*(?:卒于|\bd\.?\b)/i);
   return cut>0?[x.slice(0,cut),x.slice(cut+1)]:[]
  });
  const year=re=>{
-  const part=parts.find(x=>re.test(x));if(!part||/世纪/.test(part)||/\d{3,4}\s*年?\s*(?:[/／]\s*\d{2,4}(?!\s*[月日])|或|[—–-]\s*\d)/.test(part))return '';
-  const all=[...part.matchAll(/(约|大约|不早于|不晚于|[?？])?\s*(\d{3,4})(?=\s*年|\s*[?？]|\s*$|[，,])/g)],y=all[0];
+  const part=parts.find(x=>re.test(x));if(!part||/世纪|century/i.test(part)||/\d{3,4}\s*年?\s*(?:[/／]\s*\d{2,4}(?!\s*[月日])|或|[—–-]\s*\d)/.test(part))return '';
+  const all=[...part.matchAll(/(约|大约|不早于|不晚于|c\.?|[?？])?\s*(\d{3,4})(?=\s*年|\s*[?？]|\s*$|[，,\s;；)])/gi)],y=all[0];
   if(!y||new Set(all.map(x=>x[2])).size>1)return '';
   const tail=part.slice(y.index+y[0].length).match(/^\s*年?(?:\d{1,2}月)?(?:\d{1,2}日)?(?:之|以)?([前后])/);
-  return (y[1]?y[1].replace('大约','约').replace('?','？')+' ':'')+y[2]+(tail?tail[1]:'')+(/受洗|洗礼/.test(part)?' 受洗':'')
+  const pre=y[1]?y[1].replace(/大约|c\.?/i,'约').replace('?','？')+' ':'';
+  return pre+y[2]+(tail?tail[1]:'')+(/受洗|洗礼|\bbap\.?\b/i.test(part)?' 受洗':'')
  };
  const facts=[],born=year(B),died=year(D);
- if(born&&died)facts.push(born+' – '+died);
+ if(born&&died)facts.push(born+'–'+died);
  else if(born)facts.push('生于 '+born);
  else if(died)facts.push('卒于 '+died);
+ else{
+  const fl=paren.match(/(?:活跃于|\bfl\.?\b)\s*(?:(?:约|c\.?)\s*)?(\d{3,4}(?:\s*[—–-]\s*(?:(?:约|c\.?)\s*)?\d{2,4})?)/i);
+  if(fl)facts.push('活跃于 '+fl[1].replace(/\s+/g,''));
+ }
  const who=(m[2]||'').split(/[，,]/)[0].trim();
- if((B.test(m[1])||D.test(m[1])||/活跃/.test(m[1]))&&who.length<=22&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人)$/.test(who))facts.push(who);
+ if((B.test(paren)||D.test(paren)||/活跃|\bfl\.?\b/i.test(paren))&&who.length<=26&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人)$/.test(who))facts.push(who);
  return facts
 }
-function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
+function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
  if(!zhBox||!/^z-grove-vol-([a-z])$/i.test(String(doc?.id||'')))return;
  const nodes=[...zhBox.children].filter(el=>el.classList?.contains('line49'));
  if(!nodes.length)return;
- const isEntryHead=s=>{
+ const cleanName=s=>String(s||'').trim().replace(/^【词条】/,'').replace(/[【】]/g,'').replace(/^[[]|[\]]$/g,'').replace(/[（(]续[）)]|\(cont\.?\)/gi,'').trim();
+ const fold=s=>groveFold(String(s||'')).replace(/[^a-z0-9\u4e00-\u9fff]+/g,' ').trim();
+ const enHeadSet=new Set();
+ if(rawEn){
+  for(const ln of String(rawEn).split(/\r?\n/)){
+   const s=ln.trim();
+   if(!s||s.length>140)continue;
+   const bm=s.match(/^\[([^\]]{1,130})\](?:\s*\(cont\.?\))?\s*[.]?$/i);
+   if(bm){const f=fold(cleanName(bm[1]));if(f)enHeadSet.add(f)}
+  }
+ }
+ const isSubHead=s=>{
+  const t=s.trim().replace(/[：:]$/,'');
+  return /^(?:参考文献|参考书目|主要著作|著作|著作目录|作品|作品目录|作品表|生平|书目|唱片|唱片目录|文献|附录|评论|相关条目|BIBLIOGRAPHY|WORKS|WRITINGS|DISCOGRAPHY|EDITIONS|LITERATURE)$/i.test(t);
+ };
+ const isLabel=t=>t.length>1&&t.length<=14&&/\p{Script=Han}/u.test(t)&&!/[。；？！，：:《》“”【】0-9]/.test(t);
+ const isByline=t=>(t.length<=34&&/[·・]/.test(t)&&!/[。；？！，：:《》“”【】0-9]/.test(t))||(/^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.\-'\s]{3,38}$/.test(t)&&/[A-Z]{2,}\s+[A-Z]{2,}/.test(t)&&!isSubHead(t));
+ const isLeadLike=s=>/^[（(]\s*(?:b\.?\s|d\.?\s|bap\.?\s|fl\.?\s|生于|出生|卒于|受洗|洗礼|活跃于)/i.test(String(s||'').trim());
+ const isEntryHead=(s,nextS='')=>{
   const t=s.trim();
   if(!t||t.length>140)return false;
   if(/^【(?:承|接|续)/.test(t)&&!/^【[^】]{1,80}】（续）/.test(t))return false;
@@ -2843,20 +2873,22 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
    let depth=0;
    for(let i=0;i<t.length;i++){if(t[i]==='[')depth++;else if(t[i]===']'&&!--depth)return /^(?:\s*[（(][^）)]*[）)])?\s*[。.]?$/.test(t.slice(i+1))}
   }
+  if(!isSubHead(t)&&!isByline(t)&&!/^[（(]/.test(t)&&!/[。；？！：:]$/.test(t)){
+   const fn=fold(cleanName(t));
+   if(fn&&enHeadSet.has(fn))return true;
+   if(t.length<=120&&/(?:[（(]续[）)]|\(cont\.?\))\s*[.]?$/i.test(t))return true;
+   if(t.length>=2&&t.length<=90&&isLeadLike(nextS))return true;
+  }
   return false;
  };
- const isSubHead=s=>{
-  const t=s.trim().replace(/[：:]$/,'');
-  return /^(?:参考文献|参考书目|主要著作|著作|著作目录|作品|作品目录|作品表|生平|书目|唱片|唱片目录|文献|附录|评论|相关条目|BIBLIOGRAPHY|WORKS|WRITINGS|DISCOGRAPHY|EDITIONS|LITERATURE)$/i.test(t);
- };
- const isLabel=t=>t.length>1&&t.length<=14&&/\p{Script=Han}/u.test(t)&&!/[。；？！，：:《》“”【】0-9]/.test(t);
- const isByline=t=>t.length<=34&&/[·・]/.test(t)&&!/[。；？！，：:《》“”【】0-9]/.test(t);
  const sections=[];
  let cur={head:'',headEl:null,els:[]};
- for(const el of nodes){
-  const t=(el.textContent||'').trim();
+ for(let ni=0;ni<nodes.length;ni++){
+  const el=nodes[ni], t=(el.textContent||'').trim();
   if(!t){cur.els.push(el);continue;}
-  if(isEntryHead(t)){
+  let nextT='';
+  for(let nj=ni+1;nj<nodes.length;nj++){const nt=(nodes[nj].textContent||'').trim();if(nt){nextT=nt;break}}
+  if(isEntryHead(t,nextT)){
    if(cur.headEl||cur.els.some(e=>(e.textContent||'').trim()))sections.push(cur);
    el.classList.add('gv-entry-head');
    el.classList.remove('meta49','head49','title49');
@@ -2872,8 +2904,6 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
  if(cur.headEl||cur.els.some(e=>(e.textContent||'').trim()))sections.push(cur);
  zhBox.classList.add('gv-zh-prose');
 
- const cleanName=s=>String(s||'').trim().replace(/^【词条】/,'').replace(/[【】]/g,'').replace(/^[[]|[\]]$/g,'').replace(/[（(]续[）)]|\(cont\.?\)/gi,'').trim();
- const fold=s=>groveFold(String(s||'')).replace(/[^a-z0-9\u4e00-\u9fff]+/g,' ').trim();
  const wantEn=fold(targetEn), wantZh=fold(targetZh);
  const matchScore=sec=>{
   const h=fold(cleanName(sec.head));
@@ -2913,8 +2943,8 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
  const splitHead=el=>{
   const full=el.textContent,open=full.search(/\S/),name=cleanName(full);
   const cut=/^[《“「]/.test(name)?-1:name.search(/[，,［\[（(]/);
-  const from=full.indexOf(name.slice(0,2),full.startsWith('【词条】',open)?open+4:open),mid=cut>0?from+cut:from+name.length;
   const tag=full.startsWith('【词条】',open)?open+4:open;
+  const fromIdx=full.indexOf(name.slice(0,2),tag),from=fromIdx>=0?fromIdx:tag,mid=cut>0?from+cut:from+name.length;
   const kind=i=>i<tag||/[【】]/.test(full[i])||(full[open]==='['&&(i===open||i===full.lastIndexOf(']')))?'gv-hd-mark':i<mid?'gv-hd-main':'gv-hd-rest';
   const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),texts=[];
   while(walk.nextNode())texts.push(walk.currentNode);
@@ -2959,18 +2989,18 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
  let dossierToken=0;
  const parseLeadFacts=leadTxt=>{
   const out={};
-  const s=String(leadTxt||'').trim().slice(0,260);
+  const s=String(leadTxt||'').trim().slice(0,300);
   if(!s)return out;
-  const m=s.match(/^[（(]([^）)]{3,120})[）)]\s*[。，,]?\s*([^。；;\n]{2,42})?/);
+  const m=s.match(/^[（(]([^）)]{3,160})[）)]\s*[。.,，]?\s*([^。；;\n]{2,48})?/);
   if(!m)return out;
   const paren=m[1], after=(m[2]||'').split(/[，,]/)[0].trim();
-  const yrM=paren.match(/(活跃于\s*(?:约\s*)?\d{3,4}(?:\s*[—–-]\s*(?:约\s*)?\d{2,4})?|\d{3,4}\s*[—–-]\s*\d{3,4})/);
-  if(yrM)out.life=yrM[1].replace(/\s+/g,'');
+  const ef=extractGroveMeta(s);
+  if(ef[0]&&/\d{3,4}/.test(ef[0]))out.life=ef[0].replace(/\s+/g,'');
   else{
-   const ef=extractGroveMeta(s);
-   if(ef[0]&&/\d{3,4}/.test(ef[0]))out.life=ef[0];
+   const yrM=paren.match(/(活跃于\s*(?:约\s*)?\d{3,4}(?:\s*[—–-]\s*(?:约\s*)?\d{2,4})?|\d{3,4}\s*[—–-]\s*\d{3,4})/);
+   if(yrM)out.life=yrM[1].replace(/\s+/g,'');
   }
-  const natM=after.match(/^(意大利|德国|德意志|奥地利|法国|英国|英格兰|苏格兰|爱尔兰|美国|俄国|俄罗斯|苏联|波兰|捷克|波希米亚|匈牙利|西班牙|葡萄牙|荷兰|比利时|佛兰德|瑞士|瑞典|挪威|丹麦|芬兰|冰岛|希腊|日本|中国|韩国|印度|加拿大|澳大利亚|巴西|阿根廷|墨西哥)(?:裔[\u4e00-\u9fff]{1,4})?/);
+  const natM=after.match(/^(意大利|德国|德意志|奥地利|法国|英国|英格兰|苏格兰|爱尔兰|美国|俄国|俄罗斯|苏联|波兰|捷克|波希米亚|匈牙利|西班牙|葡萄牙|荷兰|比利时|佛兰德|瑞士|瑞典|挪威|丹麦|芬兰|冰岛|希腊|日本|中国|韩国|印度|菲律宾|加拿大|澳大利亚|巴西|阿根廷|墨西哥)(?:裔[\u4e00-\u9fff]{1,4})?/);
   if(natM){
    out.nat=natM[0];
    const role=after.slice(natM[0].length).replace(/^[的、，,\s]+/,'').trim();
@@ -2980,28 +3010,32 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
   }
   return out;
  };
- const updateDossier=(enHint,zhHint,leadTxt='')=>{
+ const updateDossier=(enHint,zhHint,leadTxt='',pageNum=0)=>{
   const tok=++dossierToken;
-  if(!volLetter||(!enHint&&!zhHint)){dossierBox.hidden=true;dossierBox.replaceChildren();return}
+  const hints=[...new Set([fold(cleanName(enHint)),fold(cleanName(zhHint))].filter(Boolean))];
+  if(!volLetter||!hints.length){dossierBox.hidden=true;dossierBox.replaceChildren();return}
   loadGroveLetter(volLetter).then(rows=>{
    if(tok!==dossierToken||!dossierBox.isConnected)return;
-   const fEn=fold(enHint), fZh=fold(zhHint);
    let best=null, bestSc=0;
    for(const r of rows){
     if(!r.c)continue;
-    let sc=0;
-    const rt=fold(r.t), rz=fold(r.z);
-    if(fEn&&rt===fEn)sc+=20;
-    else if(fEn&&(rt.startsWith(fEn)||fEn.startsWith(rt)))sc+=10;
-    if(fZh&&rz===fZh)sc+=20;
-    else if(fZh&&rz&&(rz.includes(fZh)||fZh.includes(rz)))sc+=9;
+    const rt=fold(cleanName(r.t)), rz=fold(cleanName(r.z));
+    let nameSc=0;
+    for(const ht of hints){
+     if(rt===ht||(rz&&rz===ht)){nameSc=Math.max(nameSc,30);continue}
+     if(ht.length>=3&&(rt.startsWith(ht+' ')||ht.startsWith(rt+' ')||(rz&&(rz.startsWith(ht)||ht.startsWith(rz))))){nameSc=Math.max(nameSc,16);continue}
+     if(ht.length>=2&&((rz&&(rz.includes(ht)||ht.includes(rz)))||(rt&&ht.length>=4&&(rt.includes(ht)||ht.includes(rt))))){nameSc=Math.max(nameSc,9)}
+    }
+    if(nameSc<9)continue;
+    const pageBonus=pageNum?(r.p===pageNum?25:Math.abs(r.p-pageNum)<=1?10:0):0;
+    const sc=nameSc+pageBonus;
     if(sc>bestSc){bestSc=sc;best=r;}
    }
    const c=(bestSc>=9?best?.c:null)||{};
    const lf=parseLeadFacts(leadTxt);
    const img=c.img||'';
    const nat=c.nat||lf.nat||'';
-   const life=c.life||lf.life||'';
+   const life=lf.life||c.life||'';
    const era=c.era||'';
    const gen=c.gen||'';
    const rawGenre=c.genre||'';
@@ -3039,7 +3073,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
  if(sections.length<2){
   zhBox.classList.toggle('gv-solo',!!entrySections.length);
   const sIdx=sections.findIndex(s=>s.headEl);
-  if(entrySections.length)updateDossier(targetEn,targetZh||names[sIdx]||'',leadOfSec(sIdx));
+  if(entrySections.length)updateDossier(targetEn||names[sIdx]||'',targetZh||names[sIdx]||'',leadOfSec(sIdx),pg);
   return
  }
  const tabs=[];
@@ -3049,9 +3083,10 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
   for(const [idx,b] of tabs)b.setAttribute('aria-pressed',String(idx===active));
   if(active>=0){
    const nm=names[active]||'';
-   updateDossier(active===focusIdx?targetEn:'',active===focusIdx?(targetZh||nm):nm,leadOfSec(active));
+   const isTgt=active===focusIdx;
+   updateDossier(isTgt?(targetEn||nm):nm,isTgt?(targetZh||nm):nm,leadOfSec(active),pg);
   }else{
-   updateDossier('','','');
+   updateDossier('','','',pg);
   }
  };
  const tab=(idx,text)=>{const b=h('button',{type:'button',onclick:()=>focus(idx)},text);tabs.push([idx,b]);return b};
@@ -5603,7 +5638,7 @@ function reader(root,r,d,iv,v,a,rev){
     }
     const zhBox=selectable(page.zh,'translation');
     detail.append(zhBox);
-    decorateGroveZh(zhBox,detail,r.P.get('entry')||'',r.P.get('ez')||'',d)
+    decorateGroveZh(zhBox,detail,r.P.get('entry')||'',r.P.get('ez')||'',d,pg,page.text||'')
    }
    else detail.append(h('p',{class:'empty'},'此页暂无对照译文。'),...(a.pages||[]).filter(p=>p.zh).slice(0,12).map(p=>link(label(p.page),param(p.page),'jump')));
    if(a.edition?.scope)detail.append(h('p',{class:'subtle'},a.edition.scope));return
