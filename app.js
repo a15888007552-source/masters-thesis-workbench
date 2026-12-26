@@ -40,10 +40,11 @@ function parse() {
   if (seg[0] === 'advanced') return { name: 'adv', key: 'adv' };
   if (seg[0] === 'search') return { name: 'search', key: 'adv', P };
   if (seg[0] === 'nav') return { name: 'nav', key: 'nav', P };
-  if (seg[0] === 'doc' && seg[1]) return { name: 'doc', key: 'nav', id: safeDecode(seg[1]), P };
+  if (seg[0] === 'doc' && seg[1]) return { name: 'doc', key: /^m-p\d+$/.test(seg[1])?'masters':'nav', id: safeDecode(seg[1]), P };
   if (seg[0] === 'help'||seg[0]==='data') return { name: 'data', key: 'chapters', P };
   if(seg[0]==='opera')return {name:'opera',key:'opera',P};
   if(seg[0]==='roundtable')return {name:'roundtable',key:'roundtable',P};
+  if(seg[0]==='masters')return {name:'masters',key:'masters',P,seg:seg.slice(1).map(safeDecode)};
   if(seg[0]==='chapters')return {name:'chapters',key:'chapters',P};
   if(seg[0]==='paper')return {name:'paper',key:'paper',id:seg[1]?safeDecode(seg[1]):'',P};
   return { name: '404', key: '' };
@@ -75,14 +76,14 @@ function route(){
 function routeNow() {
   if(door18?.open)return;
   views.other.querySelector('.pp')?._stopListening?.();
-  clearReader(); const r = parse();if(r.name!=='doc'){pending30=null;pendingLink57=null;carryZh=null;}if(['nav','search','chapters'].includes(r.name))lastShelf=location.hash;
-  document.body.classList.toggle('with-table',r.name==='roundtable');contextRT(r);
+  clearReader(); const r = parse();if(r.name!=='doc'){pending30=null;pendingLink57=null;carryZh=null;}if(['nav','search','chapters','masters'].includes(r.name))lastShelf=location.hash;
+  document.body.classList.toggle('with-table',r.name==='roundtable');masters122.warm();document.body.classList.toggle('on-master',r.name==='doc'&&/^m-p\d+$/.test(r.id));contextRT(r);
   movePill(r.key, first);nav.querySelector('[data-nav="'+r.key+'"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   const show = r.name === 'home' ? views.home : views.other;
   const hide = show === views.home ? views.other : views.home;
   if (show === views.home) views.other.replaceChildren();
   if (show === views.other) {
-    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, paper:viewPaper, opera:viewStage76, roundtable:viewRT, data:viewData }[r.name] || view404;
+    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, paper:viewPaper, opera:viewStage76, roundtable:viewRT, masters:r=>masters122.view(r), data:viewData }[r.name] || view404;
     views.other.replaceChildren(fn(r));
     if(r.name==='chapters'&&innerWidth<=800)views.other.querySelector('.ch-tree .branch[aria-current]')?.scrollIntoView?.({block:'nearest',inline:'center'});
   }
@@ -91,7 +92,7 @@ function routeNow() {
   if (show === views.home && !first && window.dashboardEnter) window.dashboardEnter(dash);
   if (!first) window.scrollTo({ top: 0, behavior: 'instant' });
   checkRemoteLock18();paperReturnButton88(r);
-  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', paper:'我的论文', opera:'歌剧分场', roundtable:'伙伴交流台', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
+  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', paper:'我的论文', opera:'歌剧分场', roundtable:'伙伴交流台', masters:'名师', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
   first = false;
 }
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#access=')){if(door18){door18.close();door18.remove();door18=null}prompt18();return}route()});
@@ -129,8 +130,8 @@ function save(k,x){
 function saveDevice(k,x){try{localStorage.setItem(k,JSON.stringify(x));if(k.startsWith('thesis:v1:'))sync24?.changed();return true}catch{message('浏览器无法保存，请先导出备份。');return false}}
 let msgTimer;
 function message(t){$('#msg').hidden=false;$('#msg').textContent=t;clearTimeout(msgTimer);msgTimer=setTimeout(()=>$('#msg').hidden=true,2400)}
-let lastShelf='',pack=null, docs=[];
-const byId=id=>docs.find(x=>x.id===id)||(id==='tagebuch'?window.CATALOG.find(d=>d.id===id):null);
+let lastShelf='',pack=null, docs=[],masters122=null;
+const byId=id=>docs.find(x=>x.id===id)||masters122?.doc(id)||(id==='tagebuch'?window.CATALOG.find(d=>d.id===id):null);
 const versions=x=>x.versions||[];
 const vals=x=>[...new Set(x.filter(Boolean))];
 function blob(key){return pack?.view?.source(key)||null}
@@ -138,7 +139,7 @@ function content(v){
  if(!cachedContent.has(v))cachedContent.set(v,readContent(v).catch(err=>{cachedContent.delete(v);throw err}));
  return cachedContent.get(v)
 }
-async function readContent(v){if(v.inline)return v.inline;if(v.publicText)return window.EDITION;if(!v.content)return {pages:[],notes:[]};if(pack?.online)return pack.view.read(v.content);let b=blob(v.content);if(!b)return {pages:[],notes:[]};return JSON.parse(await b.text())}
+async function readContent(v){if(v.master)return masters122.content(v);if(v.inline)return v.inline;if(v.publicText)return window.EDITION;if(!v.content)return {pages:[],notes:[]};if(pack?.online)return pack.view.read(v.content);let b=blob(v.content);if(!b)return {pages:[],notes:[]};return JSON.parse(await b.text())}
 const selectFile=()=>{let f=$('#localfile');f.value='';f.click()};
 async function detach(){
  if(!confirm('清除这个浏览器中的阅读缓存？书库和新增笔记会保留。'))return;
@@ -401,6 +402,7 @@ function retain(map,key,make,limit=6,onEvict=null){
  x.catch(()=>{if(map.get(key)===x)map.delete(key)});return x
 }
 function scanPage(v,n){
+ if(v.master)return ['@'+v.master.id+'/'+n,''];
  if(v.publicText)return ['@entwurf/'+n,'printbook/'+String(n).padStart(2,'0')+'.webp'];
  if(v.scan==='score')return ['@score/'+n,'score/'+(n===1?'cover':n<=7?'front-'+n:String(n-7).padStart(3,'0'))+'.png'];
  if(v.scan==='ms'){
@@ -416,6 +418,7 @@ async function scanImage(v,n,alt,priority='high'){
   const f=lib?.source(lib.scanKey(key)||v.file);
   let localURL;
   if(f)try{localURL=URL.createObjectURL(await f.native())}catch{}
+  if(v.master)localURL=URL.createObjectURL(new Blob([await masters122.page(v.master.pg[n-1][0],priority)],{type:'image/webp'}));
   const img=new Image();img.referrerPolicy='no-referrer';img.draggable=false;img.fetchPriority=priority;
   if(!localURL&&!url)throw Error();
   if(!localURL&&url&&'caches' in window)try{const b=await savedURL(url,priority);if(b)localURL=URL.createObjectURL(b)}catch{}
@@ -515,6 +518,7 @@ function warmPages(v,pg,min,max){
  const job=async()=>{
   while(list.length&&sourceEpoch===epoch&&!document.hidden){
    const k=list.shift(),[key,url]=scanPage(v,k);
+   if(v.master){if(Math.abs(k-pg)>12)break;try{await encrypted24('i',v.master.pg[k-1][0],'low')}catch{}continue}
    if(pack?.view.scanKey(key))continue;
    try{await savedURL(url)}catch{}
   }
@@ -532,7 +536,7 @@ function lead(d){
 let intent;
 document.addEventListener('pointerover',e=>{
  const a=e.target.closest('a[href^="#/doc/"]');if(!a||a.contains(e.relatedTarget))return;
- clearTimeout(intent);intent=setTimeout(()=>{if(a.matches(':hover'))lead(byId(safeDecode(a.hash.split('/')[2].split('?')[0])))},65)
+ clearTimeout(intent);intent=setTimeout(()=>{if(a.matches(':hover'))lead(byId(safeDecode(a.getAttribute('href').split('/')[2].split('?')[0])))},65)
 },{passive:true});
 window.addEventListener('load',()=>setTimeout(()=>{
  if(navigator.connection?.saveData||location.hash.startsWith('#/doc/'))return;
@@ -2001,6 +2005,9 @@ async function pic113(d,iv,n,w){
 }
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
+masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
+ index:()=>once113('masters/index.bin?v=1','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
  text:async(d,iv,n)=>(await partData92(d,iv,d.versions[iv],n)).pages?.find(x=>x.page===n)||null,
@@ -3215,7 +3222,7 @@ function viewNav(r){
  const groveOrd=d=>{const m=String(d?.id||'').match(/^z-grove-vol-([a-z])$/i);return m?m[1].toUpperCase().charCodeAt(0):999;};
  const shelves={'格洛夫词条':isGrove,'有中译':d=>d.versions.some(v=>v.translated),'有批注':d=>d.versions.some((v,i)=>v.notes||read(code(d.id,i),[]).some(x=>!x.hidden)),'Zotero':d=>d.zotero,'我的笔记':d=>d.versions.some((v,i)=>read(code(d.id,i),[]).some(x=>!x.hidden))};
  tree.append(h('h2',{},'常用'));
- const selected=f=>(f==='我的笔记'?bookRows:primary).filter(row=>parts21(row).some(shelves[f]));
+ const selected=f=>(f==='我的笔记'?[...bookRows,...masters122.noted()]:primary).filter(row=>parts21(row).some(shelves[f]));
  for(let f of Object.keys(shelves)){let n=selected(f).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
  const src=filter&&Object.hasOwn(shelves,filter)?selected(filter):(level?bookRows:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
  if(filter==='格洛夫词条')return h('div',{class:'library'},tree,h('section',{class:'lib-list'},viewGroveIndex(src)));
@@ -3321,8 +3328,10 @@ function viewSearch(r){
  }
  sort.onchange=draw;
  (async()=>{
+  await masters122.known();if(rev!==revision)return;
   let list=bookRows.filter(d=>(formal21(d)||!!P.get('level'))&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||(parseInt(d.year,10)||0)>=+P.get('from'))&&(!P.get('until')||(parseInt(d.year,10)||Infinity)<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).some(x=>!x.hidden):v.translated))));
   list=list.flatMap(row=>parts21(row).filter(d=>d.id===row.id||row.level==='工作区'||d.level!=='工作区'||['书中章节','期刊'].includes(row.kind)||d.versions.some(v=>v.count>200)));
+  if(!['level','kind','from','until','source'].some(k=>P.get(k)))list.push(...masters122.noted());
   // First pass: instant search across all local notes in localStorage (0 network)
   const seenNote=new Set();
   if(cond.some(c=>['全字段','笔记'].includes(c[1]))){
@@ -3795,6 +3804,7 @@ function ahead24(d,iv,v,r,rev){
 
 
 function viewDoc(r){
+ if(/^m-p\d+$/.test(r.id)&&!byId(r.id)&&masters122.wait(r.id))return h('p',{class:'loading'},'正在打开原件…');
  let d=byId(r.id),back=link('‹ 返回书库','#/nav','back');
  if(!d||d.locked)return h('div',{class:'denied'},back,h('h1',{},'这份文献保存在你的常用浏览器里'),h('p',{},'用已载入文献的浏览器打开这篇文章，或从书库选择其他原件。'),link('浏览书库','#/nav','wb-btn'));
  document.body.classList.add('reading');
@@ -3946,7 +3956,7 @@ function reader(root,r,d,iv,v,a,rev){
  const nVers=d.versions.filter((_,i)=>!hiddenVersion21(d,i)).length;
  const vers=h('div',{class:'wb-vers'},h('span',{class:'wb-vers-main',title:v.title},h('i'),v.title),nVers>1?h('details',{},h('summary',{},(isMs?'切换分册':'其他版本')+' · '+(isMs?nVers:nVers-1)),h('ul',{},d.versions.map((w,j)=>j!==iv&&!hiddenVersion21(d,j)?h('li',{},link(w.title,slug(d.id,{v:j+1,...ctx34?.params}))):null))):null);
  const cite=()=>{const sel=String(window.getSelection?.()||'').trim();openCiteDialog88(d,{v,iv,page:pg,pageLabel:label(pg),quote:sel,includeQuote:!!sel})};
- const back=link(lastShelf.startsWith('#/chapters')?'‹ 返回章节':'‹ 返回书库',lastShelf||'#/nav','back');
+ const back=link(lastShelf.startsWith('#/chapters')?'‹ 返回章节':lastShelf.startsWith('#/masters')||v.master&&!lastShelf?'‹ 返回名师':'‹ 返回书库',lastShelf||(v.master?'#/masters':'#/nav'),'back');
  const parts=isMs?h('select',{'aria-label':'手稿分册',onchange:e=>location.hash=slug(d.id,{v:e.target.value,...ctx34?.params})},d.versions.map((w,j)=>h('option',{value:j+1,selected:iv===j},'第 '+(j+1)+' 册'))):vers;
  const contextButton34=ctx34?readerNote34(ctx34,d,pg,iv,side,sideTop):null;
  const focusBtn=btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'});
@@ -5690,7 +5700,7 @@ function reader(root,r,d,iv,v,a,rev){
  function paintSide(ns=[]){
   clearScore();clearScore=()=>{};
   flushEditors56();
-  sideTop.replaceChildren(...['中译','笔记','附件'].map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>{const m=selMark59();if(m){const {x,y,bottom,...mk}=m;create(mk,ctxScope55?ctxInk55:lastInk,true,ctxScope55)}else create({lang:'page'},ctxScope55?ctxInk55:lastInk,true,ctxScope55)},{class:'add-note',onpointerdown:e=>e.preventDefault(),onmousedown:e=>e.preventDefault(),title:'先选中原文或译文再点，就记在选中的文字上'}));
+  sideTop.replaceChildren(...(v.master?['笔记']:['中译','笔记','附件']).map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>{const m=selMark59();if(m){const {x,y,bottom,...mk}=m;create(mk,ctxScope55?ctxInk55:lastInk,true,ctxScope55)}else create({lang:'page'},ctxScope55?ctxInk55:lastInk,true,ctxScope55)},{class:'add-note',onpointerdown:e=>e.preventDefault(),onmousedown:e=>e.preventDefault(),title:'先选中原文或译文再点，就记在选中的文字上'}));
   if(linking)waitLink50();
   if(scorePage&&page.zh&&(tab!=='中译'||active)){
    sideTop.prepend(btn('返回谱面',()=>{restoreLink48();flushEditors56();pruneBlankPageNote();active=null;tab='中译';sessionStorage.removeItem('wb:1918:translation');paintSide();repaint()}))
@@ -6023,6 +6033,7 @@ initRT();
     note: ['M3 4h18v12l-5 5H3zM21 16h-5v5','M7.1 8.5h9.7M7.1 12.4h6'],
     translate: ['M2.5 6h12M8.5 3v3M5 9c1 2.9 3.4 5.1 6.1 6.2M12.2 6c-.8 4-3.3 8-9.1 10.2','M12.4 20.5l4.7-11 4.6 11M14.1 17h6'],
     clip: ['M9.6 15.8l6.7-6.7a2 2 0 0 0-2.8-2.8l-7.1 7.1a4 4 0 0 0 5.7 5.7l8.1-8.2a6 6 0 0 0-8.5-8.3L3.8 10.5'],
+    disc: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z','M12 6.2l1.5 4.3 4.3 1.5-4.3 1.5-1.5 4.3-1.5-4.3L6.2 12l4.3-1.5Z'],
     region: ['M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4','M7 9h10v6H7z'],
     image: ['M3 4h18v16H3zM3 16l4.7-4.7 4.3 4.1 3-3 6 5.8','M14.2 8.3a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z'],
     prev: ['M20 12H4M10 5.7 3.7 12l6.3 6.3'],
@@ -6052,7 +6063,7 @@ initRT();
     if (!name || !el || el.querySelector(':scope > .mw-glyph')) return;
     if (end) el.append(glyph(name)); else el.prepend(glyph(name));
   }
-  const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'music',chapters:'guide',roundtable:'round'};
+  const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'music',chapters:'guide',roundtable:'round',masters:'disc'};
   const filters={'格洛夫词条':'guide','有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
   const types={'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','工具书':'guide','笔记':'note'};
   function tree(el) {

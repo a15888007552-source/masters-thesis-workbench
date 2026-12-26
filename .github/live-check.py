@@ -37,7 +37,7 @@ quiet=re.compile('Transition was|AbortError|ResizeObserver')
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome')
     tabs=[]
-    for name,hash_,want in [('首页','#/','工作台'),('文献书库','#/nav','文献导航'),('总谱','#/doc/1918?v=1&p=8','阅读'),('论文','#/paper','我的论文'),('歌剧','#/opera','歌剧分场'),('章节','#/chapters?id=part1','论文章节'),('搜索','#/search?q=Busoni','检索结果')]:
+    for name,hash_,want in [('首页','#/','工作台'),('文献书库','#/nav','文献导航'),('总谱','#/doc/1918?v=1&p=8','阅读'),('论文','#/paper','我的论文'),('歌剧','#/opera','歌剧分场'),('章节','#/chapters?id=part1','论文章节'),('搜索','#/search?q=Busoni','检索结果'),('名师','#/masters','名师')]:
         tab=browser.new_context(viewport={'width':1600,'height':900},service_workers='block').new_page();errors=[]
         tab.on('pageerror',lambda e,errors=errors:errors.append(str(e)) if not quiet.search(str(e)) else None)
         tab.on('response',lambda r,errors=errors:errors.append(str(r.status)+' '+r.url) if r.status>=400 and r.url.startswith(SITE) else None)
