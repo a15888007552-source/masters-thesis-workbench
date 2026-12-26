@@ -595,8 +595,8 @@ function buildPaper(d,v,pages){
       prev=r;continue;
      }
     }
-    const prevEnded=prev&&/[。！？：:”’》）]$/.test(prev.text)&&prev.r<colR-7.0;
-    const bigGap=prev&&(r.y-prev.b)>Math.max(2.6,medH*2.2);
+    const prevEnded=prev&&/[。！？：:”’》）]$/.test(prev.text)&&prev.r<colR-9.5;
+    const bigGap=prev&&(r.y-prev.b)>Math.max(3.2,medH*2.45);
     // 只有上一行已收尾或明显留白/空距，缩进才算新段（杜绝英文书名换行误缩进！）
     const startNewPara=!curP||bigGap||prevEnded||(indented&&prevHardEnd&&!startsWithCont);
     if(startNewPara){
