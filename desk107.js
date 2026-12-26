@@ -43,7 +43,7 @@ function format(r,{page='',quote='',id='ref',ref=''}={}){
  let F;
  if(zh){
   const T='《'+r.ti.replace(/《/g,'〈').replace(/》/g,'〉')+'》',P=pz?'第'+pz+'页':whole?'第'+r.pp+'页':'',W=lead.join('、')+'：';
-  F=r.t==='J'?W+[T,r.tr?r.tr.join('、')+'译':'','《'+r.co+'》'+year+'年'+(r.vol?'第'+r.vol+'卷':'')+'第'+r.iss+'期',P].filter(Boolean).join('，')+'。'
+  F=r.t==='J'?W+[T,r.tr?r.tr.join('、')+'译':'','《'+r.co+'》'+year+'年'+(r.vol?'第'+r.vol+'卷':'')+(r.iss?'第'+r.iss+'期':''),P].filter(Boolean).join('，')+'。'
    :r.t==='D'?W+[T,r.deg+'学位论文',r.pu,year+'年',P].filter(Boolean).join('，')+'。'
    :W+[T,at,year+'年',P].filter(Boolean).join('，')+'。'
  }else{
@@ -248,8 +248,8 @@ function sourceBox(id,v,p,label,remove){
 }
 function addSource(c){
  const docs=env.formal(),input=h('input',{type:'search',placeholder:'题名或作者','aria-label':'找文献'}),found=h('div',{class:'ch-found cl107-found'}),page=h('input',{type:'number',min:1,placeholder:'工作台里的页','aria-label':'页'}),label=h('input',{placeholder:'写成什么，如 印页 186','aria-label':'页码说明'});
- let chosen=null;
- const draw=()=>{const q=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);found.replaceChildren(...docs.filter(d=>q.every(t=>env.norm(d.title+' '+(d.author||'')+' '+(d.year||'')).includes(env.norm(t)))).slice(0,24).map(d=>h('button',{type:'button','aria-pressed':String(d===chosen),onclick:()=>{chosen=d;input.value=d.title;if(!page.value)page.value=env.resume(d).p||'';draw()}},h('b',{},d.title),h('small',{},[d.author,d.year].filter(Boolean).join('，')))))};
+ let chosen=null,filled='';
+ const draw=()=>{const q=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);found.replaceChildren(...docs.filter(d=>q.every(t=>env.norm(d.title+' '+(d.author||'')+' '+(d.year||'')).includes(env.norm(t)))).slice(0,24).map(d=>h('button',{type:'button','aria-pressed':String(d===chosen),onclick:()=>{chosen=d;input.value=d.title;if(!page.value||page.value===filled)page.value=filled=String(env.resume(d).p||'');draw()}},h('b',{},d.title),h('small',{},[d.author,d.year].filter(Boolean).join('，')))))};
  input.oninput=()=>{chosen=null;draw()};draw();
  const dlg=h('dialog',{class:'cite ch-modal'},h('h2',{},'补依据'),h('blockquote',{},c.t),input,found,page,label,h('div',{},btn('取消',()=>dlg.close()),btn('保存',()=>{
   if(!chosen||!(+page.value>0)){message('选一份文献，再填页。');return}
@@ -298,7 +298,7 @@ function form(title,fields,x,key){
   const v=Object.fromEntries(els.map(([k,el])=>[k,el.value.trim()]));
   if(!v[fields[0][0]]||!v[fields[1][0]]){message('前两项要填。');return}
   if('date' in v)v.at=(v.date.match(/\d{4}(?:-\d{1,2})?(?:-\d{1,2})?/)||['9999'])[0].split('-').map((n,i)=>i?n.padStart(2,'0'):n).join('-');
-  if('zh' in v)v.zh=v.zh.split(/[、,，;；\/]+/).map(t=>t.trim()).filter(Boolean);
+  if('zh' in v){v.zh=v.zh.split(/[、,，;；\/]+/).map(t=>t.trim()).filter(Boolean);if(!v.zh.length){message('前两项要填。');return}}
   if(keep(key,x,v)){dlg.close();route()}
  },{class:'wb-btn'})));
  dlg.onclick=e=>{if(e.target===dlg)dlg.close()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal()
@@ -306,7 +306,7 @@ function form(title,fields,x,key){
 const srcLinks=src=>(src||[]).filter(x=>byId(x[0])).map(([id,v,p,label])=>h('a',{href:slug(id,{v:v+1,p})},shortName(byId(id),id),label?h('span',{},label):null));
 function timeView(){
  const F=[['date','日期，如 1917-05-11'],['text','发生了什么',1],['kind','类别'],['from','出处'],['note','存疑处',1]];
- const rows=layered(TIME,table().time).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0),kinds=[...new Set(rows.map(x=>x.kind).filter(Boolean))];
+ const rows=layered(TIME,table().time).map(x=>({...x,at:String(x.at||'9999')})).sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0),kinds=[...new Set(rows.map(x=>x.kind).filter(Boolean))];
  const list=h('div',{class:'tb107-time'});let year='';
  for(const x of rows){const y=x.at.slice(0,4);if(y!==year){year=y;list.append(h('h2',{},/^\d{4}$/.test(y)&&y!=='9999'?y:'日期不明'))}
   list.append(h('div',{class:'tb107-ev','data-k':x.kind||''},h('b',{},x.date),h('i',{},x.kind||''),h('div',{},h('p',{},x.text),x.note?h('p',{class:'tb107-note'},x.note):null,h('div',{class:'tb107-src'},srcLinks(x.src),x.from?h('span',{},x.from):null)),btn('改',()=>form('修改这一条',F,x,TIME),{class:'tb107-edit'})))}
@@ -329,7 +329,7 @@ function countForms(forms,text){
 function namesView(){
  const F=[['orig','原文'],['zh','译名，第一个是选定的，其余用顿号隔开'],['kind','类别'],['from','出处'],['note','说明',1]];
  const texts=corpora(),papers=texts.filter(x=>x.paper),notes=texts.filter(x=>!x.paper);
- const rows=layered(NAMES,table().names),t=h('div',{class:'tb107-names',role:'table'},h('div',{class:'tb107-nm tb107-th',role:'row'},['原文','选定译名','论文里的写法','笔记里的写法','依据',''].map(x=>h('span',{role:'columnheader'},x))));
+ const rows=layered(NAMES,table().names).filter(x=>x.zh?.length),t=h('div',{class:'tb107-names',role:'table'},h('div',{class:'tb107-nm tb107-th',role:'row'},['原文','选定译名','论文里的写法','笔记里的写法','依据',''].map(x=>h('span',{role:'columnheader'},x))));
  const uses=(forms,group)=>{
   const cell=h('span',{class:'tb107-uses',role:'cell'});
   const sum=Object.fromEntries(forms.map(f=>[f,[]]));
@@ -411,7 +411,7 @@ async function chapterDocx(s,data,all=true){
  };
  const body=[para(run(s.title),'Title')],ch=chapterData(s.id),groups=claimsOf(s,0,data),docs=new Map();
  if(ch.text?.trim())body.push(para(run('本章笔记'),'Heading1'),...ch.text.trim().split(/\n+/).map(t=>para(run(plain19(t)))));
- const secs=s.sections?.length?s.sections.map((t,i)=>[i+1,t]):[[0,'']];
+ const secs=s.sections?.length?[[0,''],...s.sections.map((t,i)=>[i+1,t])]:[[0,'']]; // 归到全章、没分节的材料放在最前面
  for(const [k,title] of secs){
   if(title)body.push(para(run(title),'Heading1'));
   const g=groups.find(x=>x.k===String(k)),own=k&&ch.sections?.[k]?.trim();
@@ -421,8 +421,8 @@ async function chapterDocx(s,data,all=true){
    const src=[...c.src,...c.add.map(x=>[x.doc,x.v,x.p,x.label])];
    body.push(para(run(c.t)+src.map(x=>cite(...x)).join(run(', ','<w:vertAlign w:val="superscript"/>'))+run('　'+[statusName[c.s],src.length?'':'缺依据'].filter(Boolean).join('，'),'<w:color w:val="808080"/><w:sz w:val="20"/>'),'ListParagraph'));
   }
-  const cards=!all?[]:ch.cards.filter(c=>(+c.section||0)===k&&env.visible(c)&&(c.text?.trim()||c.quote?.trim()||c.excerpt?.trim()));
-  if(cards.length)body.push(para(run('归入本节的材料'),'Heading2'));
+  const cards=!all?[]:ch.cards.filter(c=>(secs[+c.section||0]?+c.section||0:0)===k&&env.visible(c)&&(c.text?.trim()||c.quote?.trim()||c.excerpt?.trim()));
+  if(cards.length)body.push(para(run(title?'归入本节的材料':'归入本章的材料'),'Heading2'));
   for(const c of cards){if(c.quote)body.push(para(run(quoteText(c))+cite(c.doc,c.v,c.p,c.label),'Quote'));const t=[...new Set([c.excerpt,c.text].filter(Boolean).map(x=>plain19(x).trim()))].filter(x=>x!==quoteText(c).trim()).join('\n');if(t)body.push(prose(t,c.quote?'':cite(c.doc,c.v,c.p,c.label)))}
  }
  if(all)for(const c of ch.cards)if(env.visible(c)&&byId(c.doc))docs.set(c.doc,new Set([...(docs.get(c.doc)||[]),c.v||0]));

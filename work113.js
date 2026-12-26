@@ -165,7 +165,7 @@ function check(r){
  let kind=kinds.some(([k])=>k===was.kind)?was.kind:kinds[0]?.[0],only=was.only||'',cur=was.cur||'';
  const pane=pagePane(),list=h('div',{class:'ck113-list'}),kindBar=h('div',{class:'ck113-seg'}),onlyBar=h('div',{class:'ck113-seg is-quiet'});
  const state=()=>{const s=read(checkKey(pid),{}),ids=new Set(data.items.map(x=>x.id)),lost={};for(const [id,x] of Object.entries(s))if(!ids.has(id)&&x.k)(lost[x.k]||=[]).push(x);return x=>s[x.id]||(lost[x.k]?.length?{moved:lost[x.k][0]}:{})};
- const put=(x,patch)=>{const s=read(checkKey(pid),{});s[x.id]={...(s[x.id]||{}),k:x.k,t:x.line.slice(0,90),...patch,at:Date.now()};if(!save(checkKey(pid),s))message('没有存上。')};
+ const put=(x,patch)=>{const s=read(checkKey(pid),{}),was=s[x.id]?.s==null&&!s[x.id]?.note?state()(x).moved?.note:'';s[x.id]={...(was?{note:was}:{}),...(s[x.id]||{}),k:x.k,t:x.line.slice(0,90),...patch,at:Date.now()};if(!save(checkKey(pid),s))message('没有存上。')};
  const rows=()=>data.items.filter(x=>x.kind===kind),shown=of=>rows().filter(x=>!only||(only==='none'?!of(x).s:of(x).s===only)||x.id===cur);
  const keep=()=>sessionStorage.setItem(memo,JSON.stringify({kind,only,cur}));
  function bars(){

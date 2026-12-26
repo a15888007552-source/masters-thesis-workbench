@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-masters128', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','app.js?v=masters128','desk107.js?v=guard123','work113.js?v=grove114','atlas115.js?v=guard122','catalog.js?v=echo3','ink.css?v=guard123','editorial.css?v=grove125','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=5','stage76/player.js?v=7','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=126','masters.css?v=128'];
+const release='wb-masters-app-guard130', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','app.js?v=guard130','desk107.js?v=guard129','work113.js?v=guard129','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=guard123','editorial.css?v=guard130','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=5','stage76/player.js?v=7','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=129','masters.css?v=129'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  await Promise.allSettled(shell.slice(0,15).map(async f=>{

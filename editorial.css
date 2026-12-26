@@ -2898,7 +2898,7 @@ mark.pp-m,.pp-paper h2 mark.pp-m,.pp-paper h3 mark.pp-m{background:linear-gradie
 @media (prefers-reduced-motion:reduce){mark.pp-m,.pp-note::before{transition:none!important}.pp-wires path{animation:none!important}}
 @media print{.pp-wires{display:none}}
 /* 新格洛夫辞典 · 词条检索目录（暖纸三栏无框排印） */
-.gv-wrap{display:flex;flex-direction:column;gap:0;width:100%;max-width:100%;padding:2px 0 36px;color:var(--db-ink)}
+.gv-wrap{display:flex;flex-direction:column;gap:0;width:100%;max-width:100%;box-sizing:border-box;padding:14px 24px 36px;color:var(--db-ink)}
 .gv-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;padding:4px 0 14px;border-bottom:1px solid var(--db-line-2)}
 .gv-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0}
 .gv-title h2{margin:0;font:600 clamp(21px,2.2vw,26px)/1.25 var(--db-serif);letter-spacing:.03em;color:var(--db-ink)}
@@ -2977,6 +2977,7 @@ a.gv-item:hover .gv-item-p{color:var(--db-clay-ink);transform:translateX(1px)}
 
 .gv-state{padding:36px 8px;text-align:center;font:400 14.5px/1.7 var(--db-serif);color:var(--db-ink-3)}
 @media(max-width:1180px){.gv-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
+@media(max-width:800px){.gv-wrap{padding:10px 12px 28px}}
 @media(max-width:720px){
   .gv-grid{grid-template-columns:minmax(0,1fr)}
   .gv-filter-row{margin-left:0;width:100%;justify-content:space-between}
