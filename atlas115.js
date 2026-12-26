@@ -477,7 +477,7 @@ window.WorkbenchAtlas115 = function (env) {
     );
 
     renderRows();
-    wrap.append(toolbar, linkedBar, h('p', { class: 'mx115-stat-line' }, statsEl), h('div', { class: 'mx115-table', role: 'table' }, thead, tableBody));
+    wrap.append(...[toolbar, linkedBar, h('p', { class: 'mx115-stat-line' }, statsEl), h('div', { class: 'mx115-table', role: 'table' }, thead, tableBody)].filter(Boolean));
     return wrap;
   }
 

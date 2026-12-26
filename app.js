@@ -2957,7 +2957,30 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
 
  const volLetter=String(doc?.id||'').match(/^z-grove-vol-([a-z])$/i)?.[1]?.toUpperCase()||'';
  let dossierToken=0;
- const updateDossier=(enHint,zhHint)=>{
+ const parseLeadFacts=leadTxt=>{
+  const out={};
+  const s=String(leadTxt||'').trim().slice(0,260);
+  if(!s)return out;
+  const m=s.match(/^[（(]([^）)]{3,120})[）)]\s*[。，,]?\s*([^。；;\n]{2,42})?/);
+  if(!m)return out;
+  const paren=m[1], after=(m[2]||'').split(/[，,]/)[0].trim();
+  const yrM=paren.match(/(活跃于\s*(?:约\s*)?\d{3,4}(?:\s*[—–-]\s*(?:约\s*)?\d{2,4})?|\d{3,4}\s*[—–-]\s*\d{3,4})/);
+  if(yrM)out.life=yrM[1].replace(/\s+/g,'');
+  else{
+   const ef=extractGroveMeta(s);
+   if(ef[0]&&/\d{3,4}/.test(ef[0]))out.life=ef[0];
+  }
+  const natM=after.match(/^(意大利|德国|德意志|奥地利|法国|英国|英格兰|苏格兰|爱尔兰|美国|俄国|俄罗斯|苏联|波兰|捷克|波希米亚|匈牙利|西班牙|葡萄牙|荷兰|比利时|佛兰德|瑞士|瑞典|挪威|丹麦|芬兰|冰岛|希腊|日本|中国|韩国|印度|加拿大|澳大利亚|巴西|阿根廷|墨西哥)(?:裔[\u4e00-\u9fff]{1,4})?/);
+  if(natM){
+   out.nat=natM[0];
+   const role=after.slice(natM[0].length).replace(/^[的、，,\s]+/,'').trim();
+   if(role&&role.length<=18&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人)$/.test(role))out.genre=role;
+  }else if(after&&after.length<=18&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人)$/.test(after)){
+   out.genre=after;
+  }
+  return out;
+ };
+ const updateDossier=(enHint,zhHint,leadTxt='')=>{
   const tok=++dossierToken;
   if(!volLetter||(!enHint&&!zhHint)){dossierBox.hidden=true;dossierBox.replaceChildren();return}
   loadGroveLetter(volLetter).then(rows=>{
@@ -2974,27 +2997,49 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
     else if(fZh&&rz&&(rz.includes(fZh)||fZh.includes(rz)))sc+=9;
     if(sc>bestSc){bestSc=sc;best=r;}
    }
-   const c=bestSc>=9?best?.c:null;
-   if(!c||(!c.img&&!c.nat&&!c.life&&!c.era&&!c.genre&&!c.bio)){dossierBox.hidden=true;dossierBox.replaceChildren();return}
+   const c=(bestSc>=9?best?.c:null)||{};
+   const lf=parseLeadFacts(leadTxt);
+   const img=c.img||'';
+   const nat=c.nat||lf.nat||'';
+   const life=c.life||lf.life||'';
+   const era=c.era||'';
+   const gen=c.gen||'';
+   const rawGenre=c.genre||'';
+   const genre=(rawGenre&&rawGenre!=='音乐家')?rawGenre:(lf.genre||rawGenre);
+   const bio=c.bio||'';
+   const cat=c.cat&&c.cat!=='其他'?c.cat:'';
+   // Only render dossier when there is a real portrait or substantive facts beyond generic "人物 / 音乐家"
+   const hasSubstance=!!(img||nat||life||era||gen||bio||(genre&&genre!=='音乐家'));
+   if(!hasSubstance){dossierBox.hidden=true;dossierBox.replaceChildren();return}
    const fields=[
-    ['分类',c.cat&&c.cat!=='其他'?c.cat:''],
-    ['性别',c.gen],
-    ['国籍',c.nat],
-    ['生卒',c.life],
-    ['时代',c.era],
-    ['代表体裁',c.genre],
+    ['分类',cat],
+    ['性别',gen],
+    ['国籍',nat],
+    ['生卒',life],
+    ['时代',era],
+    ['代表体裁',genre],
    ].filter(([,v])=>v);
-   const imgEl=c.img?h('figure',{class:'gv-d-fig'},h('img',{src:c.img,alt:best.z||best.t,loading:'lazy',decoding:'async',referrerpolicy:'no-referrer',onerror:e=>e.currentTarget.closest('figure')?.remove()})):null;
+   const imgEl=img?h('figure',{class:'gv-d-fig'},h('img',{src:img,alt:(best?.z||best?.t||zhHint||enHint||''),loading:'lazy',decoding:'async',referrerpolicy:'no-referrer',onerror:e=>e.currentTarget.closest('figure')?.remove()})):null;
    const gridEl=fields.length?h('dl',{class:'gv-d-grid'},fields.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},v)))):null;
-   const bioEl=c.bio?h('p',{class:'gv-d-bio'},c.bio):null;
-   dossierBox.replaceChildren(imgEl,gridEl,bioEl);
+   const bioEl=bio?h('p',{class:'gv-d-bio'},bio):null;
+   const parts=[imgEl,gridEl,bioEl].filter(Boolean);
+   if(!parts.length){dossierBox.hidden=true;dossierBox.replaceChildren();return}
+   dossierBox.replaceChildren(...parts);
    dossierBox.hidden=false;
   }).catch(()=>{});
  };
 
+ const leadOfSec=idx=>{
+  const sec=sections[idx];
+  if(!sec)return '';
+  const el=sec.els.find(e=>e.classList?.contains('gv-lead'));
+  return el?el.textContent:'';
+ };
+
  if(sections.length<2){
   zhBox.classList.toggle('gv-solo',!!entrySections.length);
-  if(entrySections.length)updateDossier(targetEn,targetZh||names[sections.findIndex(s=>s.headEl)]||'');
+  const sIdx=sections.findIndex(s=>s.headEl);
+  if(entrySections.length)updateDossier(targetEn,targetZh||names[sIdx]||'',leadOfSec(sIdx));
   return
  }
  const tabs=[];
@@ -3004,9 +3049,9 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc){
   for(const [idx,b] of tabs)b.setAttribute('aria-pressed',String(idx===active));
   if(active>=0){
    const nm=names[active]||'';
-   updateDossier(active===focusIdx?targetEn:'',active===focusIdx?(targetZh||nm):nm);
+   updateDossier(active===focusIdx?targetEn:'',active===focusIdx?(targetZh||nm):nm,leadOfSec(active));
   }else{
-   updateDossier('','');
+   updateDossier('','','');
   }
  };
  const tab=(idx,text)=>{const b=h('button',{type:'button',onclick:()=>focus(idx)},text);tabs.push([idx,b]);return b};
