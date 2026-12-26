@@ -2762,9 +2762,9 @@ function viewGroveIndex(docs){
 
  function groupKeyOf(item,searching){
   if(searching||activeL==='ALL')return item.L;
-  const letters=item.k.replace(/[^a-z]/g,'');
-  if(letters.length>=2)return letters[0].toUpperCase()+letters[1];
-  return item.L;
+  // 按辞典的排法归组：Mc 当 Mac，St 当 Saint，& 当 and；序号 (i)(ii) 不算字母
+  const letters=groveFold(item.t.replace(/^M(?:c|['’‘])(?=[A-Z])/,'Mac').replace(/^St\.?(?=\s)/,'Saint')).replace(/ø/g,'o').replace(/[đð]/g,'d').replace(/ł/g,'l').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/\([ivx]+\)/g,'').replace(/&/g,'and').replace(/[^a-z]/g,'');
+  return letters?letters[0].toUpperCase()+(letters[1]||''):item.L;
  }
 
  // One letter needs only its own file; searching or browsing everything needs the full index.
@@ -2777,7 +2777,9 @@ function viewGroveIndex(docs){
    for(const [k,b] of azBtns)b.setAttribute('aria-pressed',String(!qInput.value.trim()&&k===activeL));
    try{
     if(whole)rows=data.all=(await loadGroveIdx())._all;
-    else{const L=activeL;rows=data.letters[L]=await loadGroveLetter(L)}
+    else{const L=activeL,own=await loadGroveLetter(L),head=x=>/^[BS]/.test(x.t)?x.t[0]:'';
+     // Z 卷原书末尾收着 Buus–Byzantios、Szulc–Szymanowski，按字母翻时归回 B 和 S
+     rows=data.letters[L]=L==='Z'?own.filter(x=>!head(x)):L==='B'||L==='S'?own.concat((await loadGroveLetter('Z').catch(()=>[])).filter(x=>head(x)===L)):own}
    }catch{
     if(mine===turn)body.replaceChildren(h('div',{class:'gv-state'},'未能读取词条索引，请刷新页面重试。'));
     return
@@ -2812,11 +2814,10 @@ function viewGroveIndex(docs){
    return;
   }
 
-  const groups=[];
-  let cur=null;
+  const groups=[],byKey=new Map();
   for(const item of shown){
-   const gk=groupKeyOf(item,searching);
-   if(!cur||cur.key!==gk){cur={key:gk,items:[]};groups.push(cur);}
+   const gk=groupKeyOf(item,searching);let cur=byKey.get(gk);
+   if(!cur){cur={key:gk,items:[]};byKey.set(gk,cur);groups.push(cur)}
    cur.items.push(item);
   }
 
