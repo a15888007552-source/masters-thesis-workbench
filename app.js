@@ -2579,6 +2579,22 @@ function groveCardFold(c){
  if(!c)return '';
  return [c.cat,c.gen,c.nat,c.life,c.era,c.genre,c.bio].filter(Boolean).join(' ')
 }
+let groveGallery=null;
+function loadGroveGallery(){
+ return groveGallery??=hold24(fetch('grove-cards/gallery.json',{credentials:'omit'}).then(r=>r.ok?r.json():[]).catch(()=>[]))
+}
+function pickGroveGallery(list,c,text){
+ if(!Array.isArray(list)||!list.length)return null;
+ const hay=[c?.cat,c?.era,c?.nat,c?.genre,c?.bio,text].filter(Boolean).join(' ');
+ let best=null,bs=-1;
+ for(const g of list){
+  if(g.id==='default_music')continue;
+  let s=c?.cat&&g.cat?.includes(c.cat)?1:0;
+  for(const k of g.kw||[])if(k&&hay.includes(k))s+=3;
+  if(s>bs){bs=s;best=g}
+ }
+ return bs>=3?best:(list.find(g=>g.id==='default_music')||best)
+}
 function loadGroveIdx(){
  if(!window._groveIdx96){
   const pIdx=fetch('grove-index.json?v=1',{credentials:'omit'}).then(r=>{
@@ -3033,7 +3049,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   }
   const facts=lead?extractGroveMeta(lead.textContent):[];
   if(lead)lead.classList.add('gv-lead');
-  if(facts.length){lead.dataset.facts=facts.join('\n');lead.style.setProperty('--gv-facts',facts.length+1)}
+  if(facts.length)sec.headEl.dataset.facts=facts.join(' · ')
  });
 
  const sheet=h('div',{class:'gv-sheet'});
@@ -3066,14 +3082,16 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   }
   return out;
  };
- const updateDossier=(enHint,zhHint,leadTxt='',pageNum=0)=>{
+ // The entry an untitled page continues: the last one starting before it (or on it, when the page has no heading).
+ const coverRow=(rows,pageNum,strict)=>{let best=null;for(const r of rows){if((strict?r.p<pageNum:r.p<=pageNum)&&(!best||r.p>=best.p))best=r}return best};
+ const updateDossier=(enHint,zhHint,leadTxt='',pageNum=0,cover='')=>{
   const tok=++dossierToken;
   const hints=[...new Set([fold(cleanName(enHint)),fold(cleanName(zhHint))].filter(Boolean))];
-  if(!volLetter||!hints.length){dossierBox.hidden=true;dossierBox.replaceChildren();return}
-  loadGroveLetter(volLetter).then(rows=>{
+  if(!volLetter||(!hints.length&&!(cover&&pageNum))){dossierBox.hidden=true;dossierBox.replaceChildren();return}
+  Promise.all([loadGroveLetter(volLetter),loadGroveGallery()]).then(([rows,gallery])=>{
    if(tok!==dossierToken||!dossierBox.isConnected)return;
    let best=null, bestSc=0;
-   for(const r of rows){
+   for(const r of hints.length?rows:[]){
     if(!r.c)continue;
     const rt=fold(cleanName(r.t)), rz=fold(cleanName(r.z));
     let nameSc=0;
@@ -3087,9 +3105,14 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
     const sc=nameSc+pageBonus;
     if(sc>bestSc){bestSc=sc;best=r;}
    }
+   let isCont=false;
+   if(bestSc<9&&cover&&pageNum){best=coverRow(rows,pageNum,cover==='strict');bestSc=best?9:0;isCont=!!best&&best.p<pageNum}
+   if(!best&&!hints.length){dossierBox.hidden=true;dossierBox.replaceChildren();return}
    const c=(bestSc>=9?best?.c:null)||{};
-   const lf=parseLeadFacts(leadTxt);
-   const img=c.img||'';
+   const lf=isCont?{}:parseLeadFacts(leadTxt);
+   const name=String(best?.z||best?.t||zhHint||enHint||'').replace(/[。.]$/,'');
+   let img=c.img||'', cap=c.imgCap||(img?name:''), related=false;
+   if(!img){const g=pickGroveGallery(gallery,c,[name,best?.t||'',String(leadTxt).slice(0,240)].join(' '));if(g){img=g.img;cap=g.cap;related=true}}
    const nat=c.nat||lf.nat||'';
    const life=lf.life||c.life||'';
    const era=c.era||'';
@@ -3098,9 +3121,6 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
    const genre=(rawGenre&&rawGenre!=='音乐家')?rawGenre:(lf.genre||rawGenre);
    const bio=c.bio||'';
    const cat=c.cat&&c.cat!=='其他'?c.cat:'';
-   // Only render dossier when there is a real portrait or substantive facts beyond generic "人物 / 音乐家"
-   const hasSubstance=!!(img||nat||life||era||gen||bio||(genre&&genre!=='音乐家'));
-   if(!hasSubstance){dossierBox.hidden=true;dossierBox.replaceChildren();return}
    const fields=[
     ['分类',cat],
     ['性别',gen],
@@ -3109,10 +3129,13 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
     ['时代',era],
     ['代表体裁',genre],
    ].filter(([,v])=>v);
-   const imgEl=img?h('figure',{class:'gv-d-fig'},h('img',{src:img,alt:(best?.z||best?.t||zhHint||enHint||''),loading:'lazy',decoding:'async',referrerpolicy:'no-referrer',onerror:e=>e.currentTarget.closest('figure')?.remove()})):null;
+   const imgEl=img?h('figure',{class:'gv-d-fig'+(related?' is-related':'')},
+    h('img',{src:img,alt:cap||name,decoding:'async',referrerpolicy:'no-referrer',onerror:e=>e.currentTarget.closest('figure')?.remove()}),
+    cap?h('figcaption',{},cap):null):null;
+   const kicker=isCont&&name?h('p',{class:'gv-d-kicker'},'续 · '+name):null;
    const gridEl=fields.length?h('dl',{class:'gv-d-grid'},fields.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},v)))):null;
    const bioEl=bio?h('p',{class:'gv-d-bio'},bio):null;
-   const parts=[imgEl,gridEl,bioEl].filter(Boolean);
+   const parts=[imgEl,kicker,gridEl,bioEl].filter(Boolean);
    if(!parts.length){dossierBox.hidden=true;dossierBox.replaceChildren();return}
    dossierBox.replaceChildren(...parts);
    dossierBox.hidden=false;
@@ -3130,6 +3153,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   zhBox.classList.toggle('gv-solo',!!entrySections.length);
   const sIdx=sections.findIndex(s=>s.headEl);
   if(entrySections.length)updateDossier(targetEn||names[sIdx]||'',targetZh||names[sIdx]||'',leadOfSec(sIdx),pg);
+  else updateDossier('','','',pg,'loose');
   return
  }
  const tabs=[];
@@ -3141,8 +3165,10 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
    const nm=names[active]||'';
    const isTgt=active===focusIdx;
    updateDossier(isTgt?(targetEn||nm):nm,isTgt?(targetZh||nm):nm,leadOfSec(active),pg);
+  }else if(!sections[0]?.headEl){
+   updateDossier('','','',pg,'strict');
   }else{
-   updateDossier('','','',pg);
+   updateDossier(names[0],names[0],leadOfSec(0),pg);
   }
  };
  const tab=(idx,text)=>{const b=h('button',{type:'button',onclick:()=>focus(idx)},text);tabs.push([idx,b]);return b};
