@@ -44,6 +44,7 @@ function parse() {
   if (seg[0] === 'help'||seg[0]==='data') return { name: 'data', key: 'chapters', P };
   if(seg[0]==='opera')return {name:'opera',key:'opera',P};
   if(seg[0]==='roundtable')return {name:'roundtable',key:'roundtable',P};
+  if(seg[0]==='masters')return {name:'masters',key:'masters',P,seg:seg.slice(1).map(safeDecode)};
   if(seg[0]==='chapters')return {name:'chapters',key:'chapters',P};
   if(seg[0]==='paper')return {name:'paper',key:'paper',id:seg[1]?safeDecode(seg[1]):'',P};
   return { name: '404', key: '' };
@@ -75,14 +76,14 @@ function route(){
 function routeNow() {
   if(door18?.open)return;
   views.other.querySelector('.pp')?._stopListening?.();
-  clearReader(); const r = parse();if(r.name!=='doc'){pending30=null;pendingLink57=null;carryZh=null;}if(['nav','search','chapters'].includes(r.name))lastShelf=location.hash;
-  document.body.classList.toggle('with-table',r.name==='roundtable');contextRT(r);
+  clearReader(); const r = parse();if(r.name!=='doc'){pending30=null;pendingLink57=null;carryZh=null;}if(['nav','search','chapters','masters'].includes(r.name))lastShelf=location.hash;
+  document.body.classList.toggle('with-table',r.name==='roundtable');masters122.warm();document.body.classList.toggle('on-master',r.name==='doc'&&/^m-p\d+$/.test(r.id));contextRT(r);
   movePill(r.key, first);nav.querySelector('[data-nav="'+r.key+'"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   const show = r.name === 'home' ? views.home : views.other;
   const hide = show === views.home ? views.other : views.home;
   if (show === views.home) views.other.replaceChildren();
   if (show === views.other) {
-    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, paper:viewPaper, opera:viewStage76, roundtable:viewRT, data:viewData }[r.name] || view404;
+    const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, paper:viewPaper, opera:viewStage76, roundtable:viewRT, masters:r=>masters122.view(r), data:viewData }[r.name] || view404;
     views.other.replaceChildren(fn(r));
     if(r.name==='chapters'&&innerWidth<=800)views.other.querySelector('.ch-tree .branch[aria-current]')?.scrollIntoView?.({block:'nearest',inline:'center'});
   }
@@ -91,7 +92,7 @@ function routeNow() {
   if (show === views.home && !first && window.dashboardEnter) window.dashboardEnter(dash);
   if (!first) window.scrollTo({ top: 0, behavior: 'instant' });
   checkRemoteLock18();paperReturnButton88(r);
-  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', paper:'我的论文', opera:'歌剧分场', roundtable:'伙伴交流台', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
+  document.title = ({ home: '工作台', adv: '文献检索', search: '检索结果', nav: '文献导航', doc: '阅读', chapters: '论文章节', paper:'我的论文', opera:'歌剧分场', roundtable:'伙伴交流台', masters:'名师', data:'资料管理' }[r.name] || '没有这个页面') + ' · 硕士论文工作台';
   first = false;
 }
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#access=')){if(door18){door18.close();door18.remove();door18=null}prompt18();return}route()});
@@ -2000,6 +2001,9 @@ async function pic113(d,iv,n,w){
  return v.publicText||v.scan||f?.type?.startsWith('image/')?scanImage(v,n,d.title):null
 }
 let stage113=null,clips113=null;
+const masters122=window.WorkbenchMasters({h,btn,icon,message,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
+ index:()=>once113('masters/index.bin?v=1','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ page:async k=>open18(outlineKey19,await encrypted24('i',k)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
@@ -6026,7 +6030,7 @@ initRT();
     if (!name || !el || el.querySelector(':scope > .mw-glyph')) return;
     if (end) el.append(glyph(name)); else el.prepend(glyph(name));
   }
-  const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'music',chapters:'guide',roundtable:'round'};
+  const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'music',chapters:'guide',roundtable:'round',masters:'disc'};
   const filters={'格洛夫词条':'guide','有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
   const types={'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','工具书':'guide','笔记':'note'};
   function tree(el) {
