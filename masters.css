@@ -197,8 +197,10 @@ body.wb:has(.ms-shell) .wb-foot{display:none}
 /* 名师论文原页模式：行间平滑划选 */
 body.on-master .scanText span{padding:.24em 0;margin-top:-.24em;box-sizing:content-box}
 
-/* 名师论文三栏精排批注模式（对齐「我的论文」视觉规范） */
-body.wb.on-master-paper #wb-main,body.wb.on-master-paper #v-other{max-width:none!important;width:100%!important;padding-inline:clamp(16px,2.4vw,42px)!important;box-sizing:border-box}
+/* 名师论文三栏精排批注模式（对齐「我的论文」视觉与自由滚动） */
+body.wb.on-master-paper,body.wb.on-master-paper.reading{overflow-y:auto!important;overflow-x:clip!important;height:auto!important}
+body.wb.on-master-paper #wb-main,body.wb.on-master-paper #v-other{max-width:none!important;width:100%!important;height:auto!important;overflow:visible!important;padding-inline:clamp(16px,2.4vw,42px)!important;box-sizing:border-box}
+body.wb.on-master-paper .reader{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important}
 .mp-wrap{max-width:1760px;margin:0 auto}
 .mp-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 4px 12px;margin:0 0 22px;background:color-mix(in srgb,var(--db-bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--db-line)}
 .mp-bar .back{font:500 13.5px/1.4 var(--db-sans);color:var(--ms-vermilion,#9e3d2f);margin-right:4px}
@@ -213,8 +215,6 @@ body.wb.on-master-paper #wb-main,body.wb.on-master-paper #v-other{max-width:none
 .mp-bar-actions .mp-sep{width:1px;height:13px;background:var(--db-line-2);display:inline-block}
 
 .mp-wrap .pp{padding-top:6px}
-.mp-wrap .pp-paper{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:34px 20px 88px}
-:root[data-theme=dark] .mp-wrap .pp-paper{background:transparent!important;box-shadow:none!important}
 .mp-wrap .pp-side{padding-top:16px}
 .mp-wrap .pp-col-h{justify-content:space-between}
 .mp-col-title{display:inline-flex;align-items:center;gap:10px}

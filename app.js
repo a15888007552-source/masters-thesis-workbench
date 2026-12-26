@@ -3904,6 +3904,7 @@ function noteBoundary47(text,lang,translation){
 }
 
 function renderMasterPaper(root,r,d,iv,v,a,rev){
+ document.body.classList.remove('reading');
  const key=code(d.id,iv),ctx34=context34(r),max=+v.count||a.pages?.length||1;
  let curPg=Math.max(1,Math.min(max,parseInt(r.P.get('p'),10)||1));
  const backHref=lastShelf||(v.master?'#/masters':'#/nav');
