@@ -3420,23 +3420,32 @@ body.wb .ch-head-r :is(button,a){white-space:nowrap;flex:none}
 body.wb .records:not(.lib-list *) .record{align-items:start;align-content:start}
 body.wb .records .badges{row-gap:2px}
 body.wb .folio-set .record{border-bottom:0!important}
-body.wb .records:not(.lib-list *) .folio-set{margin-inline:-10px}
-body.wb .records:not(.lib-list *) .folio-set .record{margin-inline:0}
-body.wb .records:not(.lib-list *) .folio-set .parts{padding-left:80px}
+body.wb :is(.records:not(.lib-list *),#publicList) .folio-set{margin-inline:-10px}
+body.wb :is(.records:not(.lib-list *),#publicList) .folio-set .record{margin-inline:0}
+body.wb :is(.records:not(.lib-list *),#publicList) .folio-set .parts{padding-left:80px}
 body.wb .lib-list .record{margin-inline:0}
 /* 标题字体和链接大小跟其他页一致 */
 body.wb .wb-data h1,body.wb .denied h1{font-family:var(--ed-serif)}
 body.wb .wb-data .data-row>a{font-size:15px;font-weight:600}
+/* 分节栏的下划线由链接自己画，不再叠第二条 */
+body.wb .chapter-tabs .tab-ink{display:none}
+/* 大笔记：去掉外层多出来的黑色竖线 */
+body.wb dialog.drawer42 .memo.big-body42{border:0!important;padding-left:0!important}
+body.wb dialog.drawer42 .memo.big-body42::before{display:none}
+/* 弹窗：遮罩跟纸色一致，同一排按钮一样高 */
+body.wb dialog:is(.cite,.drawer42,.cb-picker)::backdrop{background:rgba(20,16,12,.42)}
+body.wb :is(.cb-picker footer,.ch-modal) :is(.wb-btn,.wb-ghost){height:38px;min-height:38px;padding:0 16px;border-radius:3px;font:500 15px/1.3 var(--ed-sans);justify-content:center}
+body.wb .ex110 button{margin:0}
 /* 漏了样式的按钮 */
 body.wb button:is(.jump,.existing30){border:1px solid var(--db-line-2);border-radius:3px;background:transparent;color:var(--db-clay-ink);padding:6px 13px;font:500 14px/1.5 var(--ed-sans);cursor:pointer}
 body.wb button:is(.jump,.existing30):hover{background:var(--db-clay-soft)}
 body.wb button.retry87{border:0;background:transparent;color:var(--db-clay-ink);padding:0 2px;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:800px){
  body.wb .wb-quick{display:none!important}
- body.wb .wb-nav{grid-column:1/-1!important}
+ body.wb:not(.reading) .wb-nav{grid-column:1/-1!important}
  body.wb .lib-list{overflow:visible;--wb-top:88px}
  body.wb .lib-tools{top:88px}
- body.wb .records:not(.lib-list *) .folio-set .parts{padding-left:10px}
+ body.wb :is(.records:not(.lib-list *),#publicList) .folio-set .parts{padding-left:10px}
  body.wb .ch-tree{padding:6px 12px!important;border-right:0!important;border-bottom:1px solid var(--db-line)!important}
  body.wb .ch-tree :is(.wb-ghost,.ch-tools){flex:none;margin:0 2px;white-space:nowrap}
  body.wb .ch-tree .branch span{white-space:nowrap}

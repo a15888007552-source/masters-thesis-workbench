@@ -77,13 +77,14 @@ function routeNow() {
   views.other.querySelector('.pp')?._stopListening?.();
   clearReader(); const r = parse();if(r.name!=='doc'){pending30=null;pendingLink57=null;carryZh=null;}if(['nav','search','chapters'].includes(r.name))lastShelf=location.hash;
   document.body.classList.toggle('with-table',r.name==='roundtable');contextRT(r);
-  movePill(r.key, first);if(r.name==='roundtable')nav.querySelector('[data-nav=roundtable]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  movePill(r.key, first);nav.querySelector('[data-nav="'+r.key+'"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   const show = r.name === 'home' ? views.home : views.other;
   const hide = show === views.home ? views.other : views.home;
   if (show === views.home) views.other.replaceChildren();
   if (show === views.other) {
     const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, paper:viewPaper, opera:viewStage76, roundtable:viewRT, data:viewData }[r.name] || view404;
     views.other.replaceChildren(fn(r));
+    if(r.name==='chapters'&&innerWidth<=800)views.other.querySelector('.ch-tree .branch[aria-current]')?.scrollIntoView?.({block:'nearest',inline:'center'});
   }
   hide.hidden = true; show.hidden = false;
   show.classList.toggle('wb-in',r.name!=='doc'&&r.name!=='nav'&&r.name!=='paper');
@@ -2128,13 +2129,13 @@ function cleanChapter(s,data,sec,url){
  const seg=h('div',{class:'ol-seg',role:'tablist'},[['table','文献表'],['outline','思维脉络'],['claims','论点证据'],['matrix','综述矩阵']].map(([k,t])=>h('button',{type:'button',role:'tab','aria-selected':String(k===mode),onclick:()=>{if(k!==mode){saveDevice('thesis:chapterMode2',k);prevView='';document.startViewTransition?document.startViewTransition(routeNow):routeNow()}}},t,k===mode?h('i',{class:'seg-ink','aria-hidden':'true'}):null)));
  const head=h('div',{class:'ch-heading'},h('h1',{},s.title),h('div',{class:'ch-head-r'},seg,add34(s,sec),btn('答辩',()=>loadOutline19().then(d=>desk113.defend(s,sec,d||outlineData19)),{class:'ch-edit'}),btn('导出 Word',e=>desk107.exportDialog(s,e.currentTarget),{class:'ch-edit'}),link('整理文献',here+'&edit=1','ch-edit')));
  if(mode!=='table'){
-  const draw107=d=>mode==='claims'?desk107.claimsView(s,sec,d):mode==='matrix'?atlas115.matrixView(s,sec,d):mapView19(s,sec,d);
+  const draw107=d=>!d&&!outlineKey19&&mode!=='matrix'?h('p',{class:'ol-wait'},'进入完整书库后，这里显示'+(mode==='claims'?'论点和依据':'思维脉络')+'。'):mode==='claims'?desk107.claimsView(s,sec,d):mode==='matrix'?atlas115.matrixView(s,sec,d):mapView19(s,sec,d);
   const holder=h('div',{class:'ol-holder'},draw107(outlineData19));
   const was=outlineRaw19;
-  loadOutline19().then(d=>{if(outlineRaw19!==was||!holder.dataset.done){holder.dataset.done='1';if(outlineRaw19!==was||!was)holder.replaceChildren(draw107(d))}});
+  loadOutline19().then(d=>{if(!d&&outlineKey19&&mode!=='matrix'){holder.replaceChildren(h('p',{class:'ol-wait'},'没有载入，请检查网络。　',btn('重试',routeNow)));return}if(outlineRaw19!==was||!holder.dataset.done){holder.dataset.done='1';if(outlineRaw19!==was||!was)holder.replaceChildren(draw107(d))}});
   return h('main',{class:'ch-main ch-clean-main'},head,tabs,holder)
  }
- if(!outlineData19&&outlineKey19){const at=location.hash;loadOutline19().then(d=>{if(d&&location.hash===at)routeNow()});return h('main',{class:'ch-main ch-clean-main'},head,tabs,h('p',{class:'loading'},'正在载入…'))}
+ if(!outlineData19&&outlineKey19){const at=location.hash,wait=h('p',{class:'loading'},'正在载入…');loadOutline19().then(d=>{if(location.hash!==at)return;if(d)routeNow();else wait.replaceChildren('没有载入，请检查网络。　',btn('重试',routeNow))});return h('main',{class:'ch-main ch-clean-main'},head,tabs,wait)}
  const readSet=outlineData19?.read?new Set(outlineData19.read):null;
  const groups=sec?[[sec,null]]:[[null,null]];
  const body=h('div',{class:'ch-clean'});
