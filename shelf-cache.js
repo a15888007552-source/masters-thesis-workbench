@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-grove118', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=single42','app.js?v=grove118','desk107.js?v=grove114','work113.js?v=grove114','atlas115.js?v=grove118','catalog.js?v=echo3','ink.css?v=33bp','editorial.css?v=grove118','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=5','stage76/player.js?v=7','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30'];
+const release='wb-masters-app-grove119', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=single42','app.js?v=grove119','desk107.js?v=grove114','work113.js?v=grove114','atlas115.js?v=grove118','catalog.js?v=echo3','ink.css?v=33bp','editorial.css?v=grove119','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=5','stage76/player.js?v=7','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  await Promise.allSettled(shell.slice(0,15).map(async f=>{
@@ -19,8 +19,8 @@ self.addEventListener('fetch',e=>{
  if(r.method!=='GET'||r.headers.has('range')||r.headers.has('authorization')||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
  const f=u.pathname.slice(scope.pathname.length)+u.search;
  if(u.pathname.slice(scope.pathname.length)==='vault/lock.json'){e.respondWith(fetch(r,{cache:'no-store'}));return}
- // Grove index: answer from the cache at once and refresh it for the next visit. Kept across releases.
- if(/^grove(?:\/\w+\.json|-(?:zh|index)\.json\?v=1)$/.test(f)){
+ // Grove index & cards: answer from the cache at once and refresh it for the next visit. Kept across releases.
+ if(/^(?:grove(?:\/\w+\.json|-(?:zh|index)\.json\?v=1)|grove-cards\/\w+\.json)$/.test(f)){
   e.respondWith((async()=>{
    const c=await caches.open('wb-grove-index'),stored=await c.match(r);
    const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected)await c.put(r,res.clone()).catch(()=>{});return res});
