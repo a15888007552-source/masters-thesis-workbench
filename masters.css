@@ -213,6 +213,8 @@ body.wb.on-master-paper #wb-main,body.wb.on-master-paper #v-other{max-width:none
 .mp-bar-actions .mp-sep{width:1px;height:13px;background:var(--db-line-2);display:inline-block}
 
 .mp-wrap .pp{padding-top:6px}
+.mp-wrap .pp-paper{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:34px 20px 88px}
+:root[data-theme=dark] .mp-wrap .pp-paper{background:transparent!important;box-shadow:none!important}
 .mp-wrap .pp-side{padding-top:16px}
 .mp-wrap .pp-col-h{justify-content:space-between}
 .mp-col-title{display:inline-flex;align-items:center;gap:10px}
@@ -232,8 +234,8 @@ body.wb.on-master-paper #wb-main,body.wb.on-master-paper #v-other{max-width:none
 .mp-footnotes li{margin:0 0 .55em}
 
 /* 划选浮条：直接选左栏解释/批注或右栏总结/原文 */
-.mp-pick-bar{position:fixed;z-index:90;display:flex;align-items:center;gap:12px;padding:7px 14px;background:var(--db-sheet,#fbf7ee);border:1px solid var(--db-line-2);border-radius:6px;box-shadow:0 12px 32px -12px rgba(24,18,12,.38);font:500 13px/1.3 var(--db-sans);color:var(--db-ink)}
-:root[data-theme=dark] .mp-pick-bar{background:#26221d}
+.mp-pick-bar{position:fixed;z-index:90;display:flex;align-items:center;gap:12px;padding:7px 14px;background:var(--db-bg);border:1px solid var(--db-line-2);border-radius:6px;box-shadow:0 12px 32px -12px rgba(24,18,12,.32);font:500 13px/1.3 var(--db-sans);color:var(--db-ink)}
+:root[data-theme=dark] .mp-pick-bar{background:var(--db-bg)}
 .mp-pick-bar button{border:0;background:transparent;padding:2px 3px;display:inline-flex;align-items:center;gap:5px;font:inherit;color:var(--db-ink-2);cursor:pointer;transition:color .14s}
 .mp-pick-bar button:hover{color:var(--db-ink)}
 .mp-pick-bar i{width:7px;height:7px;border-radius:50%;display:inline-block}
