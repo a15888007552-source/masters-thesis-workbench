@@ -242,9 +242,9 @@ const mergeSameY=items=>{
  return rows.map(r=>({x:r.x,y:r.y,r:r.r,w:r.r-r.x,h:r.h,text:joinSegs(r.segs.sort((a,b)=>a[0]-b[0]))})).filter(r=>r.text)
 };
 const isNoiseLine=(t,y,jName)=>{
- if(/China Academic Journal|All rights reserved|cnki\.net|万方数据|维普资讯/i.test(t))return true;
- if(/^(?:DOI\s*[:：]|中图分类号\s*[:：]|文献标识码\s*[:：]|文章编号\s*[:：]|收稿日期\s*[:：]|基金项目\s*[:：]|\[?文章编号\]?)/i.test(t))return true;
- if((y<18||y>90)&&(/^[·•\-—–\s\d]{1,12}$/.test(t)||/(?:Journal of|Central Conservatory|Shanghai Conservatory|Musicology in China)/i.test(t)||((/第\s*\d+\s*期|学报|音乐研究|音乐艺术|黄钟|中国音乐学|人民音乐|星海音乐学院/.test(t)||(jName&&t.includes(jName)))&&t.length<=60)))return true;
+ if(/China Academic Journal|All rights reserved|cnki\.net|中国知网|万方数据|维普资讯|MUSIC\s*&\s*PERFORMANCE/i.test(t))return true;
+ if(/^(?:\[?(?:DOI|中图分类号|文献标识码|文章编号|收稿日期|基金项目)\]?\s*[:：]?)/i.test(t))return true;
+ if((y<18||y>90)&&(/^[·•\-—–\s\d]{1,12}$/.test(t)||/(?:Journal of|Central Conservatory|Shanghai Conservatory|Musicology in China)/i.test(t)||((/第\s*\d+\s*期|学报|音乐研究|音乐艺术|音乐与表演|黄钟|中国音乐学|人民音乐|星海音乐学院/.test(t)||(jName&&t.includes(jName)))&&t.length<=60)))return true;
  return false
 };
 const headingLevel=t=>{
@@ -300,10 +300,10 @@ function buildPaper(d,v,pages){
    const t=row.text;
    if(isNoiseLine(t,row.y,d.journal))continue;
    if(/^作者简介\s*[:：]/.test(t)){authorBio=(authorBio?authorBio+' ':'')+t;curFn=null;continue}
-   // Skip duplicated title / subtitle / author on page 1
+   // Skip duplicated title / subtitle / author (with affiliation) on page 1
    if(pg===1&&row.y<40){
     const nt=t.replace(/[\s—–\-：“”‘’"'\u3000·]/g,'');
-    if(nt&&(nt===authorNorm||(nt.length>=4&&(normTitle.includes(nt)||nt.includes(normTitle)))))continue;
+    if(nt&&(nt===authorNorm||(authorNorm&&nt.startsWith(authorNorm)&&/[（(]/.test(t)&&t.length<=36)||(nt.length>=4&&(normTitle.includes(nt)||nt.includes(normTitle)))))continue;
    }
    // Footnote line
    const fnM=t.match(/^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s*(.+)$/);
@@ -316,16 +316,16 @@ function buildPaper(d,v,pages){
     curFn.text+=t;continue
    }
    curFn=null;
-   // Abstract & keywords on page 1
-   if(pg===1&&/^摘\s*要\s*[:：]/.test(t)){
-    inAbs=true;absText=t.replace(/^摘\s*要\s*[:：]\s*/,'');continue
+   // Abstract & keywords on page 1 (supports 摘要： / [摘要] / 【摘要】)
+   if(pg===1&&/^(?:\[|【)?\s*摘\s*要\s*(?:\]|】)?\s*[:：]?/.test(t)){
+    inAbs=true;absText=t.replace(/^(?:\[|【)?\s*摘\s*要\s*(?:\]|】)?\s*[:：]?\s*/,'');continue
    }
-   if(pg===1&&/^关\s*键\s*词\s*[:：]/.test(t)){
-    inAbs=false;kwText=t.replace(/^关\s*键\s*词\s*[:：]\s*/,'');continue
+   if(pg===1&&/^(?:\[|【)?\s*关\s*键\s*词\s*(?:\]|】)?\s*[:：]?/.test(t)){
+    inAbs=false;kwText=t.replace(/^(?:\[|【)?\s*关\s*键\s*词\s*(?:\]|】)?\s*[:：]?\s*/,'');continue
    }
    if(inAbs){
-    if(row.y>68||headingLevel(t)||/^(?:中图分类号|文献标识码|文章编号|DOI|Abstract|Key\s*words)/i.test(t)){inAbs=false}
-    else if(row.h<=medH*1.04&&row.x>12){absText+=t;continue}
+    if(row.y>68||headingLevel(t)||/^(?:\[|【)?(?:中图分类号|文献标识码|文章编号|DOI|Abstract|Key\s*words)/i.test(t)){inAbs=false}
+    else if(row.h<=medH*1.08&&row.x>8){absText+=t;continue}
     else inAbs=false;
    }
    colRows.push(row)
