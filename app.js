@@ -536,7 +536,7 @@ function lead(d){
 let intent;
 document.addEventListener('pointerover',e=>{
  const a=e.target.closest('a[href^="#/doc/"]');if(!a||a.contains(e.relatedTarget))return;
- clearTimeout(intent);intent=setTimeout(()=>{if(a.matches(':hover'))lead(byId(safeDecode(a.hash.split('/')[2].split('?')[0])))},65)
+ clearTimeout(intent);intent=setTimeout(()=>{if(a.matches(':hover'))lead(byId(safeDecode(a.getAttribute('href').split('/')[2].split('?')[0])))},65)
 },{passive:true});
 window.addEventListener('load',()=>setTimeout(()=>{
  if(navigator.connection?.saveData||location.hash.startsWith('#/doc/'))return;
