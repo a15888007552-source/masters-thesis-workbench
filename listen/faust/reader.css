@@ -1,0 +1,41 @@
+@import url("../bells408.css?v=3");
+.turn button.faust-open{color:var(--clay-ink,#964631);font-weight:600;max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f-listen .b-tabs{align-items:center;padding-bottom:10px}
+.f-listen .b-tabs select{flex:1;min-width:0;font-size:15px;font-weight:600;min-height:34px;padding-inline:10px}
+.f-listen .f-count{font:italic 17px Georgia,serif;white-space:nowrap;min-width:58px;text-align:right;color:var(--bell-ac)}
+.f-listen .f-info{font-size:13px;margin-top:3px;opacity:.8}
+.f-listen .b-card .b-score,.f-listen .b-card:nth-child(3) .b-score{width:min(100%,var(--fw));margin:9px auto}
+.f-listen .b-wide .b-card .b-score,.f-listen .b-wide .b-card:nth-child(3) .b-score{width:max(118%,840px);max-width:none}
+.f-listen .b-card{padding-block:10px 6px}
+.f-listen .f-track{display:grid;min-width:0}
+.f-listen .b-subtext{min-height:1.6em}
+.f-listen .f-picks summary{cursor:pointer;color:var(--bell-ac);padding:3px 9px;white-space:nowrap}
+.f-listen .f-choices{display:grid;gap:4px;position:absolute;bottom:23%;right:12px;max-height:55%;overflow:auto;max-width:90%;padding:12px 16px;z-index:4;background:var(--db-bg,#f6f2e8);border-radius:10px;border:1px solid var(--bell-line);box-shadow:0 12px 36px #17140f44}
+.f-listen .f-choices label{cursor:pointer;padding:4px}
+.f-listen .f-choices input{margin-right:10px;accent-color:var(--bell-ac)}
+.f-listen .f-choices .b-line{position:sticky;top:-12px;background:inherit;padding-block:6px;justify-content:space-between}
+.f-listen .b-top,.f-listen .b-tabs{flex-shrink:0}
+.f-listen .b-subline{min-height:32px}
+.f-listen .b-subtext{line-height:1.45}
+@media(max-width:680px){
+ .turn button.faust-open{max-width:8em}
+ .f-listen .b-tabs select{font-size:13px}
+ .f-listen .b-tabs{padding-bottom:5px}
+ .f-listen .b-tabs button{min-width:32px}
+ .f-listen .f-count{display:none}
+ .f-listen .b-subtext{min-height:3em;font-size:14px}
+ .f-listen .b-foot{padding-top:6px}
+ .f-listen .b-panel{gap:4px}
+ .f-listen .b-top{padding:6px 10px}
+ .f-listen .b-line button{font-size:12px;padding-inline:5px}
+ .f-listen .b-title{font-size:16px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .f-listen .b-panel{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .f-listen .b-panel>.b-line:first-child,.f-listen .b-status,.f-listen .b-by{display:none}
+ .f-listen .b-foot{padding-block:4px}
+ .f-listen .b-subline{padding-bottom:2px;margin-bottom:2px}
+ .f-listen .b-top{padding-block:2px}
+ .f-listen .b-tabs{padding-bottom:2px}
+ .f-listen .b-stage{min-height:40px}
+}

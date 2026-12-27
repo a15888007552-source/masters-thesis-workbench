@@ -1,0 +1,13 @@
+.gd-sw{position:fixed;inset:0;z-index:2147483000;display:flex;overflow:hidden;contain:strict}
+.gd-sw i{flex:1;margin:0 -.5px;transform:scaleY(0);transform-origin:50% 100%;transition:transform .5s cubic-bezier(.7,0,.2,1);transition-delay:calc(var(--n)*34ms)}
+.gd-sw i:nth-child(even){transform-origin:50% 0}
+.gd-sw.on i{transform:scaleY(1)}
+.gd-sw.out i{transform:scaleY(0);transform-origin:50% 0}.gd-sw.out i:nth-child(even){transform-origin:50% 100%}
+.gd-sw svg{position:absolute;overflow:visible;z-index:2;transition:transform .72s cubic-bezier(.6,0,.15,1),opacity .3s}
+.gd-sw.out svg{opacity:0}
+@media (prefers-reduced-motion:reduce){.gd-sw{display:none}}
+
+#to-desk{flex:none;width:40px;min-width:40px;height:34px;padding:0;margin:0 0 0 4px;border:0;background:none;box-shadow:none;cursor:pointer;display:inline-grid;place-items:center}
+#to-desk svg{width:36px;height:36px;overflow:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#to-desk:hover svg{transform:scale(1.15)}#to-desk:active svg{transform:scale(.92)}
+@media (max-width:610px){#to-desk{position:absolute!important;width:38px;min-width:38px;margin:0 0 0 -43px!important}#to-desk svg{width:30px;height:30px}}

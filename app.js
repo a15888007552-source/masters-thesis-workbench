@@ -4392,6 +4392,15 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  const loadFig=async img=>{try{const b=await masters122.page(img.dataset.h,'auto');if(!img.isConnected)return;const u=URL.createObjectURL(new Blob([b],{type:'image/webp'}));blobUrls.push(u);img.onload=()=>img.classList.add('on');img.src=u}
   catch{if(!img.isConnected||img.nextElementSibling?.matches('.mp-fig-retry'))return;const again=h('button',{type:'button',class:'mp-fig-retry',onclick:e=>{e.stopPropagation();again.remove();loadFig(img)}},'重新载入');img.after(again)}};
  for(const img of article.querySelectorAll('img[data-h]'))figObs.observe(img);
+ let closeBells=null,retiredBells=false;
+ if(d.id==='m-p408'){
+  if(!document.getElementById('bells408-css'))document.head.append(h('link',{rel:'stylesheet',id:'bells408-css',href:'listen/bells408.css?v=3'}));
+  import('./listen/bells408.js?v=3').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node,article,h,loadFig,unlock:b=>open18(outlineKey19,b,'listen:bells408'),at:Number(r.P.get('bells'))});
+   place()
+  }).catch(e=>console.warn('谱例对照加载失败',e))
+ }
  const zoomFig=f=>{const img=f.querySelector('img');if(!img?.src)return;const dlg=h('dialog',{class:'mp-zoom'+(/color|photo/.test(f.className)?' photo':'')},h('img',{src:img.src,alt:img.alt}),f.querySelector('figcaption')?h('p',{},f.querySelector('figcaption').textContent):null,h('button',{type:'button',onclick:e=>{e.stopPropagation();dlg.close();openScanDialog(+f.dataset.page)}},'原页'));dlg.tabIndex=-1;dlg.onclick=e=>{if(e.target.tagName==='IMG')dlg.classList.toggle('big');else dlg.close()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();dlg.focus();dlg.scrollTop=0};
 
  const citationTarget=fn=>article.querySelector(fn.getAttribute('href'));
@@ -4450,6 +4459,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  addEventListener('keydown',onKey);
  addEventListener('hashchange',hidePick,{passive:true});
  node._stopListening=()=>{
+  retiredBells=true;closeBells?.();
   figObs.disconnect();document.querySelector('.mp-zoom')?.close();
   keepEditors();pendingFlushes.delete(keepEditors);
   ro.disconnect();clearTimeout(saveT);clearTimeout(litTimer);
@@ -4994,6 +5004,33 @@ function reader(root,r,d,iv,v,a,rev){
  const grip=h('div',{class:'grip',tabindex:'0',role:'separator','aria-label':'拖动或按左右键调整对读宽度','aria-valuemin':'32','aria-valuemax':'76','aria-valuenow':String(initW),title:'拖动或按左右方向键调整对读宽度'});
  const area=h('div',{class:'read-area'},main,grip,side);
  root.replaceChildren(title,area);
+ let closeFaust=()=>{};
+ if(iv===0&&(d.id==='z-zvhy23uw'||d.id==='xu-2019')){
+  const group=d.id==='xu-2019'?'xu':'liu';
+  const entry=h('button',{type:'button',class:'faust-open',title:'《浮士德博士》实演跟谱与字幕'},'▶ 实演跟谱');
+  turn.append(entry);
+  let opening=false,api;
+  const init=async(show=false)=>{
+   if(opening||disposed)return;
+   opening=true;
+   try{
+    if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=1'}));
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=2'),import('./listen/faust/'+group+'.js?v=2')]);
+    if(disposed)return;
+    const here=data.default.filter(t=>t.page===pg);
+    entry.textContent='▶ 实演跟谱'+(here.length?' · '+here.map(t=>t.id).join(' / '):'');
+    api=player.mount({h,group,items:data.default,page:pg,unlock:b=>open18(outlineKey19,b,'listen:faust-'+group)});
+    closeFaust=api.dispose;
+    const at=r.P.get('faust');
+    if(show||requested||at)api.open(at);
+   }catch(err){entry.textContent='重试实演跟谱';console.warn('实演跟谱载入失败',err)}
+   finally{opening=false}
+  };
+  let requested=false;
+  entry.onclick=()=>{requested=true;if(api)api.open();else if(!opening)init(true)};
+  init();
+ }
+
  area.style.setProperty('--col',scorePage?'50%':initW+'%');
  if(scorePage){scoreResize=new ResizeObserver(fitScan);scoreResize.observe(source)}
  const setSplit=w=>{const c=Math.round(Math.max(32,Math.min(76,w))*10)/10;area.style.setProperty('--col',c+'%');grip.setAttribute('aria-valuenow',String(Math.round(c)));return c};
@@ -6491,7 +6528,7 @@ function reader(root,r,d,iv,v,a,rev){
   setMode(mode);if(!scorePage)scale(zoom);if(onHere57(chosen))showNote([chosen],mode==='text');else paintSide();
  }
  render();
- return {dispose(){clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
+ return {dispose(){closeFaust();clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
 }
 
 
@@ -6528,8 +6565,20 @@ document.addEventListener('keydown', e => {
   if (k) { k.textContent = mac ? '⌘K' : 'Ctrl K'; k.title = '也可以按 / 键'; }
 }
 const themeBtn = document.getElementById('wb-theme');
-const syncTheme = () => { const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); themeBtn.textContent = dark ? '☀' : '☾'; themeBtn.setAttribute('aria-label', dark ? '切回浅色' : '切至深色'); };
-themeBtn.addEventListener('click', () => { const dark = themeBtn.textContent === '☾'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; try { localStorage.setItem('thesis:theme', dark ? 'dark' : 'light'); } catch (e) {} syncTheme(); });
+const syncTheme = () => { const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); themeBtn.textContent = dark ? '☀' : '☾'; themeBtn.setAttribute('aria-label', dark ? '切回浅色' : '切至深色'); const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = dark ? '#161412' : '#f4ede0'; };
+let _themeSweepP;
+const loadThemeSweep = () => _themeSweepP || (_themeSweepP = import('./theme-sweep.js?v=1').catch(() => { _themeSweepP = null; return null; }));
+themeBtn.addEventListener('pointerenter', () => { loadThemeSweep().then((m) => m && m.warm(themeBtn)); }, { once: true, passive: true });
+themeBtn.addEventListener('click', () => {
+  const dark = themeBtn.textContent === '☾';
+  const apply = () => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('thesis:theme', dark ? 'dark' : 'light'); } catch (e) {}
+    syncTheme();
+  };
+  const colors = dark ? ['#14181f', '#1654ad', '#b38936', '#e9e2d4'] : ['#163868', '#1654ad', '#c9a54e', '#f4ede0'];
+  loadThemeSweep().then((m) => (m ? m.runSweep({ el: themeBtn, toDark: dark, colors, change: apply }) : apply()));
+});
 syncTheme();
 
 
