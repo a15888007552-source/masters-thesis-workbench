@@ -2021,7 +2021,7 @@ async function pic113(d,iv,n,w){
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
- index:()=>once113('masters/index.bin?v=1','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ index:()=>once113('masters/index.bin?v=2','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
@@ -2578,7 +2578,7 @@ function tile(d,p={},hit=''){
  const n=(d.members21||[d]).reduce((m,x)=>m+x.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(x.id,i),[]).filter(z=>!z.hidden).length,0),0);
  let rec=h('a',{class:'record','data-id':d.id,href:slug(d.id,p)},cover(d,v),h('div',{},h('h3',{},rankButton60(d.id),d.title),
  h('p',{},publine(d)),hit?h('p',{class:'excerpt'},hit):null,
- h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.arriving?(v.text?'文字版 · 原页传输中':'原页传输中'):v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map(t=>h('span',{},t)))),h('span',{class:'rec-side88'},citeButton88(d,{v,page:resume.p||+p.p||null,pageLabel:resume.p?'第 '+resume.p+' 页':''}),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›')));
+ h('div',{class:'badges'},vals([d.kind,resume.p&&v.count>1?'续读 · 第 '+resume.p+' 页':'',many>1?(d.id==='a298'?many+' 册':many+' 个版本'):'',d.zotero?'Zotero':'',n?n+' 条批注':'',v?.translated?'中译 '+v.translated+' 页':'',v?.arriving?(v.text?'文字版 · 原页传输中':'原页传输中'):v?.waiting&&v?.text?'文字版':d.public?'公开原件':'']).map((t,i)=>h('span',{},!i&&t===d.kind?window.wbGlyph?.({'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','工具书':'guide','笔记':'note','学位论文':'progress'}[t]||'doc'):null,t)))),h('span',{class:'rec-side88'},citeButton88(d,{v,page:resume.p||+p.p||null,pageLabel:resume.p?'第 '+resume.p+' 页':''}),h('span',{class:'arrow','aria-hidden':'true'},locked?'私有':'阅读 ›')));
  if(d.id==='a298'&&!hit&&d.versions.length===11){
   const book=h('div',{class:'folio-set'},rec,h('nav',{class:'parts','aria-label':'手稿分册'},d.versions.map((x,i)=>link('第 '+(i+1)+' 册',slug(d.id,{v:i+1})))));
   return book
@@ -3977,7 +3977,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  const scanHref=()=>slug(d.id,{v:iv+1,p:curPg,view:'scan',...ctx34?.params});
  const cite=()=>{const sel=String(window.getSelection?.()||'').trim();openCiteDialog88(d,{v,iv,page:curPg,pageLabel:'第 '+curPg+' 页',quote:sel,includeQuote:!!sel})};
  const focusBtn=btn('专注',e=>{wrap.classList.toggle('focus');e.currentTarget.textContent=wrap.classList.contains('focus')?'退出专注':'专注'});
- const metaText=[d.author,d.journal,d.year&&d.issue?d.year+' 年第 '+d.issue+' 期':d.year?d.year+' 年':''].filter(Boolean).join(' · ');
+ const metaText=[d.author,d.journal,(d.year?d.year+' 年':'')+(d.issue?/[月辑卷]/.test(d.issue)?d.issue:'第 '+d.issue+' 期':'')].filter(Boolean).join(' · ');
  const scanLink=h('a',{href:scanHref(),onclick:e=>{e.currentTarget.href=scanHref()}},'原页扫描');
  const bar=h('header',{class:'mp-bar'},
   link(backLabel,backHref,'back'),
@@ -3993,9 +3993,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   )
  );
 
- const built=masters122.buildPaper(d,v,a.pages||[]);
+ const built=masters122.buildPaper(d,v,a.flow);
  const article=built.article;
- const pageLayouts=built.pageLayouts||[];
  const railL=h('div',{class:'pp-rail'}),railR=h('div',{class:'pp-rail'});
  const pop=h('div',{class:'pp-pop',role:'tooltip',hidden:true});
  const addLeft=h('button',{type:'button',class:'mp-col-add',onclick:()=>openNewNote('批注','',curPg,null)},'＋ 批注');
@@ -4003,7 +4002,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  const grid=h('div',{class:'pp-grid'},
   h('aside',{class:'pp-side pp-left','aria-label':'解释与批注'},h('div',{class:'pp-col-h'},h('span',{class:'mp-col-title'},h('span',{},'解释'),h('i'),h('span',{},'批注')),addLeft),railL),
   article,
-  h('aside',{class:'pp-side pp-right','aria-label':'总结与笔记'},h('div',{class:'pp-col-h'},h('span',{class:'mp-col-title'},h('span',{},'总结'),h('i'),h('span',{},'笔记')),addRight),railR)
+  h('aside',{class:'pp-side pp-right','aria-label':'总结'},h('div',{class:'pp-col-h'},h('span',{class:'mp-col-title'},h('span',{},'总结')),addRight),railR)
  );
  const progBar=h('i'),node=h('div',{class:'pp'},h('div',{class:'pp-progress','aria-hidden':'true'},progBar),grid);
  const wrap=h('div',{class:'mp-wrap'},bar,node);
@@ -4087,11 +4086,11 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   kindSel.value=n.kind||inkKind(n.ink);
   const titleIn=h('input',{class:'pp-in',placeholder:'小标题（可空）',value:n.title||''});
   let text=n.body||'';
-  const rich=richEditor19(text,val=>{text=val},'写下解释、批注或总结…'),body=rich.ed;
+  const rich=richEditor19(text,val=>{text=val},'内容'),body=rich.ed;
   body.setAttribute('aria-label','批注内容');rich.bar.querySelectorAll('.rb-al').forEach(x=>x.remove());
   const srcIn=h('textarea',{class:'pp-in pp-ta',rows:2,placeholder:'关联书库链接（可空），一行一条：标签 | #/doc/...'});
   srcIn.value=(n.src||[]).map(x=>x[0]+' | '+x[1]).join('\n');
-  const quoteEl=n.quote?h('div',{class:'pp-q'},'摘录：'+n.quote.slice(0,120)+(n.quote.length>120?'…':'')):null;
+  const quoteEl=n.quote?h('div',{class:'pp-q'},'高亮：'+n.quote):null;
   const newId=n.id||(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,7));
   const store=quiet=>{
    rich.flush();
@@ -4112,6 +4111,15 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    if(isNew)card.remove()
   }},'保存');
   const no=h('button',{type:'button',class:'pp-tb',onclick:e=>{e.stopPropagation();const kept=editors.get(card)?.kept;close();if(isNew)card.remove();if(kept)commitNotes(isNew?own.filter(x=>nk(x)!==newId):own.map(x=>nk(x)===newId||nk(x)===nk(n)?n:x));else if(!isNew)renderCards()}},'取消');
+  // 换成总结／原文就挪到右栏，换回解释／批注回左栏
+  kindSel.addEventListener('change',()=>{
+   const rail=kindSel.value==='总结'||kindSel.value==='原文'?railR:railL;
+   card.className=card.className.replace(/pp-c-\w+/,'pp-c-'+(paperKinds88[kindSel.value]||'gold'));
+   if(node.classList.contains('pp-narrow')||card.parentNode===rail)return;
+   const from=card.getBoundingClientRect();rail.append(card);const to=card.getBoundingClientRect();
+   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)card.animate([{transform:`translateX(${from.left-to.left}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.15,1)'});
+   kindSel.focus()
+  });
   card.classList.add('pp-editing');
   card.replaceChildren(h('div',{class:'pp-ed'},quoteEl,h('div',{class:'pp-row'},kindSel,titleIn),rich.bar,body,srcIn,h('div',{class:'pp-row pp-end'},no,ok)));
   card.addEventListener('click',e=>{if(editors.has(card))e.stopPropagation()});card.style.zIndex=6;
@@ -4232,8 +4240,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   const fn=e.target.closest('.pp-fn');if(fn&&!fn.contains(e.relatedTarget))pop.hidden=true
  });
  function showFnPop(aEl){
-  const li=article.querySelector('#pp-fn-'+aEl.dataset.fn);if(!li)return;
-  pop.replaceChildren(h('div',{class:'pp-pk'},'注 '+aEl.textContent),h('div',{class:'pp-pb'},li.textContent));
+  const li=article.querySelector(aEl.dataset.rf?'#pp-rf-'+aEl.dataset.rf:'#pp-fn-'+aEl.dataset.fn);if(!li)return;
+  pop.replaceChildren(h('div',{class:'pp-pk'},(aEl.dataset.rf?'文献 ':'注 ')+aEl.textContent),h('div',{class:'pp-pb'},li.textContent));
   if(!pop.isConnected)document.body.append(pop);pop.hidden=false;
   const rc=aEl.getBoundingClientRect(),w=Math.min(420,innerWidth-24);
   pop.style.width=w+'px';
@@ -4274,192 +4282,15 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   document.body.append(dlg);dlg.showModal();showP(pno)
  }
 
- /* 后台按需提取每页谱例 / 图表 / 插图 / 缺字区并自动融进主题背景色内联嵌入 */
- const figDone=new Set(),figQueue=[];let figBusy=0,figAlive=true;
- const insertFigure=(pg,fig)=>{
-  const u=URL.createObjectURL(fig.blob);blobUrls.push(u);
-  const img=h('img',{src:u,alt:`第 ${pg} 页谱例或图示`,loading:'lazy',width:String(fig.w),height:String(fig.h)});
-  const figure=h('figure',{class:'pp-fig mp-fig'+(fig.hasColor?' mp-fig-color':''),'data-page':String(pg),'data-y':String(fig.y0),'data-scan-page':String(pg),title:'点击查看高清原页'},img);
-  if(fig.full){
-   const slot=article.querySelector(`.mp-fig-pending[data-page="${pg}"]`);
-   if(slot){slot.replaceWith(figure);return}
-  }
-  // 优先找本页与该图紧邻的 .pp-cap 题注（图下方 0~10% 或图上方 0~7%）合并成完整图注块
-  const caps=[...article.querySelectorAll(`.pp-cap[data-page="${pg}"]`)];
-  const nearCap=caps.find(c=>{
-   const cy=parseFloat(c.dataset.y||'0'),cb=parseFloat(c.dataset.b||String(cy));
-   return (cy>=fig.y1-2&&cy<=fig.y1+12)||(cb<=fig.y0+2&&cb>=fig.y0-9);
-  });
-  if(nearCap){
-   const capEl=h('figcaption',{},...nearCap.childNodes);
-   figure.append(capEl);
-   nearCap.replaceWith(figure);
-   return;
-  }
-  // 否则优先匹配同栏（左栏/右栏/通栏），再按 y0 精确插到本页最合适的位置
-  const allNodes=[...article.querySelectorAll(`p[data-page="${pg}"],h2[data-page="${pg}"],h3[data-page="${pg}"],.pp-cap[data-page="${pg}"],figure[data-page="${pg}"]`)];
-  const wantSide=fig.tag==='left'?1:fig.tag==='right'?2:0;
-  const colNodes=wantSide?allNodes.filter(el=>(parseInt(el.dataset.col||'0',10)%10)===wantSide):allNodes;
-  const nodes=colNodes.length?colNodes:allNodes;
-  let anchor=null;
-  for(const el of nodes){
-   const ey=parseFloat(el.dataset.y||'0');
-   if(ey>fig.y0+1.5){anchor=el;break}
-  }
-  if(anchor)anchor.before(figure);
-  else if(nodes.length)nodes[nodes.length-1].after(figure);
-  else{
-   const pb=article.querySelector(`.mp-page-break[data-page="${pg}"]`);
-   if(pb)pb.after(figure);
-   else{const back=article.querySelector('.pp-back');if(back)back.before(figure);else article.append(figure)}
-  }
- };
- /* 把误留在页底正文里的脚注段落按原页纵坐标顺序挪去文末注释区（若同页已有兜底碎片则按 y 升序合成为完整一条） */
- // 一段跨了页，只动本页这一截：把记号后面的字拆成下一页自己的段落
- const splitAtPage=p=>{
-  const m=p.querySelector('.mp-pg');if(!m)return;
-  const r=document.createRange();r.setStartBefore(m);r.setEndAfter(p.lastChild);
-  const next=h('p',{'data-page':m.dataset.page,'data-y':'0','data-b':'0','data-col':p.dataset.col||'0'});next.append(r.extractContents());next.querySelector('.mp-pg')?.remove();
-  p.after(next);delete p.dataset.cross
- };
- const isFnText=p=>/^[①-⑳※*]/.test(p.textContent.trim())||/\[(?:M|J|D|C|R|N|EB\/OL)\]|University\s+Press|出版社|第\s*\d+(?:[-—–]\d+)?\s*页|转引自|同上|\bpp?\.\s*\d/i.test(p.textContent);
- const moveTrailingFnToBack=(pg,fnRuleY,fnCol)=>{
-  if(!fnRuleY)return false;
-  // 横线只管它那一栏；字号跟正文一样、又不像文献的，是正文，不搬
-  const moved=[...article.querySelectorAll(`p[data-page="${pg}"]:not(.pp-cap)`)].filter(p=>{
-   const c=parseInt(p.dataset.col||'0',10)%10;
-   return parseFloat(p.dataset.y||'0')>=fnRuleY-0.6&&(!fnCol||!c||c===fnCol)&&(parseFloat(p.dataset.s||'1')<.93||isFnText(p));
-  });
-  if(!moved.length)return false;
-  for(const p of moved)splitAtPage(p);
-  let back=article.querySelector('.pp-back');
-  if(!back){back=h('section',{class:'pp-back'});article.append(back)}
-  let ol=back.querySelector('.pp-notes');
-  if(!ol){
-   ol=h('ol',{class:'pp-notes mp-notes'});
-   back.prepend(h('h2',{},'注释'),ol);
-  }
-  // 整段搬节点，不只抄文字：划过的高亮和注号跟着走
-  const gap=(a,b)=>/[A-Za-z0-9]$/.test(a)&&/^[A-Za-z0-9]/.test(b)?' ':'';
-  const bits=document.createDocumentFragment();
-  const movedY=Math.min(...moved.map(p=>parseFloat(p.dataset.y||'99')));
-  for(const p of moved){bits.append(gap(bits.textContent,p.textContent));while(p.firstChild)bits.append(p.firstChild)}
-  if(bits.textContent.trim()){
-   const sameExtra=ol.querySelector(`li[data-page="${pg}"][data-sym="※"]`),pEl=sameExtra?.querySelector('p');
-   if(pEl){
-    const pgSpan=pEl.querySelector('.mp-fn-pg'),exY=parseFloat(sameExtra.dataset.y||'99');pgSpan?.remove();
-    if(movedY<=exY){bits.append(gap(bits.textContent,pEl.textContent));pEl.prepend(bits)}else pEl.append(gap(pEl.textContent,bits.textContent),bits);
-    sameExtra.dataset.y=String(Math.min(movedY,exY));if(pgSpan)pEl.append(pgSpan);
-   }else{
-    const li=h('li',{id:'pp-fn-'+(ol.children.length+1),'data-page':String(pg),'data-y':String(movedY),'data-sym':'·'},h('p',{},bits,h('span',{class:'mp-fn-pg'},`　（第 ${pg} 页）`)));
-    const after=[...ol.children].find(x=>{
-     const xp=parseInt(x.dataset.page||'999',10),xy=parseFloat(x.dataset.y||'99');
-     return xp>pg||(xp===pg&&xy>movedY);
-    });
-    if(after)after.before(li);else ol.append(li);
-   }
-  }
-  for(const p of moved)p.remove();
-  return true
- };
-
- /* 真表格 / 五线谱插位时，剔除落在图形框内部的散碎 OCR 单元格/音符文字（避免重复或糊成一坨！） */
- // 返回 false：框里其实是整段正文，不是表格，这张图不要
- const clearCoveredText=(pg,fig)=>{
-  if(fig.kind!=='table'&&fig.kind!=='score')return true;
-  const hit=[];
-  const pageEls=[...article.querySelectorAll(`p[data-page="${pg}"]:not(.pp-cap)`)];
-  for(const el of pageEls){
-   const ey=parseFloat(el.dataset.y||'0'),eb=parseFloat(el.dataset.b||String(ey));
-   const ec=parseInt(el.dataset.col||'0',10)%10;
-   const wantSide=fig.tag==='left'?1:fig.tag==='right'?2:0;
-   if(wantSide&&ec&&ec!==wantSide)continue;
-   const mid=(ey+eb)/2;
-   const overlap=Math.min(fig.y1+1.5,eb)-Math.max(fig.y0-1.5,ey);
-   const eh=Math.max(0.8,eb-ey);
-   if((ey>=fig.y0-2.2&&eb<=fig.y1+2.2)||(mid>=fig.y0-1.5&&mid<=fig.y1+1.5)||overlap>eh*0.38)hit.push(el)
-  }
-  const prose=el=>{const t=el.textContent.replace(/\s+/g,'');return t.length>=25&&/[。；]/.test(t)&&(t.match(/[\u3400-\u9fff]/g)||[]).length>t.length*.6};
-  if(fig.kind==='table'){
-   const all=hit.map(x=>x.textContent).join('').replace(/\s+/g,''),stops=(all.match(/[。；！？]/g)||[]).length;
-   if(all.length>=120&&stops>=all.length/70)return false
-  }
-  for(const el of hit){
-   if(el.dataset.cross&&!el.querySelector('.mp-pg'))continue; // 跨栏的一段，另一半在图外面
-   const inside=parseFloat(el.dataset.y||'0')>=fig.y0-1.2&&parseFloat(el.dataset.b||el.dataset.y||'0')<=fig.y1+1.2;
-   if(prose(el)&&(fig.kind==='score'||!inside))continue; // 两行谱之间的正文、只有一角碰到表格的段落都留着
-   splitAtPage(el);el.remove();cleared=true
-  }
-  return true
- };
-
- /* 移除页底漏网脚注或表格残渣后，把被它们临时隔开的前后两半跨页句子无缝拼回同一自然段 */
- let cleared=false;
- const stitchBrokenAcross=(pg)=>{
-  const nextFirst=[...article.querySelectorAll(`[data-page="${pg+1}"]`)].find(x=>!x.closest('.pp-back'));
-  if(!nextFirst||nextFirst.tagName!=='P'||nextFirst.classList.contains('pp-cap')||nextFirst.dataset.ind)return; // 空两格开头的是新的一段
-  const prev=nextFirst.previousElementSibling;
-  if(!prev||prev.tagName!=='P'||prev.classList.contains('pp-cap'))return;
-  const pt=prev.textContent.trim(),nt=nextFirst.textContent.trim();
-  if(!prev.dataset.page||!pt||!nt||/[。！？：；…!?][”’"》）)\]]*[①-⑳]*$/.test(pt))return;
-  const joinSp=/[A-Za-z0-9]/.test(pt.slice(-1))&&/[A-Za-z0-9]/.test(nt[0]);
-  if(joinSp)prev.append(' ');
-  prev.append(h('span',{class:'mp-pg','data-page':String(pg+1)}));prev.dataset.cross='1';
-  while(nextFirst.firstChild)prev.append(nextFirst.firstChild);
-  nextFirst.remove();
- };
-
- const pumpFigs=()=>{
-  while(figAlive&&figBusy<2&&figQueue.length){
-   const layout=figQueue.shift();figBusy++;
-   masters122.extractFiguresForPage(layout).then(res=>{
-    if(!figAlive)return;
-    const figs=Array.isArray(res)?res:(res?.figs||[]);
-    const fnRuleY=Array.isArray(res)?null:res?.fnRuleY;
-    cleared=false;
-    if(moveTrailingFnToBack(layout.page,fnRuleY,res?.fnCol))cleared=true;
-    if(figs.length){
-     for(const fg of figs)if(clearCoveredText(layout.page,fg))insertFigure(layout.page,fg)
-    }else if(layout.sparsePage){
-     const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
-     if(slot)slot.replaceChildren(h('div',{class:'mp-fig-loading'},'本页未检出正文或图像'));
-    }
-    if(cleared){stitchBrokenAcross(layout.page);if(layout.page>1)stitchBrokenAcross(layout.page-1)}
-    // 批注挂着的那句被搬走或换掉了，重新挂一次；写到一半的不动
-    if(cards.some(c=>!article.contains(c.mark))){const y=scrollY;renderCards();requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,y)))}
-    else requestAnimationFrame(place);
-   }).catch(()=>{
-    if(!figAlive)return;
-    if(!layout.tried){layout.tried=true;figDone.delete(layout.page)} // 断网没取到的，滚回来再取一次
-    const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
-    if(slot)slot.replaceChildren(h('button',{type:'button',class:'mp-fig-retry','data-scan-page':String(layout.page)},'原页载入失败，点击查看原页 ↗'));
-   }).finally(()=>{figBusy--;pumpFigs()});
-  }
- };
- const queuePageFig=pg=>{
-  if(figDone.has(pg))return;
-  const lay=pageLayouts.find(x=>x.page===pg);
-  if(!lay)return;
-  figDone.add(pg);
-  figQueue.push(lay);
-  pumpFigs();
- };
- const figObs=new IntersectionObserver(entries=>{
-  for(const ent of entries){
-   if(!ent.isIntersecting)continue;
-   const pg=parseInt(ent.target.dataset.page,10);
-   if(pg>0){queuePageFig(pg);if(pg+1<=max)queuePageFig(pg+1)}
-  }
- },{rootMargin:'1200px 0px'});
- const seenObsPg=new Set();
- for(const el of article.querySelectorAll('[data-page]')){
-  const pg=parseInt(el.dataset.page,10);
-  if(pg>0&&!seenObsPg.has(pg)){seenObsPg.add(pg);figObs.observe(el)}
- }
- // 启动全部页面后台按需顺序提取（先当前页及相邻页，其余随滚动触发）
- queuePageFig(curPg);if(curPg+1<=max)queuePageFig(curPg+1);if(curPg>1)queuePageFig(curPg-1);
+ /* 图、表、谱例：滚到附近再取 */
+ const figObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){figObs.unobserve(e.target);loadFig(e.target)}},{rootMargin:'1400px 0px'});
+ const loadFig=async img=>{try{const b=await masters122.page(img.dataset.h,'auto');if(!img.isConnected)return;const u=URL.createObjectURL(new Blob([b],{type:'image/webp'}));blobUrls.push(u);img.onload=()=>img.classList.add('on');img.src=u}
+  catch{if(!img.isConnected||img.nextElementSibling?.matches('.mp-fig-retry'))return;const again=h('button',{type:'button',class:'mp-fig-retry',onclick:e=>{e.stopPropagation();again.remove();loadFig(img)}},'重新载入');img.after(again)}};
+ for(const img of article.querySelectorAll('img[data-h]'))figObs.observe(img);
+ const zoomFig=f=>{const img=f.querySelector('img');if(!img?.src)return;const dlg=h('dialog',{class:'mp-zoom'+(/color|photo/.test(f.className)?' photo':'')},h('img',{src:img.src,alt:img.alt}),f.querySelector('figcaption')?h('p',{},f.querySelector('figcaption').textContent):null,h('button',{type:'button',onclick:e=>{e.stopPropagation();dlg.close();openScanDialog(+f.dataset.page)}},'原页'));dlg.tabIndex=-1;dlg.onclick=e=>{if(e.target.tagName==='IMG')dlg.classList.toggle('big');else dlg.close()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();dlg.focus();dlg.scrollTop=0};
 
  node.addEventListener('click',e=>{
+  const fg=e.target.closest('.mp-fig');if(fg&&!e.target.closest('button,.mp-pg,figcaption')){zoomFig(fg);return}
   const sp=e.target.closest('[data-scan-page]');
   if(sp){e.preventDefault();openScanDialog(parseInt(sp.dataset.scanPage,10)||1);return}
   const fn=e.target.closest('.pp-fn');if(fn){e.preventDefault();showFnPop(fn);return}
@@ -4497,7 +4328,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  addEventListener('keydown',onKey);
  addEventListener('hashchange',hidePick,{passive:true});
  node._stopListening=()=>{
-  figAlive=false;figObs.disconnect();
+  figObs.disconnect();document.querySelector('.mp-zoom')?.close();
   keepEditors();pendingFlushes.delete(keepEditors);
   ro.disconnect();clearTimeout(saveT);clearTimeout(litTimer);
   removeEventListener('scroll',onScroll);removeEventListener('keydown',onKey);removeEventListener('hashchange',hidePick);
@@ -4516,7 +4347,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    const hit=cards.find(c=>c.note.created===wantCreated);
    if(hit){hit.mark.scrollIntoView({block:'center',behavior:'smooth'});light([hit.id],'level');pinned=true}
   }else if(startPg>1){
-   const anc=article.querySelector(`.mp-page-break[data-page="${startPg}"]`)||pageAnchor(startPg);
+   const anc=article.querySelector(`.mp-pg[data-page="${startPg}"]`)||pageAnchor(startPg);
    anc?.scrollIntoView({block:'start',behavior:'instant'})
   }
   onScroll()
@@ -4524,7 +4355,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
 }
 
 function reader(root,r,d,iv,v,a,rev){
- if(v.master&&r.P.get('view')!=='scan')return renderMasterPaper(root,r,d,iv,v,a,rev);
+ if(v.master&&!a.flow)document.body.classList.remove('on-master-paper');
+ if(v.master&&a.flow&&r.P.get('view')!=='scan')return renderMasterPaper(root,r,d,iv,v,a,rev);
  const key=code(d.id,iv), isMs=d.id==='a298',isScore=d.id==='1918'&&iv===0,
  min=+v.start||1,max=min+(+v.count||1)-1,
  pg=Math.max(min,Math.min(max,parseInt(r.P.get('p'),10)||v.default||(isScore?8:isMs?[5,1,2,2,2,1,2,2,1,1,2][iv]:min)));
@@ -6644,19 +6476,23 @@ initRT();
   root.dataset.wbMotion = '1';
   const NS = 'http://www.w3.org/2000/svg';
   const paths = {
-    progress: ['M5 3.5h14v17H5zM3 7h4M3 12h4M3 17h4','M9.7 8h5.8M9.7 12h5.8M9.7 16h3.2'],
-    search: ['M16 16l5.1 5.1M17.8 10.4a7.4 7.4 0 1 1-14.8 0 7.4 7.4 0 0 1 14.8 0Z','M6.7 10.3a3.8 3.8 0 0 1 3.8-3.8'],
-    shelf: ['M2.8 4.5h4.3v15H2.8zM8.3 3.5h4.1v16H8.3zM3 8h4M9 16h3','M14.1 6.1l4.2-1.2 3.9 13.5-4.1 1.2zM15.1 9.3l4.1-1.1'],
-    round: ['M3 10C3 6 6.4 3 12 3s9 3.2 9 7.6-3.8 7.4-9 7.4H9l-5.5 3 1.4-5.5A7 7 0 0 1 3 10Z','M7.5 10.6h.2m4.2 0h.2m4.2 0h.2'],
-    guide: ['M12 6c-2.9-2-6-2.2-9.5-1v14c3.5-1.2 6.6-1 9.5 1V6Zm0 0c3-2 6-2.2 9.5-1v14c-3.5-1.2-6.5-1-9.5 1','M5.8 9h2.8M5.8 12h2.8M15.4 9h2.8M15.4 12h2.8'],
-    folder: ['M2.4 18.5V5.7Q2.4 4 4 4h5l2.7 2.8H19q1.8 0 1.8 1.5v2.3','M2.3 18.8l1.8-8.2q.2-1.1 1.6-1.1h15q1.5 0 1.2 1.3l-1.7 7.6q-.3 1.6-1.8 1.6H3.5q-1.4 0-1.2-1.2Z'],
-    doc: ['M5 3h9l5 5v13H5zM14 3v5h5','M8.7 12h6.6M8.7 15.6h4.1'],
-    music: ['M9 16.5c-1.3-1.4-5.3-.4-5.3 1.7 0 2.9 5.3 1.9 5.3-.6V6.5L20 4v11M20 14c-1.5-1.4-5.4-.3-5.4 1.7 0 2.9 5.4 1.7 5.4-.6','M9 9.6l11-2.5'],
-    pen: ['M3 20.4q5.7-1 10.3 0t8-.4','M4.5 16.8l1.1-4L16.8 1.9l3.7 3.7L9.2 16.3l-4.7.5Zm10-12.3 3.6 3.6M5.7 13l3.5 3.3'],
-    note: ['M3 4h18v12l-5 5H3zM21 16h-5v5','M7.1 8.5h9.7M7.1 12.4h6'],
-    translate: ['M2.5 6h12M8.5 3v3M5 9c1 2.9 3.4 5.1 6.1 6.2M12.2 6c-.8 4-3.3 8-9.1 10.2','M12.4 20.5l4.7-11 4.6 11M14.1 17h6'],
-    clip: ['M9.6 15.8l6.7-6.7a2 2 0 0 0-2.8-2.8l-7.1 7.1a4 4 0 0 0 5.7 5.7l8.1-8.2a6 6 0 0 0-8.5-8.3L3.8 10.5'],
-    disc: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z','M12 6.2l1.5 4.3 4.3 1.5-4.3 1.5-1.5 4.3-1.5-4.3L6.2 12l4.3-1.5Z'],
+    progress: 'M11.01 16.78C11.01 17.05 10.92 17.13 10.83 17.13C10.78 17.13 10.72 17.1 10.69 17.05C9.9 15.94 9.49 13.98 9.49 11.27C9.49 9.05 9.96 7.68 10.6 6.78C10.63 6.72 10.66 6.72 10.69 6.72C10.83 6.72 11.01 6.95 11.01 7.19ZM17.51 13.2C17.4 13.2 17.22 13.25 17.22 13.69C17.22 17.43 14.01 18.3 13.08 18.3C12.79 18.3 12.55 18.27 12.32 18.21C12.2 18.18 12.03 18.01 12.03 17.77V6.22C12.03 6.02 12.55 5.53 12.76 5.5C12.93 5.47 13.11 5.47 13.25 5.47C14.74 5.47 15.38 6.17 15.38 6.46C15.38 6.69 15.3 7.1 14.86 7.1C13.69 7.1 13.02 8.35 13.02 9.26C13.02 10.89 14.45 11.42 15.27 11.42C15.27 11.42 17.48 11.33 17.48 8.91C17.48 5.12 13.08 4.77 12.53 4.77C12.47 4.77 12.55 4.8 12.35 4.8C12.18 4.77 12.03 4.27 12.03 4.12V2C12.03 1.76 11.82 1.5 11.5 1.5C11.27 1.5 11.01 1.76 11.01 2V3.83V4.56C11.01 4.77 10.72 5.03 10.66 5.03L9.87 5.32C7.25 6.46 5.9 9.55 5.9 12.32C5.9 12.58 5.9 12.88 5.93 13.14C6.08 14.68 6.81 16.14 7.83 17.34C8.53 18.18 9.43 18.77 10.45 19.03C10.66 19.12 11.01 19.5 11.01 19.76V22C11.01 22.27 11.27 22.5 11.5 22.5C11.82 22.5 12.03 22.27 12.03 22V19.7C12.03 19.52 12.15 19.38 12.35 19.29C17.31 19.2 18.1 14.65 18.1 13.75C18.07 13.2 17.77 13.2 17.63 13.2Z',
+    search: 'M15.69 9.33C15.69 10.16 16.38 10.85 17.21 10.85C18.06 10.85 18.73 10.16 18.73 9.33C18.73 8.47 18.06 7.81 17.21 7.81C16.38 7.81 15.69 8.47 15.69 9.33ZM8.34 14.73C8.34 13.9 7.67 13.2 6.82 13.2C5.99 13.2 5.29 13.9 5.29 14.73C5.29 15.58 5.99 16.25 6.82 16.25C7.67 16.25 8.34 15.58 8.34 14.73ZM8.21 4.01C8.37 4.01 8.55 4.06 8.63 4.36L8.69 4.55C8.87 5.27 9.27 6.84 10.64 6.84C10.88 6.84 11.12 6.82 11.41 6.71C12.19 6.44 12.48 5.8 12.48 5.05C12.48 4.65 12.4 4.23 12.27 3.8C11.84 2.57 10.05 2.11 8.69 2.11C6.82 2.11 4.71 4.41 4.71 7.06C4.71 7.7 4.84 8.37 5.13 9.03C5.99 10.98 9.86 13.36 10.08 13.44C10.18 13.5 10.24 13.55 10.24 13.66C10.24 13.76 10.18 13.9 10.08 14.08C9.89 14.46 6.04 21.38 6.04 21.38C5.99 21.48 5.96 21.62 5.96 21.73C5.96 21.99 6.1 22.26 6.34 22.39C6.47 22.47 6.58 22.5 6.71 22.5C6.98 22.5 7.24 22.34 7.38 22.1C7.38 22.1 11.52 14.62 11.6 14.46C11.6 14.48 11.81 14.32 11.92 14.32C12.32 14.4 17.66 15.98 17.66 18.52C17.66 19.56 17.02 20.26 16.17 20.39C16.11 20.39 16.03 20.42 15.98 20.42C15.47 20.42 15.02 20.04 15.02 19.21V18.92C15.02 17.9 14.35 17.16 13.6 17.16C13.5 17.16 13.39 17.18 13.28 17.21C12.29 17.45 11.39 17.88 11.39 18.95C11.39 19.05 11.39 19.16 11.41 19.29C11.6 20.44 12.8 21.99 14.62 21.99C14.97 21.99 15.34 21.94 15.74 21.81C17.88 21.08 19.29 19.35 19.29 17.13C19.29 16.89 19.27 16.62 19.24 16.35C18.84 13.42 14.62 11.04 14.3 10.88C13.98 10.69 13.84 10.58 13.84 10.45C13.84 10.4 13.87 10.34 13.9 10.29C14.03 10.08 18.17 2.62 18.17 2.62C18.25 2.49 18.28 2.38 18.28 2.25C18.28 1.98 18.12 1.71 17.88 1.58C17.77 1.53 17.64 1.5 17.53 1.5C17.26 1.5 17 1.63 16.86 1.87C16.86 1.87 12.61 9.54 12.45 9.78C12.37 9.92 12.32 10 12.21 10C12.13 10 12.05 9.97 11.95 9.92C11.71 9.84 7.67 8.29 6.98 7.08C6.82 6.79 6.6 6.23 6.6 5.67C6.6 4.95 6.92 4.2 8.05 4.01Z',
+    shelf: 'M10.05 2C6.17 2 4.43 4.83 4.43 6.97C4.43 8.76 5.37 10.29 7.17 10.29C8.58 10.29 9.54 9.31 9.54 7.93C9.54 6.5 8.49 5.61 7.4 5.61C6.79 5.61 6.57 5.77 6.28 5.77C5.99 5.77 5.92 5.59 5.92 5.37C5.92 4.47 7.26 2.85 9.54 2.85C11.9 2.85 12.93 5.17 12.93 8.67C12.93 10.96 12.43 13.64 11.05 15.78C9.71 17.85 7.42 19.75 4.65 21.33C4.45 21.44 4.32 21.55 4.32 21.73C4.32 21.87 4.41 22 4.61 22C4.72 22 4.85 21.96 4.99 21.89C7.95 20.44 10.81 18.74 13.17 16.2C15.11 14.11 16.27 11.39 16.27 8.47C16.27 4.59 13.91 2 10.05 2ZM18.48 9.42C17.79 9.42 17.27 9.94 17.27 10.63C17.27 11.32 17.79 11.83 18.48 11.83C19.17 11.83 19.68 11.32 19.68 10.63C19.68 9.94 19.17 9.42 18.48 9.42ZM18.45 3.83C17.76 3.83 17.23 4.36 17.23 5.05C17.23 5.75 17.76 6.28 18.45 6.28C19.15 6.28 19.68 5.75 19.68 5.05C19.68 4.36 19.15 3.83 18.45 3.83Z',
+    first: 'M12.72 22C14.41 22 16.14 21.55 17.61 20.72C19.08 19.89 20.29 18.69 21.19 17.29C21.27 17.14 21.3 16.99 21.3 16.84C21.3 16.54 21.15 16.24 20.89 16.05C20.74 15.94 20.55 15.9 20.4 15.9C20.1 15.9 19.8 16.05 19.65 16.31C18.93 17.48 17.91 18.46 16.75 19.14C15.5 19.82 14.11 20.19 12.72 20.19C10.49 20.19 8.46 19.33 6.92 17.78C5.37 16.24 4.5 14.17 4.5 11.98C4.5 9.8 5.37 7.76 6.92 6.22C8.46 4.67 10.49 3.81 12.72 3.81C15.47 3.81 18.03 5.2 19.53 7.5C19.72 7.76 20.02 7.91 20.32 7.91C20.51 7.91 20.66 7.88 20.81 7.76C21.08 7.61 21.23 7.35 21.23 7.05C21.23 6.86 21.15 6.67 21.04 6.52C19.19 3.69 16.07 2 12.72 2C10.04 2 7.52 3.05 5.63 4.94C3.75 6.82 2.7 9.34 2.7 11.98C2.7 14.66 3.75 17.18 5.63 19.06C7.52 20.95 10.04 22 12.72 22ZM12.79 9.65C11.51 9.65 10.46 10.7 10.46 11.98C10.46 13.3 11.51 14.35 12.79 14.35C14.11 14.35 15.16 13.3 15.16 11.98C15.16 10.7 14.11 9.65 12.79 9.65Z',
+    second: 'M11.98 22C14.66 22 17.18 20.95 19.06 19.06C20.95 17.18 22 14.66 22 11.98C22 9.34 20.95 6.82 19.06 4.94C17.18 3.05 14.66 2 11.98 2C9.34 2 6.82 3.05 4.94 4.94C3.05 6.82 2 9.34 2 11.98C2 14.66 3.05 17.18 4.94 19.06C6.82 20.95 9.34 22 11.98 22ZM11.98 3.81C14.17 3.81 16.24 4.67 17.78 6.22C19.33 7.76 20.19 9.8 20.19 11.98C20.19 14.17 19.33 16.24 17.78 17.78C16.24 19.33 14.17 20.19 11.98 20.19C9.8 20.19 7.76 19.33 6.22 17.78C4.67 16.24 3.81 14.17 3.81 11.98C3.81 9.8 4.67 7.76 6.22 6.22C7.76 4.67 9.8 3.81 11.98 3.81ZM11.98 9.65C10.7 9.65 9.65 10.7 9.65 11.98C9.65 13.3 10.7 14.35 11.98 14.35C13.3 14.35 14.35 13.3 14.35 11.98C14.35 10.7 13.3 9.65 11.98 9.65Z',
+    clue: 'M13.31 13.38C13.13 13.99 11.71 14.59 11.02 14.59C10.84 14.59 10.69 14.53 10.66 14.44C10.6 14.32 10.57 13.65 10.57 12.93C10.57 12 10.6 10.95 10.66 10.71C10.72 10.19 12.11 9.56 12.86 9.56C13.07 9.56 13.25 9.62 13.31 9.74C13.37 9.89 13.43 10.65 13.43 11.46C13.43 12.27 13.37 13.11 13.31 13.38ZM15.38 8.48C15.6 8.39 15.75 8.15 15.75 7.97V5.83C15.75 5.68 15.66 5.59 15.54 5.59C15.47 5.59 15.44 5.59 15.38 5.62C15.38 5.62 14.78 5.86 14.63 5.89C14.42 5.89 14.21 5.74 14.21 5.5V1.83C14.21 1.65 14.03 1.5 13.79 1.5C13.49 1.5 13.31 1.65 13.31 1.83V5.74C13.28 6.04 13.19 6.43 12.92 6.61C12.56 6.83 11.53 7.25 11.02 7.37C10.75 7.37 10.66 7.01 10.66 6.77V3.15C10.66 2.97 10.45 2.82 10.24 2.82C9.94 2.82 9.76 2.97 9.76 3.15V7.22C9.76 7.64 9.58 7.94 9.4 8.03C9.22 8.12 8.62 8.36 8.62 8.36C8.4 8.42 8.25 8.66 8.25 8.84V10.98C8.25 11.16 8.34 11.25 8.49 11.25C8.53 11.25 8.59 11.22 8.62 11.22C8.62 11.22 9.07 11.04 9.28 10.92C9.31 10.92 9.34 10.89 9.37 10.89C9.58 10.89 9.76 11.19 9.76 11.43V14.41C9.76 14.74 9.61 15.01 9.43 15.1C9.25 15.16 8.62 15.43 8.62 15.43C8.4 15.49 8.25 15.73 8.25 15.91V18.05C8.25 18.23 8.34 18.32 8.49 18.32C8.53 18.32 8.59 18.29 8.62 18.29C8.62 18.29 9.04 18.11 9.31 18.02C9.34 17.99 9.37 17.99 9.4 17.99C9.61 17.99 9.76 18.32 9.76 18.47V22.17C9.76 22.35 9.94 22.5 10.15 22.5C10.45 22.5 10.66 22.35 10.66 22.17V17.99C10.66 17.6 10.81 17.39 10.96 17.33L12.8 16.57C12.83 16.57 12.89 16.54 12.92 16.54C13.16 16.54 13.31 16.9 13.31 17.08V20.85C13.31 21.03 13.49 21.18 13.7 21.18C14.03 21.18 14.21 21.03 14.21 20.85V16.57C14.21 16.33 14.33 15.97 14.54 15.88C14.75 15.79 15.38 15.55 15.38 15.55C15.6 15.46 15.75 15.22 15.75 15.04V12.9C15.75 12.75 15.66 12.66 15.54 12.66C15.47 12.66 15.44 12.66 15.38 12.69L14.6 12.99C14.42 12.99 14.21 12.81 14.21 12.45V9.65C14.21 9.44 14.36 8.87 14.6 8.78Z',
+    round: 'M18.74 6.79C17.26 6.79 16.07 7.46 16.07 8.89C16.07 9.94 16.78 10.61 17.79 10.61C19.17 10.61 19.22 9.51 20.23 9.51C21.04 9.51 21.8 10.52 21.8 11.76C21.8 13.82 20.37 14.82 18.7 14.82C17.17 14.82 15.59 13.53 13.53 11.23C11.19 8.65 9.08 6.83 5.97 6.83C2.82 6.83 1 9.23 1 12.29C1 15.73 3.2 17.21 5.26 17.21C6.74 17.21 7.93 16.54 7.93 15.11C7.93 14.06 7.22 13.39 6.21 13.39C4.83 13.39 4.78 14.49 3.77 14.49C2.96 14.49 2.2 13.48 2.2 12.24C2.2 10.18 3.63 9.18 5.3 9.18C6.83 9.18 8.41 10.47 10.47 12.77C12.81 15.35 14.92 17.17 18.03 17.17C21.18 17.17 23 14.77 23 11.71C23 8.27 20.8 6.79 18.74 6.79Z',
+    guide: 'M21.18 11.4H18.81C18.61 7.66 15.83 4.66 12.61 4.4V1.84C12.61 1.58 12.39 1.5 12.13 1.5C11.87 1.5 11.65 1.58 11.65 1.84V4.4C8.43 4.66 5.67 7.64 5.45 11.4H2.82C2.54 11.4 2.46 11.62 2.46 11.88C2.46 12.14 2.54 12.36 2.82 12.36H5.45C5.67 16.08 8.43 19.1 11.65 19.36V22.14C11.65 22.42 11.87 22.5 12.13 22.5C12.39 22.5 12.61 22.42 12.61 22.14V19.36C15.83 19.1 18.61 16.08 18.81 12.36H21.18C21.46 12.36 21.54 12.14 21.54 11.88C21.54 11.62 21.46 11.4 21.18 11.4ZM15.53 11.4H12.61V5.52C15.39 5.76 15.53 8.18 15.53 11.4ZM11.65 5.52V11.4H8.83C8.83 8.18 8.83 5.76 11.65 5.52ZM8.83 12.36H11.65V18.4C9.09 18.11 8.85 15.42 8.83 12.36ZM12.61 18.4V12.36H15.53C15.47 15.4 15.09 18.11 12.61 18.4Z',
+    folder: 'M11.98 20C14.12 20 16.14 19.16 17.65 17.65C19.16 16.14 20 14.12 20 11.98C20 9.88 19.16 7.86 17.65 6.35C16.14 4.84 14.12 4 11.98 4C9.88 4 7.86 4.84 6.35 6.35C4.84 7.86 4 9.88 4 11.98C4 14.12 4.84 16.14 6.35 17.65C7.86 19.16 9.88 20 11.98 20ZM11.98 5.45C13.73 5.45 15.39 6.14 16.63 7.37C17.86 8.61 18.55 10.24 18.55 11.98C18.55 13.73 17.86 15.39 16.63 16.63C15.39 17.86 13.73 18.55 11.98 18.55C10.24 18.55 8.61 17.86 7.37 16.63C6.14 15.39 5.45 13.73 5.45 11.98C5.45 10.24 6.14 8.61 7.37 7.37C8.61 6.14 10.24 5.45 11.98 5.45Z',
+    doc: 'M10.47 10.83C10.47 10.37 12.46 9.53 13.24 9.53C13.43 9.53 13.53 9.56 13.53 9.69V13.04C13.53 13.63 11.67 14.38 10.86 14.38C10.63 14.38 10.47 14.31 10.47 14.18ZM13.86 6.21C13.79 6.21 13.76 6.24 13.72 6.24C13.72 6.24 11.64 6.99 10.8 6.99C10.6 6.99 10.47 6.96 10.47 6.83V1.39C10.47 1.16 10.28 1 10.08 1H9.66C9.43 1 9.27 1.16 9.27 1.39V18.15C9.27 18.35 9.36 18.44 9.53 18.44C9.56 18.44 9.62 18.41 9.66 18.41C9.66 18.41 9.72 18.41 9.75 18.38C10.21 18.18 12.03 17.4 12.98 17.4C13.3 17.4 13.53 17.5 13.53 17.76V22.61C13.53 22.84 13.69 23 13.92 23H14.34C14.54 23 14.73 22.84 14.73 22.61V6.27C14.73 6.11 14.6 6.01 14.47 6.01C14.44 6.01 14.38 6.01 14.34 6.04Z',
+    music: 'M13.84 2.12C14.29 2.12 14.66 2.49 14.66 3.24C14.66 4.18 14.21 5.06 13.14 6.12C12.92 6.34 12.59 6.66 12.28 6.93C12.18 7.01 12.13 7 12.1 6.82C12.05 6.46 12.02 6 12.02 5.56C12.02 3.43 13 2.12 13.84 2.12ZM13.29 13.6C13.26 13.44 13.28 13.39 13.44 13.41C14.55 13.5 15.46 14.43 15.46 15.64C15.46 16.5 14.95 17.19 14.18 17.58C14.02 17.66 13.99 17.66 13.96 17.49ZM12.35 11.43C12.39 11.69 12.39 11.67 12.14 11.75C10.94 12.16 10.16 13.24 10.16 14.41C10.16 15.64 10.8 16.51 11.73 16.82C11.84 16.87 12.01 16.91 12.1 16.91C12.21 16.91 12.27 16.84 12.27 16.76C12.27 16.66 12.16 16.62 12.06 16.58C11.49 16.33 11.08 15.74 11.08 15.12C11.08 14.34 11.61 13.75 12.44 13.52C12.66 13.46 12.69 13.48 12.72 13.63L13.4 17.7C13.43 17.85 13.41 17.85 13.21 17.89C12.99 17.93 12.72 17.96 12.44 17.96C10.05 17.96 8.51 16.63 8.51 14.73C8.51 13.93 8.64 12.85 9.78 11.56C10.6 10.65 11.23 10.14 11.87 9.62C12.01 9.51 12.03 9.53 12.06 9.68ZM12.55 9.33C12.53 9.17 12.55 9.16 12.64 9.08C12.85 8.87 13.14 8.58 13.4 8.3C14.55 7.04 15.23 5.41 15.23 3.87C15.23 2.68 14.9 1.5 14.34 0.68C14.14 0.38 13.78 0 13.63 0C13.44 0 13.02 0.36 12.74 0.66C11.73 1.78 11.41 3.49 11.41 4.91C11.41 5.7 11.5 6.59 11.6 7.15C11.62 7.31 11.64 7.34 11.47 7.48C10.6 8.2 9.66 9.03 8.95 9.91C8 11.08 7.41 12.36 7.41 13.82C7.41 16.2 9.04 18.45 12.39 18.45C12.7 18.45 13.06 18.42 13.33 18.37C13.48 18.34 13.51 18.33 13.54 18.49C13.7 19.41 13.91 20.6 13.91 21.24C13.91 23.26 12.54 23.51 11.73 23.51C11 23.51 10.64 23.29 10.64 23.11C10.64 23.02 10.76 22.97 11.08 22.88C11.5 22.76 11.99 22.39 11.99 21.59C11.99 20.84 11.51 20.2 10.68 20.2C9.77 20.2 9.22 20.92 9.22 21.77C9.22 22.66 9.75 24 11.82 24C12.73 24 14.51 23.59 14.51 21.27C14.51 20.49 14.26 19.19 14.11 18.34C14.08 18.18 14.1 18.19 14.29 18.11C15.67 17.56 16.59 16.4 16.59 14.86C16.59 13.11 15.3 11.56 13.29 11.56C12.94 11.56 12.94 11.56 12.9 11.32Z',
+    opera: 'M5.51 2.06C5.23 2.06 5.09 2.2 5.09 2.47V21.53C5.09 21.8 5.23 21.94 5.51 21.94H7.21C7.48 21.94 7.62 21.8 7.62 21.53V2.47C7.62 2.2 7.48 2.06 7.21 2.06ZM9.64 2.47C9.64 2.2 9.5 2.06 9.22 2.06H9.2C8.93 2.06 8.79 2.2 8.79 2.47V21.53C8.79 21.8 8.93 21.94 9.2 21.94H9.22C9.5 21.94 9.64 21.8 9.64 21.53V12.87C9.64 12.71 9.74 12.73 9.82 12.75C10.33 12.89 11.16 13.4 11.58 15.64C11.63 15.95 11.75 16.13 11.95 16.13C12.17 16.13 12.27 15.93 12.37 15.6C12.62 14.73 13.08 13.76 14.48 13.76C15.76 13.76 16.12 15.02 16.12 17.61C16.12 20.2 15.67 21.37 14.03 21.37C13.59 21.37 13.2 21.31 12.88 21.21C12.54 21.11 12.35 20.97 12.35 20.83C12.35 20.74 12.66 20.62 12.88 20.54C13.27 20.4 13.67 20 13.67 19.25C13.67 18.38 13.1 17.89 12.33 17.89C11.48 17.89 10.8 18.46 10.8 19.51C10.8 20.75 11.89 22 14.24 22C17.48 22 18.91 19.73 18.91 17.67C18.91 14.94 17.41 13.05 14.78 13.05C14.2 13.05 13.83 13.15 13.57 13.23C13.37 13.28 13.18 13.32 13 13.21C12.72 13.03 12.29 12.4 12.29 12C12.29 11.6 12.72 10.97 13 10.79C13.18 10.68 13.37 10.72 13.57 10.77C13.83 10.85 14.2 10.95 14.78 10.95C17.41 10.95 18.91 9.06 18.91 6.33C18.91 4.27 17.48 2 14.24 2C11.89 2 10.8 3.25 10.8 4.49C10.8 5.54 11.48 6.11 12.33 6.11C13.1 6.11 13.67 5.62 13.67 4.75C13.67 4 13.27 3.6 12.88 3.46C12.66 3.38 12.35 3.26 12.35 3.17C12.35 3.03 12.54 2.89 12.88 2.79C13.2 2.69 13.59 2.63 14.03 2.63C15.67 2.63 16.12 3.8 16.12 6.39C16.12 8.98 15.76 10.24 14.48 10.24C13.08 10.24 12.62 9.27 12.37 8.4C12.27 8.07 12.17 7.87 11.95 7.87C11.75 7.87 11.63 8.05 11.58 8.36C11.16 10.6 10.33 11.11 9.82 11.25C9.74 11.27 9.64 11.29 9.64 11.13Z',
+    pen: 'M10.04 12.2 7.34 8.86C7.13 8.59 6.95 8.34 6.4 8.28C6.19 8.28 6.01 8.34 5.73 8.56C4.34 10.07 2.85 11.8 1.33 13.5C1.18 13.68 1 13.9 1 14.2C1 14.38 1.15 14.5 1.61 14.5C1.88 14.5 2.15 14.41 2.49 14.11L4.34 12.47C4.43 12.38 4.55 12.35 4.67 12.35C4.82 12.35 4.94 12.47 5.16 12.71C5.28 12.86 7.52 15.2 7.77 15.5C7.89 15.66 8.13 15.72 8.37 15.72C8.62 15.72 8.83 15.66 8.95 15.57L12.23 12.59C12.44 12.41 12.59 12.35 12.68 12.35C12.83 12.35 12.93 12.47 13.17 12.71C13.32 12.86 15.54 15.2 15.81 15.5C15.93 15.66 16.17 15.72 16.42 15.72C16.66 15.72 16.87 15.66 16.99 15.57C17.2 15.38 22.18 9.98 22.58 9.53C22.76 9.28 23 8.95 23 8.83C23 8.74 22.94 8.62 22.82 8.53C22.61 8.37 22.39 8.28 22.18 8.28C22 8.28 21.82 8.37 21.63 8.5C21.3 8.77 19.21 11.41 18.87 11.74C18.63 11.95 18.45 12.05 18.3 12.05C18.08 12.05 17.93 11.89 17.78 11.74C17.51 11.47 15.5 9.01 15.2 8.74C14.96 8.5 14.72 8.31 14.5 8.31C14.23 8.31 14.05 8.34 13.78 8.56C13.5 8.8 13.29 9.07 13.08 9.31C12.23 10.26 11.32 11.23 10.35 12.2C10.26 12.32 10.13 12.32 10.04 12.2Z',
+    note: 'M11.93 9.88C19.71 9.88 21.28 15.65 21.65 17.04C21.68 17.15 21.68 17.26 21.72 17.3C21.98 17.81 22.12 18.07 22.49 18.07C22.82 18.07 23 17.92 23 17.55C23 17.45 23 17.34 22.96 17.19C20.7 6.01 13.06 5.93 12 5.93C10.83 5.93 3.27 6.01 1.04 17.19C1 17.34 1 17.48 1 17.59C1 17.96 1.18 18.07 1.48 18.07C1.8 18.07 1.99 17.81 2.21 17.3C2.24 17.26 2.28 17.12 2.32 16.97C2.75 15.47 4.4 9.88 11.93 9.88ZM13.97 16.06C13.97 15 13.06 14.08 11.96 14.08C10.9 14.08 9.99 15 9.99 16.06C9.99 17.15 10.9 18.07 11.96 18.07C13.06 18.07 13.97 17.15 13.97 16.06Z',
+    translate: 'M12.22 3.94C12.06 3.94 11.82 4.02 11.7 4.06L9.72 4.7C9.36 4.83 9.2 4.95 9.04 5.35L7.59 8.9C7.43 9.3 7.38 9.38 7.26 9.38C7.1 9.38 6.86 9.18 6.5 9.02C5.93 8.78 5.41 8.65 4.81 8.65C2.91 8.65 1.5 9.78 1.5 11.48C1.5 12.73 2.35 13.77 4.16 13.77C4.64 13.77 5.17 13.69 5.41 13.69C5.49 13.69 5.53 13.73 5.53 13.81C5.53 13.89 5.49 14.02 5.41 14.22L4.97 15.31C4.52 16.39 4.2 17.2 4.2 18.05C4.2 19.17 4.97 20.06 6.5 20.06C8.59 20.06 10.61 18.37 10.61 15.39C10.61 14.42 10.45 13.53 10.09 12.64C10 12.44 9.96 12.36 9.96 12.24C9.96 12 10.21 11.8 10.85 11.44L11.09 11.31C12.5 10.47 13.47 9.9 14.24 9.9C14.6 9.9 14.76 10.02 14.76 10.51C14.76 10.91 14.64 11.4 14.52 11.68L11.58 18.97C11.5 19.17 11.46 19.3 11.46 19.42C11.46 19.58 11.58 19.66 11.9 19.66H13.87C14.24 19.66 14.36 19.58 14.52 19.17L17.14 12.64C17.66 11.31 18.95 9.82 19.84 9.82C20.08 9.82 20.24 9.9 20.24 10.07C20.24 10.43 19.36 10.55 19.36 11.68C19.36 12.48 19.96 12.97 20.81 12.97C21.77 12.97 22.5 12.16 22.5 10.75C22.5 9.58 21.9 8.61 20.4 8.61C19.36 8.61 18.51 9.18 17.9 9.86C17.54 10.27 17.5 10.43 17.34 10.43C17.14 10.43 17.3 10.15 16.98 9.54C16.7 9.02 16.09 8.65 15.2 8.65C13.59 8.65 12.06 9.46 11.21 9.9C10.69 10.19 10.45 10.35 10.25 10.35C10.17 10.35 10.13 10.31 10.13 10.23C10.13 10.07 10.25 9.82 10.33 9.62L12.34 4.62C12.42 4.42 12.46 4.3 12.46 4.18C12.46 4.02 12.38 3.94 12.22 3.94ZM4.81 9.58C5.29 9.58 5.89 9.74 6.34 9.98C6.7 10.19 6.86 10.35 6.86 10.55C6.86 10.67 6.78 10.87 6.7 11.07L6.54 11.48C6.34 12 6.18 12.12 5.65 12.24C5.13 12.36 4.64 12.44 4.24 12.44C2.91 12.44 2.59 11.8 2.59 11.23C2.59 10.51 3.19 9.58 4.81 9.58ZM9.12 12.93C9.24 12.93 9.24 13.05 9.32 13.25C9.64 13.98 9.68 14.7 9.68 15.43C9.68 17.2 8.59 18.81 7.43 18.81C7.1 18.81 6.98 18.61 6.98 18.33C6.98 18.01 7.14 17.48 7.3 17.08C7.3 17.04 7.34 17.04 8.88 13.21C8.96 13.01 9 12.93 9.12 12.93Z',
+    clip: 'M6.46 21C6.87 21 7.2 20.76 7.34 20.36L13.05 4.25C13.08 4.15 13.08 4.05 13.08 3.95C13.08 3.57 12.84 3.2 12.47 3.07C12.37 3.03 12.24 3 12.14 3C11.73 3 11.39 3.24 11.26 3.64L5.58 19.75C5.55 19.85 5.52 19.99 5.52 20.09C5.52 20.46 5.75 20.8 6.16 20.93C6.26 21 6.36 21 6.46 21ZM12.74 20.36 18.45 4.25C18.48 4.15 18.48 4.05 18.48 3.95C18.48 3.57 18.25 3.2 17.88 3.07C17.77 3.03 17.64 3 17.54 3C17.13 3 16.8 3.24 16.66 3.64L10.95 19.75C10.92 19.85 10.92 19.95 10.92 20.05C10.92 20.43 11.16 20.8 11.56 20.93C11.66 21 11.76 21 11.86 21C12.24 21 12.61 20.76 12.74 20.36Z',
+    disc: 'M11.98 21.5C14.52 21.5 16.92 20.5 18.71 18.71C20.5 16.92 21.5 14.52 21.5 11.98C21.5 9.48 20.5 7.08 18.71 5.29C16.92 3.5 14.52 2.5 11.98 2.5C9.48 2.5 7.08 3.5 5.29 5.29C3.5 7.08 2.5 9.48 2.5 11.98C2.5 14.52 3.5 16.92 5.29 18.71C7.08 20.5 9.48 21.5 11.98 21.5ZM11.98 4.22C14.06 4.22 16.03 5.04 17.49 6.51C18.96 7.97 19.78 9.91 19.78 11.98C19.78 14.06 18.96 16.03 17.49 17.49C16.03 18.96 14.06 19.78 11.98 19.78C9.91 19.78 7.97 18.96 6.51 17.49C5.04 16.03 4.22 14.06 4.22 11.98C4.22 9.91 5.04 7.97 6.51 6.51C7.97 5.04 9.91 4.22 11.98 4.22ZM11.98 9.76C10.77 9.76 9.76 10.77 9.76 11.98C9.76 13.23 10.77 14.24 11.98 14.24C13.23 14.24 14.24 13.23 14.24 11.98C14.24 10.77 13.23 9.76 11.98 9.76Z',
     region: ['M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4','M7 9h10v6H7z'],
     image: ['M3 4h18v16H3zM3 16l4.7-4.7 4.3 4.1 3-3 6 5.8','M14.2 8.3a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z'],
     prev: ['M20 12H4M10 5.7 3.7 12l6.3 6.3'],
@@ -6664,7 +6500,7 @@ initRT();
     save: ['M19.9 11a8.5 8.5 0 1 1-5-6.8','M8 11.8l3.2 3.3 9.2-10'],
     export: ['M4 14v6h16v-6','M12 15V3M7.7 7.4 12 3l4.3 4.4'],
     focus: ['M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5','M8 12h8'],
-    cite: ['M4 9.5C4 6.6 6 5 8.5 4.5M16 9.5c0-2.9 2-4.5 4.4-5','M4 9.5h5.5V16H4zM16 9.5h5V16h-5z']
+    cite: 'M11.73 4.5C9.14 4.5 7.45 6.19 7.45 8.3C7.45 10.34 8.84 11.67 10.83 11.67C12.33 11.67 12.51 12.93 12.51 12.93C12.57 13.17 12.63 13.36 12.63 13.6C12.63 14.44 12.21 15.22 11.67 15.95C10.64 17.27 9.08 18.17 8.96 18.3C8.72 18.42 8.48 18.54 8.48 18.84C8.48 18.9 8.54 18.96 8.54 19.02C8.6 19.38 8.78 19.5 8.96 19.5C10.95 19.5 14.02 16.85 14.98 15.34C16.19 13.48 16.55 11.37 16.55 9.62V9.2C16.55 7.45 15.83 6.25 14.86 5.52C13.96 4.86 12.81 4.5 11.73 4.5Z'
   };
   const templates = new Map();
   function glyph(name) {
@@ -6674,7 +6510,10 @@ initRT();
         'aria-hidden':'true',focusable:'false',fill:'none',stroke:'currentColor',
         'stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'
       }).forEach(([k,v])=>svg.setAttribute(k,v));
-      paths[name].forEach(d=>{
+      if(typeof paths[name]==='string'){ // 记谱符号，取自 Bravura（SIL OFL）
+        const path=document.createElementNS(NS,'path');path.setAttribute('d',paths[name]);svg.append(path);
+        svg.setAttribute('fill','currentColor');svg.setAttribute('stroke','none');svg.classList.add('mw-smufl')
+      } else paths[name].forEach(d=>{
         const path=document.createElementNS(NS,'path');
         path.setAttribute('d',d); path.setAttribute('pathLength','1'); svg.append(path);
       });
@@ -6682,11 +6521,12 @@ initRT();
     }
     return templates.get(name).cloneNode(true);
   }
+  window.wbGlyph=glyph;
   function add(el,name,end=false) {
     if (!name || !el || el.querySelector(':scope > .mw-glyph')) return;
     if (end) el.append(glyph(name)); else el.prepend(glyph(name));
   }
-  const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'music',chapters:'guide',roundtable:'round',masters:'disc'};
+  const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'opera',chapters:'guide',roundtable:'round',masters:'disc'};
   const filters={'格洛夫词条':'guide','有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
   const types={'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','工具书':'guide','笔记':'note'};
   function tree(el) {
@@ -6694,7 +6534,7 @@ initRT();
     for(const row of el.querySelectorAll('.branch')) {
       const p=new URLSearchParams(row.hash.split('?')[1]||'');
       const kind=p.get('kind'), filter=p.get('filter');
-      const token=kind ? types[kind]||'doc' : filter? filters[filter]||'doc' : p.has('level')?'folder':'shelf';
+      const token=kind ? types[kind]||'doc' : filter? filters[filter]||'doc' : p.has('region')?'folder':({'一手':'first','二手':'second','线索':'clue'})[p.get('level')]||(p.has('level')?'folder':'shelf');
       add(row,token);
       if (token==='folder' && [...p].every(([k,v])=>active.get(k)===v)) row.classList.add('mw-open');
     }

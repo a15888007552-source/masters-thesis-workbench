@@ -821,3 +821,22 @@ body.wb .ch-clean-main .ch-table .ch-row span.ch-c-title .rank60{margin:0 6px 0 
 body.wb .inkpop.dock59{left:50%!important;top:6px!important;transform:translateX(-50%);max-width:calc(100vw - 16px)}
 body.wb .inkpop.dock59.still59{animation:none!important}
 body.wb .inkpop .count59{font-size:13px;color:var(--db-ink-2,#6b6157);white-space:nowrap;padding-right:2px}
+
+/* 记谱符号图标：实心字形，动作是整个符号的弹转，不描边 */
+.wb .mw-smufl{fill:currentColor!important;stroke:none!important;width:18px;height:18px}
+.wb .mw-smufl path,.wb .mw-smufl path:last-child,.wb .mw-smufl path:first-child{fill:currentColor!important;fill-opacity:1!important;transform:none!important;animation:none!important}
+.wb .wb-nav .mw-smufl{width:20px;height:20px}
+.wb .branch .mw-smufl{width:19px;height:19px}.wb .branch.t2 .mw-smufl{width:17px;height:17px}
+.wb .reader .mw-smufl{width:17px;height:17px}
+.wb .wb-segno{fill:currentColor!important;stroke:none!important}
+.wb .badges .mw-smufl{width:15px;height:15px;margin-inline-end:4px;vertical-align:-.2em}
+.wb .branch.t1 .mw-folder{width:12px;height:12px;margin-inline:4px 3px}
+.wb .mw-open>.mw-folder{color:var(--db-clay)}
+@media(prefers-reduced-motion:no-preference){
+ .wb .mw-smufl{transition:transform .42s cubic-bezier(.3,1.9,.45,1),color .18s,opacity .18s}
+ .wb :is(a,button):is(:hover,:focus-visible)>.mw-smufl,.wb .wb-quick:focus-within .wb-segno{transform:rotate(-10deg) scale(1.2)}
+ .wb :is(a,button):is(:hover,:focus-visible)>:is(.mw-round,.mw-guide,.mw-disc){transform:rotate(90deg) scale(1.12)}
+ .wb :is(a,button):is(:hover,:focus-visible)>:is(.mw-pen,.mw-note){transform:translateY(-2px) scale(1.16)}
+ .wb .wb-nav a .mw-smufl{animation:mw-in .5s var(--arrival,0s) cubic-bezier(.3,1.6,.5,1) backwards}
+}
+@keyframes mw-in{from{opacity:0;transform:translateY(7px) scale(.6)}}
