@@ -16,7 +16,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from split_volumes import VOLUME,opened,packed,raw,sealed,sha
 
-UNIT,PIECE,SMALL,MOST,PARTS=16,4,100_000,6,64
+UNIT,PIECE,SMALL,MOST,PARTS=16,4,100_000,64,64
 RUN=re.compile('[\u3400-\u9fff]+|[0-9a-z\u00df-\u024f\u0370-\u052f]+')
 T2S={}
 
