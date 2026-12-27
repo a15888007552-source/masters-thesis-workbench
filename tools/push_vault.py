@@ -8,7 +8,7 @@ Flags:
   --full-scan    Ignore local published.json cache and fetch all 9 shard trees from GitHub.
   --wait-pages   Wait for legacy GitHub Pages (3-8 min) instead of instant raw.githubusercontent.com 200.
 """
-import base64,concurrent.futures as cf,gzip,hashlib,json,os,re,subprocess as sp,sys,threading,time,urllib.request
+import base64,concurrent.futures as cf,gzip,hashlib,json,os,re,shutil,subprocess as sp,sys,threading,time,urllib.request
 from pathlib import Path
 
 OWNER='a15888007552-source'
@@ -168,7 +168,11 @@ def missing(n,local,cache=None,full_scan=False):
         if known is not None and all(p in known for p in mine):
             return STATE/f'{n}.git',[]
     repo=_ensure_bare(n)
-    git(repo,'fetch','-q','--depth','1','--filter=blob:none','origin','+main:refs/remotes/origin/main')
+    r=git(repo,'fetch','-q','--depth','1','--filter=blob:none','origin','+main:refs/remotes/origin/main',check=False)
+    if r.returncode:
+        _cleanup_repo(repo)
+        repo=_ensure_bare(n)
+        git(repo,'fetch','-q','--depth','1','--filter=blob:none','origin','+main:refs/remotes/origin/main')
     have=set(git(repo,'ls-tree','-r','--name-only','origin/main').split())
     if cache is not None:
         with _CACHE_LOCK:
@@ -187,22 +191,16 @@ def chunk_files(files):
     if cur:batches.append((cur,cur_sz))
     return batches
 
-def _cleanup_blobs(repo,blob_ids):
-    """Delete only the loose blobs hashed during this upload, keeping lightweight blobless metadata."""
-    objs=repo/'objects'
-    for h in blob_ids:
-        if len(h)==40:
-            fp=objs/h[:2]/h[2:]
-            try:
-                if fp.exists():
-                    os.chmod(fp,0o666)
-                    fp.unlink(missing_ok=True)
-            except OSError:
-                pass
+def _rm_readonly(func,path,_exc):
     try:
-        (repo/'push.index').unlink(missing_ok=True)
+        os.chmod(path,0o666)
+        func(path)
     except OSError:
         pass
+
+def _cleanup_repo(repo):
+    """Remove temporary bare repo cleanly (handling Windows read-only git objects); published.json keeps fast cache."""
+    shutil.rmtree(repo,onerror=_rm_readonly)
 
 def publish(n,repo,files,who,cache=None):
     for p in files:
@@ -254,7 +252,7 @@ def publish(n,repo,files,who,cache=None):
             tag=f' [{idx}/{len(batches)}{"->main" if is_last and use_stage else ("->stage" if use_stage else "")}]' if use_stage else ''
             log(f'  thesis-vault-{n}{tag}: pushed {len(batch)} files ({sz/1048576:.1f} MB) in {dt:.0f}s')
     finally:
-        _cleanup_blobs(repo,hashed_blobs)
+        _cleanup_repo(repo)
 
 def live_raw(n,path):
     """Instant check via raw.githubusercontent.com (200 within 1-3s of git push; app.js falls back here when Pages is building)."""
