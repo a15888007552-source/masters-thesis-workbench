@@ -2104,7 +2104,7 @@ async function pic113(d,iv,n,w){
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
- index:()=>once113('masters/index.bin?v=notes148','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ index:()=>once113('masters/index.bin?v=mastersLayout149','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
@@ -4380,11 +4380,28 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  for(const img of article.querySelectorAll('img[data-h]'))figObs.observe(img);
  const zoomFig=f=>{const img=f.querySelector('img');if(!img?.src)return;const dlg=h('dialog',{class:'mp-zoom'+(/color|photo/.test(f.className)?' photo':'')},h('img',{src:img.src,alt:img.alt}),f.querySelector('figcaption')?h('p',{},f.querySelector('figcaption').textContent):null,h('button',{type:'button',onclick:e=>{e.stopPropagation();dlg.close();openScanDialog(+f.dataset.page)}},'原页'));dlg.tabIndex=-1;dlg.onclick=e=>{if(e.target.tagName==='IMG')dlg.classList.toggle('big');else dlg.close()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();dlg.focus();dlg.scrollTop=0};
 
+ const citationTarget=fn=>article.querySelector(fn.getAttribute('href'));
+ const origins=new Map(),jumpTo=el=>{pop.hidden=true;el.focus({preventScroll:true});el.scrollIntoView({block:'center',behavior:'instant'})};
+ if(/^m-p4(?:[0-6]\d|7[0-5])$/.test(d.id)){
+  for(const fn of article.querySelectorAll('a.pp-fn[data-fn],a.pp-fn[data-rf]')){
+   const li=citationTarget(fn);
+   if(!li||origins.has(li))continue;
+   origins.set(li,fn);li.tabIndex=0;li.style.cursor='pointer';
+   li.addEventListener('keydown',e=>{if(e.target===li&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();jumpTo(origins.get(li))}})
+  }
+ }
  node.addEventListener('click',e=>{
   const fg=e.target.closest('.mp-fig');if(fg&&!e.target.closest('button,.mp-pg,figcaption')){zoomFig(fg);return}
   const sp=e.target.closest('[data-scan-page]');
   if(sp){e.preventDefault();openScanDialog(parseInt(sp.dataset.scanPage,10)||1);return}
-  const fn=e.target.closest('.pp-fn');if(fn){e.preventDefault();showFnPop(fn);return}
+  const fn=e.target.closest('.pp-fn');if(fn){
+   e.preventDefault();
+   const li=citationTarget(fn);
+   if(origins.has(li)){origins.set(li,fn);jumpTo(li)}else showFnPop(fn);
+   return
+  }
+  const from=origins.get(e.target.closest('.mp-notes li,.mp-refs li'));
+  if(from&&getSelection().isCollapsed){jumpTo(from);return}
   const aEl=e.target.closest('a[href]');if(aEl)return;
   if(!linkable()||!getSelection().isCollapsed)return;
   const t=e.target.closest('[data-note]');

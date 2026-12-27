@@ -218,7 +218,8 @@ function buildPaper(d,v,A){
  const m=v.master,[main,...rest]=String(d.title||'').split(/——/),sub=rest.join('——').trim(),X=A||{blocks:[],notes:[],refs:[],info:[],by:[]};
  const pgs=new Set(),mark=n=>{if(pgs.has(n))return null;pgs.add(n);return h('span',{class:'mp-pg','data-page':String(n),'data-scan-page':String(n),'data-n':String(n),role:'button','aria-label':'第 '+n+' 页'})};
  const run=t=>neat(t).split(/(\x01[^\x02]*\x02)/).filter(Boolean).map(s=>{const k=s.match(/^\x01([nr])(\d+)\|([^\x02]*)\x02$/);if(!k)return s;const i=+k[2]+1;return k[1]==='n'?h('a',{class:'pp-fn',href:'#pp-fn-'+i,'data-fn':String(i)},k[3]):h('a',{class:'pp-fn mp-ref',href:'#pp-rf-'+i,'data-rf':String(i)},k[3])});
- const art=h('article',{class:'pp-paper mp-paper'},h('header',{class:'pp-head'},m.dir?h('p',{class:'pp-kicker'},m.dir):null,h('h1',{},bits(main.trim(),14).map(w=>w.length>1&&wide(w)<=14?h('span',{class:'mp-w'},w):w)),sub?h('p',{class:'pp-sub'},sub):null,h('p',{class:'pp-meta-line'},[d.author,src(m)].filter(Boolean).join('　·　'))));
+ const inline=t=>t.includes('\x01')?run(t):[t];
+ const art=h('article',{class:'pp-paper mp-paper'},h('header',{class:'pp-head'},m.dir?h('p',{class:'pp-kicker'},m.dir):null,h('h1',{},bits(main.trim(),14).map(w=>w.length>1&&wide(w)<=14?h('span',{class:'mp-w'},w):w)),sub?h('p',{class:'pp-sub'},sub,...(X.subtitleMark?run(X.subtitleMark):[])):null,h('p',{class:'pp-meta-line'},[d.author,src(m)].filter(Boolean).join('　·　'))));
  if(X.abs||X.kw)art.append(h('div',{class:'pp-abs'},X.abs?h('p',{},h('span',{class:'pp-lab'},'摘要'),X.abs):null,X.kw?h('p',{class:'pp-kw'},h('span',{class:'pp-lab'},'关键词'),X.kw):null));
  /* 图里漏出来的碎字不进正文 */
  const bare=t=>t.replace(/\x01[^\x02]*\x02/g,'').replace(/[\s\p{P}\p{S}]/gu,''),lead=[],NO='\\d{4}\\s*[—–－-]+\\s*\\d{3}[\\dXx]\\s*[—–－-]*\\s*[（(]\\s*\\d{4}\\s*[）)]\\s*\\d{1,2}\\s*[—–－-]+\\s*\\d{3,4}\\s*[—–－-]+\\s*\\d{2}',
@@ -233,15 +234,19 @@ function buildPaper(d,v,A){
  /* 图题挨着哪张图就归哪张 */
  B.forEach((b,i)=>{if(b.k!=='cap')return;const c=[i-1,i+1,i-2,i+2].filter(j=>B[j]?.k==='fig'&&B[j].p===b.p&&!cap.has(j)).map(j=>[j,Math.min(Math.abs(B[j].q[1]-b.q[3]),Math.abs(b.q[1]-B[j].q[3]))]).sort((x,y)=>x[1]-y[1])[0];if(c&&c[1]<190){cap.set(c[0],[b,b.q[1]<B[c[0]].q[1]]);used.add(i)}});
  let first=true;B.forEach((b,i)=>{
-  if(b.k==='h')art.append(h(b.l===2?'h2':'h3',{'data-page':String(b.p),class:b.l===4?'mp-h4':null},mark(b.p),b.t));
+  if(b.k==='h')art.append(h(b.l===2?'h2':'h3',{'data-page':String(b.p),class:b.l===4?'mp-h4':null},mark(b.p),...inline(b.t)));
   else if(b.k==='p'&&b.t.length===1&&many(raw(b))){for(const t of many(b.t[0][1])||[b.t[0][1]])art.append(h('p',{class:t.length<60?'pp-cap':null,'data-page':String(b.t[0][0])},mark(b.t[0][0]),...run(t)))}
   else if(b.k==='p'){const p=h('p',{'data-page':String(b.t[0][0]),class:b.quote?'mp-quote':null});for(const[n,t]of b.t){const k=mark(n);if(k)p.append(k);p.append(...run(t))}art.append(p)}
-  else if(b.k==='cap'){if(!used.has(i))art.append(h('p',{class:'pp-cap','data-page':String(b.p)},mark(b.p),b.t))}
-  else if(b.k==='fig'){const c=cap.get(i),t=c?h('figcaption',{},c[0].t):null,img=h('img',{alt:c?c[0].t:'第 '+b.p+' 页图',width:String(b.w),height:String(b.h),'data-h':b.f});img.style.width=Math.min(100,Math.max(34,Math.round(b.pw*(b.pw<.5?150:112))))+'%';art.append(h('figure',{class:'pp-fig mp-fig'+(b.col?' mp-fig-color':b.ph?' mp-fig-photo':''),'data-page':String(b.p)},mark(b.p),c?.[1]?t:null,img,c?.[1]?null:t))}
+  else if(b.k==='cap'){if(!used.has(i))art.append(h('p',{class:'pp-cap','data-page':String(b.p)},mark(b.p),...inline(b.t)))}
+  else if(b.k==='fig'){const c=cap.get(i),t=c?h('figcaption',{},...inline(c[0].t)):null,img=h('img',{alt:c?t.textContent:'第 '+b.p+' 页图',width:String(b.w),height:String(b.h),'data-h':b.f});img.style.width=Math.min(100,Math.max(34,Math.round(b.pw*(b.pw<.5?150:112))))+'%';art.append(h('figure',{class:'pp-fig mp-fig'+(b.col?' mp-fig-color':b.ph?' mp-fig-photo':''),'data-page':String(b.p)},mark(b.p),c?.[1]?t:null,img,c?.[1]?null:t))}
  });
  const N=X.notes||[],F=X.refs||[],I=[...lead,...(X.info||[])];
+ const noteText=t=>d.id!=='m-p402'?[neat(t)]:run(t.replace(/［\d+］/g,sym=>{
+  const j=F.findIndex(r=>r.t.startsWith(sym));
+  return j<0?sym:'\x01r'+j+'|'+sym+'\x02'
+ }));
  if(N.length||F.length||I.length)art.append(h('section',{class:'pp-back'},
-  N.length?h('h2',{},'注释'):null,N.length?h('ol',{class:'pp-notes mp-notes'},N.map((n,i)=>h('li',{id:'pp-fn-'+(i+1),'data-page':String(n.p),'data-sym':n.s||'·'},h('p',{},neat(n.t))))):null,
+  N.length?h('h2',{},'注释'):null,N.length?h('ol',{class:'pp-notes mp-notes'},N.map((n,i)=>h('li',{id:'pp-fn-'+(i+1),'data-page':String(n.p),'data-sym':n.s||'·'},h('p',{},...noteText(n.t))))):null,
   F.length?h('h2',{},'参考文献'):null,F.length?h('ol',{class:'pp-refs mp-refs'},F.map((r,i)=>{const k=r.t.match(/^([\[〔【(（]?\d{1,3}[\]〕】)）.．、])\s*/);return h('li',{id:'pp-rf-'+(i+1),'data-page':String(r.p),'data-sym':k?'['+k[1].replace(/\D/g,'')+']':'·'},h('p',{},k?r.t.slice(k[0].length):r.t))})):null,
   I.length?h('p',{class:'pp-author-bio'},I.map((t,i)=>[i?h('br'):null,t])):null));
  return{article:art}}
