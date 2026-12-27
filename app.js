@@ -5004,6 +5004,33 @@ function reader(root,r,d,iv,v,a,rev){
  const grip=h('div',{class:'grip',tabindex:'0',role:'separator','aria-label':'拖动或按左右键调整对读宽度','aria-valuemin':'32','aria-valuemax':'76','aria-valuenow':String(initW),title:'拖动或按左右方向键调整对读宽度'});
  const area=h('div',{class:'read-area'},main,grip,side);
  root.replaceChildren(title,area);
+ let closeFaust=()=>{};
+ if(iv===0&&(d.id==='z-zvhy23uw'||d.id==='xu-2019')){
+  const group=d.id==='xu-2019'?'xu':'liu';
+  const entry=h('button',{type:'button',class:'faust-open',title:'《浮士德博士》实演跟谱与字幕'},'▶ 实演跟谱');
+  turn.append(entry);
+  let opening=false,api;
+  const init=async(show=false)=>{
+   if(opening||disposed)return;
+   opening=true;
+   try{
+    if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=1'}));
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=1'),import('./listen/faust/'+group+'.js?v=1')]);
+    if(disposed)return;
+    const here=data.default.filter(t=>t.page===pg);
+    entry.textContent='▶ 实演跟谱'+(here.length?' · '+here.map(t=>t.id).join(' / '):'');
+    api=player.mount({h,group,items:data.default,page:pg,unlock:b=>open18(outlineKey19,b,'listen:faust-'+group)});
+    closeFaust=api.dispose;
+    const at=r.P.get('faust');
+    if(show||requested||at)api.open(at);
+   }catch(err){entry.textContent='重试实演跟谱';console.warn('实演跟谱载入失败',err)}
+   finally{opening=false}
+  };
+  let requested=false;
+  entry.onclick=()=>{requested=true;if(api)api.open();else if(!opening)init(true)};
+  init();
+ }
+
  area.style.setProperty('--col',scorePage?'50%':initW+'%');
  if(scorePage){scoreResize=new ResizeObserver(fitScan);scoreResize.observe(source)}
  const setSplit=w=>{const c=Math.round(Math.max(32,Math.min(76,w))*10)/10;area.style.setProperty('--col',c+'%');grip.setAttribute('aria-valuenow',String(Math.round(c)));return c};
@@ -6501,7 +6528,7 @@ function reader(root,r,d,iv,v,a,rev){
   setMode(mode);if(!scorePage)scale(zoom);if(onHere57(chosen))showNote([chosen],mode==='text');else paintSide();
  }
  render();
- return {dispose(){clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
+ return {dispose(){closeFaust();clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
 }
 
 
