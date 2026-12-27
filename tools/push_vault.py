@@ -192,8 +192,17 @@ def _cleanup_blobs(repo,blob_ids):
     objs=repo/'objects'
     for h in blob_ids:
         if len(h)==40:
-            (objs/h[:2]/h[2:]).unlink(missing_ok=True)
-    (repo/'push.index').unlink(missing_ok=True)
+            fp=objs/h[:2]/h[2:]
+            try:
+                if fp.exists():
+                    os.chmod(fp,0o666)
+                    fp.unlink(missing_ok=True)
+            except OSError:
+                pass
+    try:
+        (repo/'push.index').unlink(missing_ok=True)
+    except OSError:
+        pass
 
 def publish(n,repo,files,who,cache=None):
     for p in files:
