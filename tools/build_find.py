@@ -10,7 +10,7 @@ A bucket lists grams (Chinese characters and pairs, Latin runs of two to five) w
 A triple found in most units tells nothing: it keeps its place with an empty list.
 Books added later get a small pack of their own; packs are merged again once there are too many.
 The reader checks the hashes and reads the whole text of any book that is missing here or out of date."""
-import base64,gzip,json,os,re,unicodedata,zlib
+import base64,gzip,json,os,re,unicodedata,urllib.request,zlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -140,7 +140,22 @@ def update(key,lock,root=Path('.'),workers=4):
             cut=bool(VOLUME.fullmatch(d['id']) and k in parts and parts[k][0]==text and (not pair or parts[k][1]==pair))
             wanted[k]=(text,pair,cut)
     old={'docs':{},'notes':{},'packs':[]};before=side('find93').get('at')
-    if before and (vault/'f'/(before+'.bin')).exists():old=get(before,'f')
+    if before:
+        bp=vault/'f'/(before+'.bin')
+        if not bp.exists():
+            kept_bp=Path(os.environ.get('THESIS_SHARDS',r'D:\tools\workbench-ops\vault-shards'))/'kept'/f'f-{before}.bin'
+            if kept_bp.exists() and sha(kept_bp.read_bytes())==before:
+                bp.parent.mkdir(exist_ok=True);bp.write_bytes(kept_bp.read_bytes())
+            else:
+                for u in (f'https://a15888007552-source.github.io/thesis-vault-4/f/{before}.bin',
+                          f'https://raw.githubusercontent.com/a15888007552-source/thesis-vault-4/main/f/{before}.bin'):
+                    try:
+                        with urllib.request.urlopen(urllib.request.Request(u,headers={'Cache-Control':'no-cache'}),timeout=20) as r:
+                            raw_b=r.read()
+                        if sha(raw_b)==before:
+                            bp.parent.mkdir(exist_ok=True);bp.write_bytes(raw_b);break
+                    except Exception:pass
+        if bp.exists():old=get(before,'f')
     def same(k):
         r=old['docs'].get(k);w=wanted[k]
         return r and r[:2]==[w[0],w[1]] and (w[2] or r[3] or (not w[1] and (vault/'t'/(w[0]+'.bin')).stat().st_size<=SMALL))

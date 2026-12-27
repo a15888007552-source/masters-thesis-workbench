@@ -1172,8 +1172,12 @@ function remote18(key){
  const directory93=()=>dir93||=jsonBlock('f',at93).catch(e=>{dir93=null;throw e});
  async function slice93(hash,from,sizes){
   const total=sizes.reduce((a,b)=>a+b,0);
+  const canRaw=location.hostname!=='127.0.0.1'&&location.hostname!=='localhost';
   for(let i=0;;i++)try{
-   const res=await hold24(fetch(shard24('f',hash),{headers:{Range:'bytes='+from+'-'+(from+total-1)},credentials:'omit',redirect:'error'}));
+   const useRaw=i===1&&canRaw;
+   const res=await hold24(useRaw
+    ?fetch(rawShard24('f',hash),{credentials:'omit',redirect:'error'})
+    :fetch(shard24('f',hash),{headers:{Range:'bytes='+from+'-'+(from+total-1)},credentials:'omit',redirect:'error'}));
    if(!res.ok)throw Error('fetch');
    let data=new Uint8Array(await hold24(res.arrayBuffer()));
    if(res.status===200)data=data.subarray(from,from+total);
@@ -3820,9 +3824,15 @@ async function download52(url,hash,priority,attempt){
 }
 // Encrypted blocks live in four data repositories, chosen by the first hex digit of the hash.
 // The former address beside the app stays the cache key.
-function shard24(folder,hash){
+function shardNum24(folder,hash){
  const k=parseInt(hash[0],16);
- return new URL('/thesis-vault-'+(folder==='f'?4:(k>>2)+(k&2?5:0))+'/'+folder+'/'+hash+'.bin',location.origin).href
+ return folder==='f'?4:(k>>2)+(k&2?5:0)
+}
+function shard24(folder,hash){
+ return new URL('/thesis-vault-'+shardNum24(folder,hash)+'/'+folder+'/'+hash+'.bin',location.origin).href
+}
+function rawShard24(folder,hash){
+ return 'https://raw.githubusercontent.com/a15888007552-source/thesis-vault-'+shardNum24(folder,hash)+'/main/'+folder+'/'+hash+'.bin'
 }
 function encrypted24(folder,hash,priority='high'){
  if(!/^[ctpif]$/.test(folder)||!/^[0-9a-f]{64}$/.test(hash))return Promise.reject(Error('address'));
@@ -3839,9 +3849,12 @@ function encrypted24(folder,hash,priority='high'){
     await c.delete(url)
    }
   }catch{}
+  const urls=[shard24(folder,hash)];
+  if(location.hostname!=='127.0.0.1'&&location.hostname!=='localhost')urls.push(rawShard24(folder,hash));
   for(let i=0;i<3;i++){
+   const target=urls[i===1&&urls.length>1?1:0];
    try{
-    const data=await download52(shard24(folder,hash),hash,priority,i);
+    const data=await download52(target,hash,priority,i);
     if(c&&location.hostname!=='127.0.0.1')c.put(url,new Response(data.slice(0),{headers:{'Content-Type':'application/octet-stream'}})).then(()=>schedulePrune24(c)).catch(()=>{});
     return new Uint8Array(data)
    }catch(e){if(i===2||idle24.has(hash))throw e;await new Promise(ok=>setTimeout(ok,180*(i+1)))}
