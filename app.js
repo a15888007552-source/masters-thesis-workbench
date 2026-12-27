@@ -2601,22 +2601,6 @@ function groveCardFold(c){
  if(!c)return '';
  return [c.cat,c.gen,c.nat,c.life,c.era,c.genre,c.bio].filter(Boolean).join(' ')
 }
-let groveGallery=null;
-function loadGroveGallery(){
- return groveGallery??=hold24(fetch('grove-cards/gallery.json',{credentials:'omit'}).then(r=>r.ok?r.json():[]).catch(()=>{groveGallery=null;return []}))
-}
-function pickGroveGallery(list,c,text){
- if(!Array.isArray(list)||!list.length)return null;
- const hay=[c?.cat,c?.era,c?.nat,c?.genre,c?.bio,text].filter(Boolean).join(' ');
- let best=null,bs=-1;
- for(const g of list){
-  if(g.id==='default_music')continue;
-  let s=c?.cat&&g.cat?.includes(c.cat)?1:0;
-  for(const k of g.kw||[])if(k&&hay.includes(k))s+=3;
-  if(s>bs){bs=s;best=g}
- }
- return bs>=3?best:(list.find(g=>g.id==='default_music')||best)
-}
 function loadGroveIdx(){
  if(!window._groveIdx96){
   const pIdx=fetch('grove-index.json?v=1',{credentials:'omit'}).then(r=>{
@@ -3154,7 +3138,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   const tok=++dossierToken;
   const hints=[...new Set([fold(cleanName(enHint)),fold(cleanName(zhHint))].filter(Boolean))];
   if(!volLetter||(!hints.length&&!(cover&&pageNum))){dossierBox.hidden=true;dossierBox.replaceChildren();return}
-  Promise.all([loadGroveLetter(volLetter),loadGroveGallery()]).then(([rows,gallery])=>{
+  loadGroveLetter(volLetter).then(rows=>{
    if(tok!==dossierToken||!dossierBox.isConnected)return;
    let best=null, bestSc=0;
    for(const r of hints.length?rows:[]){
@@ -3180,8 +3164,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
    const name=String(best?.z||best?.t||zhHint||enHint||'').replace(/[。.]$/,'');
    const enRaw=String(best?.t||enHint||'').replace(/[。.]$/,'');
    const showEn=enRaw&&fold(enRaw)!==fold(name);
-   let img=c.img||'', cap=c.imgCap||'', related=false;
-   if(!img){const g=pickGroveGallery(gallery,c,[name,enRaw,String(leadTxt).slice(0,240)].join(' '));if(g){img=g.img;cap=g.cap;related=true}}
+   const img=c.img||'', cap=c.imgCap||'';
    const hasRange=v=>/\d{3,4}\s*[—–-]\s*\d{2,4}/.test(String(v||''));
    const life=hasRange(c.life)&&!hasRange(lf.life)?c.life:(lf.life||c.life||'');
    const nat=c.nat||lf.nat||'';
@@ -3215,7 +3198,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
      const fig=el.closest('figure');fig?.remove();dossierBox.classList.add('no-img');
     }
    }):null;
-   const imgEl=imgTag?h('figure',{class:'gv-d-fig'+(related?' is-related':'')},imgTag,cap?h('figcaption',{},cap):null):null;
+   const imgEl=imgTag?h('figure',{class:'gv-d-fig'},imgTag,cap?h('figcaption',{},cap):null):null;
    const infoParts=[
     h('p',{class:'gv-d-kicker'},kickerText),
     name?h('h3',{class:'gv-d-name'},name):null,
