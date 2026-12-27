@@ -43,7 +43,7 @@ dialog.bells408{
 .bells408 .b-hit[aria-pressed=true]{background:color-mix(in srgb,var(--bell-ac) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--bell-ac)}
 .bells408 .b-wait{position:absolute;inset:0;display:grid;place-items:center;background:var(--db-bg,#f6f2e8)}
 .bells408 .b-hint,.bells408 .b-by,.bells408 .b-status,.bells408 .b-name,.bells408 small{font-size:13px;color:var(--db-ink-2,#5c584f)}
-.bells408 .b-foot{padding:12px 24px;border-top:1px solid var(--bell-line);max-height:43dvh;overflow:auto}
+.bells408 .b-foot{flex:none;padding:12px 24px;border-top:1px solid var(--bell-line);max-height:43dvh;overflow:auto}
 .bells408 .b-panel{display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
 .bells408 audio{width:100%;height:33px}
 .bells408 .b-name{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;flex:1}
@@ -87,4 +87,20 @@ dialog.bells408{
  .bells408 .b-foot .b-line{gap:4px}
  .bells408 .b-foot button{padding:6px}
  .bells408 .b-clock{font-size:12px}
+}
+
+.bells408 .b-subline{display:flex;align-items:center;gap:16px;padding:0 0 10px;margin-bottom:8px;border-bottom:1px solid var(--bell-line)}
+.bells408 .b-cc{flex:none;font-size:12px;min-height:28px;padding:4px 8px}
+.bells408 .b-subtext{font:500 17px/1.55 var(--db-serif,serif);flex:1;text-align:center;text-wrap:balance}
+.bells408.b-with-captions .b-card:not(:first-child) .b-hint{display:none}
+@media(max-width:680px){
+ .bells408 .b-subline{gap:8px;padding-bottom:6px;margin-bottom:6px}
+ .bells408 .b-subtext{display:flex;align-items:center;justify-content:center;min-height:3em;font-size:15px;line-height:1.5}
+ .bells408 .b-foot{max-height:48dvh}
+}
+@media(max-height:540px){
+ .bells408 .b-top,.bells408 .b-tabs,.bells408 .b-tab,.bells408 .b-foot{padding-block:3px}
+ .bells408 .b-foot{max-height:45dvh}
+ .bells408 .b-subline{position:sticky;top:-3px;background:var(--db-bg,#f6f2e8);z-index:2}
+ .bells408 .b-stage{min-height:50px}
 }

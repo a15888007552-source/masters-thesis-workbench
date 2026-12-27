@@ -1,5 +1,20 @@
 // Seconds measured in the three excerpts, in visible score order.
 const cues=[[0.0, 2.38, 4.6, 6.88, 9.15, 11.59, 13.86, 16.2, 18.35, 20.54, 23.41, 25.37, 28.73, 31.72], [0.0, 2.72, 5.51, 8.12, 10.7], [0.0, 1.55, 3.11, 4.63, 6.12, 7.52, 8.96, 10.41]];
+// Captions follow score positions, so a seek or loop also recalls its listening cue.
+const subtitles=[
+ [[0,'听开头的三次钟响。每次敲响后，声音都慢慢减弱。'],
+  [3,'另一组和弦加入，比先前的钟声高了一个大二度。'],
+  [5,'两组和弦的间隔不同，听它们怎样从错开到同时响起。'],
+  [7,'上方的钟声越来越密，留意下方新加入的短音。'],
+  [9,'低音向下沉，拉长的和弦托住上方交替的钟声。'],
+  [11,'转入六四拍。上方的和弦每拍一响，低音却拖得很长。']],
+ [[0,'两组女高音轮流唱出 Pax（和平）。'],
+  [1,'女低音先加入，男高音晚一拍。'],
+  [2,'四个声部的长音彼此重叠，像钟声的余响。']],
+ [[0,'浮士德唱出“主人”，第一组合唱随即进入。'],
+  [2,'第二组合唱接过《荣耀经》的旋律。'],
+  [4,'舞台上的小号响起，合唱与钟声仍在延续。']]
+];
 const works=[
  {name:'乐队的钟声',where:'序曲 · 第 1—19 小节',hint:'图题标作第 1—19 小节，跟谱按图中两行可见的 13 个区间定位。',w:3039,h:1417,
   rows:[[40,687,[310,570,816,1064,1389,1730,2040,2410,2996]],[690,1410,[125,635,1269,1792,2397,2996]]]},
@@ -27,7 +42,21 @@ export function mount({node,article,h,loadFig,unlock,at}){
  const top=el('div','b-top',title,el('span','b-by','《浮士德博士》'),exit);
  const rail=el('div','b-tabs'),viewport=el('div','b-stage'),panel=el('div','b-panel');
  const notice=h('div',{class:'b-status',role:'status'}),clock=el('span','b-clock');
- const foot=el('div','b-foot',panel,notice);
+ let captionsOn=true;
+ const lineText=el('span','b-subtext');
+ const cc=btn('解说字幕',()=>{captionsOn=!captionsOn;caption(cur)},'b-cc');
+ const subline=el('div','b-subline',cc,lineText);
+ function caption(t){
+  if(t!==cur)return;
+  const show=captionsOn&&t.concert;
+  subline.hidden=!t.concert;
+  lineText.hidden=!show;press(cc,captionsOn);
+  dlg.classList.toggle('b-with-captions',!!show);
+  if(!show)return;
+  const cue=subtitles[t.i].findLast(([j])=>j<=t.sel)[1];
+  if(lineText.textContent!==cue)lineText.textContent=cue
+ }
+ const foot=el('div','b-foot',subline,panel,notice);
  dlg.append(top,rail,viewport,foot);
  let cur=items[0],mode='off',rate=1,frame=0,wide=false,all=false,disposed=false;
  const request=new AbortController();
@@ -76,7 +105,7 @@ export function mount({node,article,h,loadFig,unlock,at}){
  function stop(){pending=null;cancelAnimationFrame(frame);for(const t of items){t.playing=false;t.audio?.pause()}}
  function setMode(next){mode=next;for(const [k,b]of modes)press(b,k===mode)}
  function select(t,idx,scroll=false){
-  t.sel=idx;
+  t.sel=idx;caption(t);
   t.hits.forEach((b,j)=>press(b,j===idx&&t===cur));
   t.position.textContent=t.boxes[idx].label;
   if(scroll){
@@ -90,7 +119,7 @@ export function mount({node,article,h,loadFig,unlock,at}){
   const m=t.audio,now=m.currentTime,ts=times(t);
   clock.textContent=fmt(now);
   if(m.paused&&!m.ended&&ts.length&&mode!=='bar'&&!m.seeking&&now>=ts[0]&&now<ts.at(-1)){
-   const idx=ts.findLastIndex(x=>x<=now);
+   const idx=ts.findLastIndex(x=>x<=now+.002);
    if(idx!==t.sel)select(t,idx,true)
   }
   if(t.playing&&ts.length&&!m.seeking){
@@ -105,7 +134,7 @@ export function mount({node,article,h,loadFig,unlock,at}){
     t.playing=false;m.pause();return
    }
    if(mode!=='bar'&&now>=ts[0]){
-    const idx=Math.min(ts.length-2,ts.findLastIndex(x=>x<=now));
+    const idx=Math.min(ts.length-2,ts.findLastIndex(x=>x<=now+.002));
     if(idx!==t.sel)select(t,idx,true)
    }
   }
@@ -116,7 +145,10 @@ export function mount({node,article,h,loadFig,unlock,at}){
   if(!t.ready){pending={t,j:t.sel};return}
   const audio=t.audio;
   t.playing=hasRange(t);audio.playbackRate=rate;
-  if(Number.isFinite(at))audio.currentTime=at;
+  if(Number.isFinite(at)){
+   if(t.concert)select(t,Math.min(t.boxes.length-1,Math.max(0,t.marks.findLastIndex(x=>x<=at))),true);
+   audio.currentTime=at
+  }
   audio.play().then(()=>{if(t===cur&&t.audio===audio)tick(t)}).catch(e=>{if(e.name!=='AbortError'&&t.audio===audio)say('浏览器未能播放，请检查文件格式或再点播放。')})
  }
  function jump(t,j){
@@ -214,7 +246,7 @@ export function mount({node,article,h,loadFig,unlock,at}){
   renderPanel()
  }
  function renderPanel(){
-  const t=cur,m=t.audio;
+  const t=cur,m=t.audio;caption(t);
   const input=h('input',{type:'file',accept:'audio/*,video/*,.flac,.m4a,.mp3,.mp4,.webm',hidden:true,onchange:e=>bind(t,e.target.files[0])});
   const choose=btn(t.file?'更换录音':'载入本机演出',()=>input.click(),'b-load');
   const batch=h('input',{type:'file',multiple:true,accept:input.accept,hidden:true,onchange:e=>{
