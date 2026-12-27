@@ -3084,26 +3084,57 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
  let dossierToken=0;
  const parseLeadFacts=leadTxt=>{
   const out={};
-  const s=String(leadTxt||'').trim().slice(0,300);
+  const s=String(leadTxt||'').trim().slice(0,460);
   if(!s)return out;
-  const m=s.match(/^[（(]([^）)]{3,160})[）)]\s*[。.,，]?\s*([^。；;\n]{2,48})?/);
-  if(!m)return out;
-  const paren=m[1], after=(m[2]||'').split(/[，,]/)[0].trim();
-  const ef=extractGroveMeta(s);
-  if(ef[0]&&/\d{3,4}/.test(ef[0]))out.life=ef[0].replace(/\s+/g,'');
-  else{
-   const yrM=paren.match(/(活跃于\s*(?:约\s*)?\d{3,4}(?:\s*[—–-]\s*(?:约\s*)?\d{2,4})?|\d{3,4}\s*[—–-]\s*\d{3,4})/);
-   if(yrM)out.life=yrM[1].replace(/\s+/g,'');
-  }
-  const natM=after.match(/^(意大利|德国|德意志|奥地利|法国|英国|英格兰|苏格兰|爱尔兰|美国|俄国|俄罗斯|苏联|波兰|捷克|波希米亚|匈牙利|西班牙|葡萄牙|荷兰|比利时|佛兰德|瑞士|瑞典|挪威|丹麦|芬兰|冰岛|希腊|日本|中国|韩国|印度|菲律宾|加拿大|澳大利亚|巴西|阿根廷|墨西哥)(?:裔[\u4e00-\u9fff]{1,4})?/);
-  if(natM){
-   out.nat=natM[0];
-   const role=after.slice(natM[0].length).replace(/^[的、，,\s]+/,'').trim();
-   if(role&&role.length<=18&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人)$/.test(role))out.genre=role;
-  }else if(after&&after.length<=18&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人)$/.test(after)){
-   out.genre=after;
+  const m=s.match(/^[（(]([^）)]{3,180})[）)]\s*[。.,，]?\s*(.*)/s);
+  if(m){
+   const paren=m[1], rest=(m[2]||'').trim(), after=rest.split(/[。；;\n]/)[0].split(/[，,]/)[0].trim();
+   const ef=extractGroveMeta(s);
+   if(ef[0]&&/\d{3,4}/.test(ef[0]))out.life=ef[0].replace(/\s+/g,'');
+   else{
+    const yrM=paren.match(/(活跃于\s*(?:约\s*)?\d{3,4}(?:\s*[—–-]\s*(?:约\s*)?\d{2,4})?|\d{3,4}\s*[—–-]\s*\d{3,4})/);
+    if(yrM)out.life=yrM[1].replace(/\s+/g,'');
+   }
+   const bpM=paren.match(/(?:生于|出生于|出生在)\s*([^，,；;。0-9（）()\n]{2,18})/)||paren.match(/\bb\.?\s+([A-ZÀ-ÖØ-Þ][A-Za-zÀ-öø-ÿ'’.\- ]{1,22})/);
+   if(bpM)out.place=bpM[1].trim().replace(/[的之]$/,'');
+   const natM=after.match(/^(意大利|德国|德意志|奥地利|法国|英国|英格兰|苏格兰|威尔士|爱尔兰|美国|俄国|俄罗斯|苏联|波兰|捷克|波希米亚|摩拉维亚|斯洛伐克|匈牙利|西班牙|葡萄牙|荷兰|尼德兰|比利时|佛兰德|瑞士|瑞典|挪威|丹麦|芬兰|冰岛|希腊|罗马尼亚|保加利亚|塞尔维亚|克罗地亚|乌克兰|立陶宛|拉脱维亚|爱沙尼亚|土耳其|以色列|犹太|日本|中国|韩国|朝鲜|印度|菲律宾|越南|印尼|泰国|伊朗|埃及|加拿大|澳大利亚|新西兰|巴西|阿根廷|墨西哥|智利|古巴|哥伦比亚|委内瑞拉|南非)(?:裔[\u4e00-\u9fff]{1,4})?/);
+   if(natM){
+    out.nat=natM[0];
+    const role=after.slice(natM[0].length).replace(/^[的、，,\s]+/,'').trim();
+    if(role&&role.length<=22&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人|家族|学派|团体)$/.test(role))out.genre=role;
+   }else if(after&&after.length<=22&&/(?:家|手|师|者|人|商|音|员|长|乐队|诗人|家族|学派|团体)$/.test(after)){
+    out.genre=after;
+   }
+   const bioCand=rest.replace(/\s+/g,' ').trim();
+   if(bioCand.length>=12){
+    const sents=bioCand.match(/[^。！？]+[。！？]?/g)||[];
+    let b='';
+    for(const st of sents){
+     if(b&&(b.length+st.length>95))break;
+     b+=st;
+     if(b.length>=38)break;
+    }
+    if(b.length>=10)out.bio=b.length>105?b.slice(0,102)+'…':b;
+   }
+  }else if(s.length>=18){
+   const sents=s.replace(/\s+/g,' ').match(/[^。！？]+[。！？]?/g)||[];
+   let b='';
+   for(const st of sents){if(b&&(b.length+st.length>95))break;b+=st;if(b.length>=36)break}
+   if(b.length>=12)out.bio=b.length>105?b.slice(0,102)+'…':b;
   }
   return out;
+ };
+ const inferEra=lifeStr=>{
+  const m=String(lifeStr||'').match(/(\d{3,4})/);
+  if(!m)return '';
+  const y=parseInt(m[1],10);
+  if(y<1420)return '古代与中世纪';
+  if(y<1600)return '文艺复兴';
+  if(y<1750)return '巴洛克';
+  if(y<1820)return '古典主义';
+  if(y<1900)return '浪漫主义';
+  if(y<1980)return '20世纪';
+  return '当代';
  };
  // The entry an untitled page continues: the last one starting before it (or on it, when the page has no heading).
  const coverRow=(rows,pageNum,strict)=>{let best=null;for(const r of rows){if((strict?r.p<pageNum:r.p<=pageNum)&&(!best||r.p>=best.p))best=r}return best};
@@ -3134,32 +3165,54 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
    const c=(bestSc>=9?best?.c:null)||{};
    const lf=isCont?{}:parseLeadFacts(leadTxt);
    const name=String(best?.z||best?.t||zhHint||enHint||'').replace(/[。.]$/,'');
-   let img=c.img||'', cap=c.imgCap||(img?name:''), related=false;
-   if(!img){const g=pickGroveGallery(gallery,c,[name,best?.t||'',String(leadTxt).slice(0,240)].join(' '));if(g){img=g.img;cap=g.cap;related=true}}
+   const enRaw=String(best?.t||enHint||'').replace(/[。.]$/,'');
+   const showEn=enRaw&&fold(enRaw)!==fold(name);
+   let img=c.img||'', cap=c.imgCap||'', related=false;
+   if(!img){const g=pickGroveGallery(gallery,c,[name,enRaw,String(leadTxt).slice(0,240)].join(' '));if(g){img=g.img;cap=g.cap;related=true}}
+   const hasRange=v=>/\d{3,4}\s*[—–-]\s*\d{2,4}/.test(String(v||''));
+   const life=hasRange(c.life)&&!hasRange(lf.life)?c.life:(lf.life||c.life||'');
    const nat=c.nat||lf.nat||'';
-   const life=lf.life||c.life||'';
-   const era=c.era||'';
+   const place=lf.place||'';
+   const era=c.era||inferEra(life)||'';
    const gen=c.gen||'';
    const rawGenre=c.genre||'';
-   const genre=(rawGenre&&rawGenre!=='音乐家')?rawGenre:(lf.genre||rawGenre);
-   const bio=c.bio||'';
+   const cleanRawGenre=(rawGenre&&rawGenre!=='音乐家'&&rawGenre!=='人物'&&rawGenre!=='未知')?rawGenre:'';
+   const genre=cleanRawGenre||lf.genre||(rawGenre==='音乐家'?rawGenre:'');
+   const bio=c.bio||lf.bio||'';
    const cat=c.cat&&c.cat!=='其他'?c.cat:'';
+   const nextP=best&&rows[best.i+1]?.p;
+   const spanText=best?(nextP&&nextP>best.p?`第 ${best.p}–${nextP} 页`:`第 ${best.p} 页`):(pageNum?`第 ${pageNum} 页`:'');
+   const kickerText=isCont&&name?`续 · ${name}　·　${volLetter} 卷 ${spanText}`:`新格洛夫辞典 · ${volLetter} 卷${spanText?' · '+spanText:''}`;
    const fields=[
     ['分类',cat],
     ['性别',gen],
     ['国籍',nat],
     ['生卒',life],
+    ['出生地',place],
     ['时代',era],
     ['代表体裁',genre],
    ].filter(([,v])=>v);
-   const imgEl=img?h('figure',{class:'gv-d-fig'+(related?' is-related':'')},
-    h('img',{src:img,alt:cap||name,decoding:'async',referrerpolicy:'no-referrer',onerror:e=>e.currentTarget.closest('figure')?.remove()}),
-    cap?h('figcaption',{},cap):null):null;
-   const kicker=isCont&&name?h('p',{class:'gv-d-kicker'},'续 · '+name):null;
-   const gridEl=fields.length?h('dl',{class:'gv-d-grid'},fields.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},v)))):null;
-   const bioEl=bio?h('p',{class:'gv-d-bio'},bio):null;
-   const parts=[imgEl,kicker,gridEl,bioEl].filter(Boolean);
+   const hiImg=img?img.replace(/\/330px-/,'/500px-'):'';
+   const imgTag=img?h('img',{
+    src:hiImg,alt:cap||name,decoding:'async',referrerpolicy:'no-referrer',
+    onerror:e=>{
+     const el=e.currentTarget;
+     if(hiImg!==img&&!el.dataset.fb){el.dataset.fb='1';el.src=img;return}
+     const fig=el.closest('figure');fig?.remove();dossierBox.classList.add('no-img');
+    }
+   }):null;
+   const imgEl=imgTag?h('figure',{class:'gv-d-fig'+(related?' is-related':'')},imgTag,cap?h('figcaption',{},cap):null):null;
+   const infoParts=[
+    h('p',{class:'gv-d-kicker'},kickerText),
+    name?h('h3',{class:'gv-d-name'},name):null,
+    showEn?h('p',{class:'gv-d-en'},enRaw):null,
+    fields.length?h('dl',{class:'gv-d-grid'},fields.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},v)))):null,
+    bio?h('p',{class:'gv-d-bio'},bio):null,
+   ].filter(Boolean);
+   const infoEl=infoParts.length?h('div',{class:'gv-d-info'},...infoParts):null;
+   const parts=[imgEl,infoEl].filter(Boolean);
    if(!parts.length){dossierBox.hidden=true;dossierBox.replaceChildren();return}
+   dossierBox.classList.toggle('no-img',!imgEl);
    dossierBox.replaceChildren(...parts);
    dossierBox.hidden=false;
   }).catch(()=>{});

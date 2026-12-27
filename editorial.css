@@ -2984,21 +2984,25 @@ a.gv-item:hover .gv-item-p{color:var(--db-clay-ink);transform:translateX(1px)}
   .gv-az{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .gv-az button{flex:none}
 }
-/* 格洛夫词条阅读：图版置顶，版式对齐论文正文，居中对称，段首缩进两字 */
-body.wb .gv-sheet{container-type:inline-size;max-width:40em;margin:6px auto 0}
-body.wb .gv-dossier{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;margin:0 auto 40px;padding:0 0 30px;border-bottom:1px solid var(--db-line)}
+/* 格洛夫词条阅读：左大图右档案，正文宽幅舒展，段首缩进两字 */
+body.wb .gv-sheet{container-type:inline-size;width:100%;max-width:62em;margin:4px auto 0}
+body.wb .gv-dossier{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:22px 34px;align-items:start;text-align:left;margin:0 0 34px;padding:4px 0 28px;border-bottom:1px solid var(--db-line)}
+body.wb .gv-dossier.no-img{grid-template-columns:minmax(0,1fr)}
 body.wb .gv-dossier[hidden]{display:none}
-body.wb .gv-d-fig{margin:0;display:flex;flex-direction:column;align-items:center;max-width:100%}
-body.wb .gv-d-fig img{display:block;width:auto;height:auto;max-width:min(100%,460px);max-height:340px;border-radius:4px;object-fit:contain;background:var(--db-bg-2);box-shadow:0 18px 40px -24px rgba(24,18,12,.45),0 2px 6px -3px rgba(24,18,12,.16)}
-body.wb .gv-d-fig.is-related img{max-height:260px;opacity:.94}
-body.wb .gv-d-fig figcaption{margin-top:12px;max-width:34em;font:13px/1.6 var(--db-sans);letter-spacing:.02em;color:var(--db-ink-3)}
-body.wb .gv-d-kicker{margin:2px 0 0;font:500 12.5px/1.4 var(--db-sans);letter-spacing:.32em;color:var(--db-clay-ink)}
-body.wb .gv-d-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:0;padding:0}
-body.wb .gv-d-grid>div{display:inline-flex;align-items:baseline;gap:6px;font:13.5px/1.6 var(--db-sans)}
-body.wb .gv-d-grid dt{color:var(--db-ink-3);font-weight:400}
-body.wb .gv-d-grid dd{margin:0;color:var(--db-ink);font-weight:500;font-variant-numeric:tabular-nums}
-body.wb .gv-d-bio{margin:0;max-width:34em;font:15px/1.8 var(--db-serif);color:var(--db-ink-2)}
-body.wb .gv-toc{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;margin:0 0 30px}
+body.wb .gv-d-fig{margin:0;display:flex;flex-direction:column;align-items:stretch;width:100%}
+body.wb .gv-d-fig img{display:block;width:100%;height:auto;max-height:390px;border-radius:6px;object-fit:cover;object-position:top center;background:var(--db-bg-2);box-shadow:0 16px 36px -20px rgba(24,18,12,.42),0 2px 6px -3px rgba(24,18,12,.14)}
+body.wb .gv-d-fig.is-related img{max-height:270px;object-fit:cover;object-position:center;opacity:.95}
+body.wb .gv-d-fig figcaption{margin-top:9px;font:12.5px/1.55 var(--db-sans);letter-spacing:.02em;color:var(--db-ink-3);text-align:left}
+body.wb .gv-d-info{display:flex;flex-direction:column;gap:10px;min-width:0;padding-top:2px}
+body.wb .gv-d-kicker{margin:0;font:500 12px/1.4 var(--db-sans);letter-spacing:.2em;color:var(--db-clay-ink)}
+body.wb .gv-d-name{margin:0;font:700 clamp(22px,2.6cqi,30px)/1.28 var(--db-serif);color:var(--db-ink);letter-spacing:.02em}
+body.wb .gv-d-en{margin:-4px 0 2px;font:italic 400 15px/1.45 Georgia,var(--db-serif);color:var(--db-ink-3)}
+body.wb .gv-d-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:4px 0 0;padding:12px 0;border-top:1px solid var(--db-line);border-bottom:1px solid var(--db-line)}
+body.wb .gv-d-grid>div{display:flex;align-items:baseline;gap:10px;font:14px/1.6 var(--db-sans);min-width:0}
+body.wb .gv-d-grid dt{color:var(--db-ink-3);font-weight:400;flex:none;min-width:3.8em}
+body.wb .gv-d-grid dd{margin:0;color:var(--db-ink);font-weight:500;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+body.wb .gv-d-bio{margin:2px 0 0;font:15.5px/1.85 var(--db-serif);color:var(--db-ink-2);text-align:justify}
+body.wb .gv-toc{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 22px;margin:0 0 22px}
 body.wb .gv-toc button{border:0;background:none;padding:4px 0;font:400 15px/1.5 var(--db-serif);color:var(--db-ink-3);cursor:pointer}
 body.wb .gv-toc button:hover{color:var(--db-clay-ink)}
 body.wb .gv-toc button[aria-pressed="true"]{color:var(--db-ink);text-decoration:underline;text-decoration-color:var(--db-clay);text-decoration-thickness:2px;text-underline-offset:7px}
@@ -3032,9 +3036,14 @@ body.wb .gv-zh-prose.paper49 .line49.head49:not(.gv-entry-head,.gv-sub-head){mar
 body.wb .gv-zh-prose.paper49 .line49.gv-list.head49{margin:0 0 .3em;font-size:.92em;font-weight:400;line-height:1.85;text-align:left;text-align-last:auto;text-wrap:wrap}
 body.wb .gv-zh-prose.paper49 .line49.gv-byline{display:block;margin:1.2em 0 0;padding:0;font:400 .84em/1.6 var(--db-serif);letter-spacing:.08em;text-align:right;text-align-last:right;text-indent:0;color:var(--db-ink-2)}
 body.wb .gv-zh-prose.paper49 .line49.gv-sec-hidden{display:none}
+@container (max-width:620px){
+  body.wb .gv-dossier{grid-template-columns:minmax(0,1fr);gap:18px}
+  body.wb .gv-d-fig img{max-width:300px;max-height:320px;margin:0 auto}
+  body.wb .gv-d-fig figcaption{text-align:center}
+}
 @container (max-width:480px){
+  body.wb .gv-d-grid{grid-template-columns:minmax(0,1fr)}
   body.wb .gv-zh-prose.paper49.gv-solo .line49.gv-entry-head{font-size:1.7em}
-  body.wb .gv-d-fig img{max-height:260px}
 }
 
 /* 107 · 备份、论点证据、年表、译名 */
