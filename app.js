@@ -4392,6 +4392,15 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  const loadFig=async img=>{try{const b=await masters122.page(img.dataset.h,'auto');if(!img.isConnected)return;const u=URL.createObjectURL(new Blob([b],{type:'image/webp'}));blobUrls.push(u);img.onload=()=>img.classList.add('on');img.src=u}
   catch{if(!img.isConnected||img.nextElementSibling?.matches('.mp-fig-retry'))return;const again=h('button',{type:'button',class:'mp-fig-retry',onclick:e=>{e.stopPropagation();again.remove();loadFig(img)}},'重新载入');img.after(again)}};
  for(const img of article.querySelectorAll('img[data-h]'))figObs.observe(img);
+ let closeBells=null,retiredBells=false;
+ if(d.id==='m-p408'){
+  if(!document.getElementById('bells408-css'))document.head.append(h('link',{rel:'stylesheet',id:'bells408-css',href:'listen/bells408.css?v=1'}));
+  import('./listen/bells408.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node,article,h,loadFig,at:Number(r.P.get('bells'))});
+   place()
+  }).catch(e=>console.warn('谱例对照加载失败',e))
+ }
  const zoomFig=f=>{const img=f.querySelector('img');if(!img?.src)return;const dlg=h('dialog',{class:'mp-zoom'+(/color|photo/.test(f.className)?' photo':'')},h('img',{src:img.src,alt:img.alt}),f.querySelector('figcaption')?h('p',{},f.querySelector('figcaption').textContent):null,h('button',{type:'button',onclick:e=>{e.stopPropagation();dlg.close();openScanDialog(+f.dataset.page)}},'原页'));dlg.tabIndex=-1;dlg.onclick=e=>{if(e.target.tagName==='IMG')dlg.classList.toggle('big');else dlg.close()};dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();dlg.focus();dlg.scrollTop=0};
 
  const citationTarget=fn=>article.querySelector(fn.getAttribute('href'));
@@ -4450,6 +4459,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  addEventListener('keydown',onKey);
  addEventListener('hashchange',hidePick,{passive:true});
  node._stopListening=()=>{
+  retiredBells=true;closeBells?.();
   figObs.disconnect();document.querySelector('.mp-zoom')?.close();
   keepEditors();pendingFlushes.delete(keepEditors);
   ro.disconnect();clearTimeout(saveT);clearTimeout(litTimer);
