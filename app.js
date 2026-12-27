@@ -2104,7 +2104,7 @@ async function pic113(d,iv,n,w){
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
- index:()=>once113('masters/index.bin?v=mastersLayout146','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ index:()=>once113('masters/index.bin?v=notes147','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
@@ -4102,7 +4102,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  const inkKind=i=>i===1?'总结':i===2?'原文':i===3?'批注':i===4?'启发':'解释';
  let own=read(key,[]);
  // 随论文一起发布的笔记（如从 Zotero 导入的）：本机还没有的就补进来，删过的不再出现
- {const seed=Array.isArray(a.flow?.seed)?a.flow.seed:[],have=new Set(own.map(n=>n&&n.id));const add=seed.filter(n=>n&&n.id&&!have.has(n.id));if(add.length&&save(key,own.concat(add)))own=read(key,[])}
+ {const seed=Array.isArray(a.flow?.seed)?a.flow.seed:[],gone=new Set(Array.isArray(a.flow?.retire)?a.flow.retire:[]),kept=own.filter(n=>!(n&&gone.has(n.id))),have=new Set(kept.map(n=>n&&n.id));const add=seed.filter(n=>n&&n.id&&!have.has(n.id)&&!gone.has(n.id));if((add.length||kept.length!==own.length)&&save(key,kept.concat(add)))own=read(key,[])}
  const visibleNotes=()=>own.filter(n=>n&&!n.hidden);
  const cards=[];
  let lit=[],litHow='',pinned=false,litTimer=0;
