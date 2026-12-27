@@ -4394,10 +4394,10 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  for(const img of article.querySelectorAll('img[data-h]'))figObs.observe(img);
  let closeBells=null,retiredBells=false;
  if(d.id==='m-p408'){
-  if(!document.getElementById('bells408-css'))document.head.append(h('link',{rel:'stylesheet',id:'bells408-css',href:'listen/bells408.css?v=1'}));
-  import('./listen/bells408.js?v=1').then(api=>{
+  if(!document.getElementById('bells408-css'))document.head.append(h('link',{rel:'stylesheet',id:'bells408-css',href:'listen/bells408.css?v=2'}));
+  import('./listen/bells408.js?v=2').then(api=>{
    if(retiredBells||!node.isConnected)return;
-   closeBells=api.mount({node,article,h,loadFig,at:Number(r.P.get('bells'))});
+   closeBells=api.mount({node,article,h,loadFig,unlock:b=>open18(outlineKey19,b,'listen:bells408'),at:Number(r.P.get('bells'))});
    place()
   }).catch(e=>console.warn('谱例对照加载失败',e))
  }
