@@ -62,6 +62,54 @@ function movePill(key, instant) {
 }
 let first = true;
 let prevView='';
+/* 动效：全站同一个节奏；系统关了动画就直接到位 */
+const ease141='cubic-bezier(.2,.75,.15,1)',calm141=()=>document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const near141=b=>b.bottom>-160&&b.top<innerHeight+160,zoom141=x=>x.getBoundingClientRect().width/x.offsetWidth||1;
+let jump88=null;
+/* 弹窗：先收起，动画放完再从页面拿走 */
+HTMLDialogElement.prototype.remove=function(){
+ const off=()=>{if(!this.open)Element.prototype.remove.call(this)},run=this.isConnected&&!this.open&&!calm141()?this.getAnimations().filter(a=>a instanceof CSSTransition):[];
+ if(!run.length){Element.prototype.remove.call(this);return}
+ Promise.race([Promise.allSettled(run.map(a=>a.finished)),new Promise(r=>setTimeout(r,500))]).then(off)
+};
+/* 列表换内容：留下的滑到新位置，新来的依次浮上来 */
+const flown141=new WeakMap();
+function flow141(boxes,paint){
+ if(calm141()||!boxes.at(-1).isConnected){paint();return}
+ const was=new Map();
+ for(const b of boxes)for(const c of b.children)was.set(c,c.getBoundingClientRect());
+ for(const c of was.keys()){const f=flown141.get(c);if(f?.move){f.a.cancel();flown141.delete(c)}}
+ paint();
+ const go=[];let k=0;
+ for(const b of boxes)for(const c of b.children){
+  if(flown141.has(c))continue;
+  const now=c.getBoundingClientRect(),old=was.get(c);if(!near141(now)&&!(old&&near141(old)))continue;
+  const x=old?old.left-now.left:0,y=old?old.top-now.top:0;
+  if(old&&Math.abs(y)<innerHeight){if(Math.abs(x)+Math.abs(y)>1)go.push([c,[{translate:x+'px '+y+'px'},{translate:'0 0'}],{duration:460,easing:ease141},true])}
+  else go.push([c,[{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:420,delay:Math.min(k++,12)*35,easing:ease141,fill:'backwards'},false])
+ }
+ for(const [c,frames,how,move] of go){const a=c.animate(frames,how),f={a,move};flown141.set(c,f);a.onfinish=()=>{if(flown141.get(c)===f)flown141.delete(c)}}
+}
+/* 批注：删掉的淡出，其余滑到新位置 */
+function gone141(card){
+ if(!card?.isConnected||calm141())return Promise.resolve(()=>{});
+ card.style.pointerEvents='none';
+ const s=getComputedStyle(card),flat=!!card.closest('.pp-narrow');
+ const all=[card.animate([{opacity:s.opacity,translate:'0 0'},{opacity:0,translate:flat?'0 0':'0 -8px'}],{duration:180,easing:'ease-in',fill:'forwards'})];
+ if(flat)all.push(card.animate([{height:s.height,marginTop:s.marginTop,marginBottom:s.marginBottom,paddingTop:s.paddingTop,paddingBottom:s.paddingBottom,overflow:'clip'},{height:0,marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0,overflow:'clip'}],{duration:300,delay:90,easing:ease141,fill:'forwards'}));
+ return Promise.race([Promise.allSettled(all.map(a=>a.finished)),new Promise(r=>setTimeout(r,600))]).then(()=>()=>{all.forEach(a=>a.cancel());card.style.pointerEvents=''})
+}
+const spots141=cards=>new Map([...cards].map(c=>[c.textContent,c.getBoundingClientRect().top]));
+function settle141(cards,was){
+ if(calm141())return;
+ const go=[];
+ for(const c of cards){
+  const b=c.getBoundingClientRect(),old=was.get(c.textContent);if(!near141(b)&&!(old>-160&&old<innerHeight+160))continue;
+  const d=old===undefined?0:(old-b.top)/zoom141(c);
+  if(old===undefined)go.push([c,[{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}]]);else if(Math.abs(d)>1)go.push([c,[{translate:'0 '+d+'px'},{translate:'0 0'}]])
+ }
+ for(const [c,frames] of go)c.animate(frames,{duration:440,easing:ease141})
+}
 function route(){
   if(door18?.open)return;
   if(window._swUpdated&&!document.querySelector('dialog[open],input:focus,textarea:focus,[contenteditable]:focus')){
@@ -69,7 +117,7 @@ function route(){
    if(sessionStorage.getItem('wb:swReload')!==location.hash){sessionStorage.setItem('wb:swReload',location.hash);location.reload();return}
   }
   const r=parse(),key=r.name==='doc'?'doc:'+r.id+':'+(r.P.get('v')||''):location.hash.replace(/[?&]edit=1/,'');
-  const go=prevView&&key!==prevView&&!masters122.hopping&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const go=prevView&&key!==prevView&&!masters122.hopping&&!jump88&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   prevView=key;
   if(go){document.documentElement.dataset.vt=r.name;document.startViewTransition(routeNow).finished.catch(()=>{}).finally(()=>delete document.documentElement.dataset.vt)}else routeNow()
 }
@@ -92,6 +140,7 @@ function routeNow() {
     if(r.name==='chapters'&&innerWidth<=800)views.other.querySelector('.ch-tree .branch[aria-current]')?.scrollIntoView?.({block:'nearest',inline:'center'});
   }
   hide.hidden = true; show.hidden = false;
+  if(jump88)land88(r.name==='paper'&&views.other.querySelector('.pp'));
   show.classList.toggle('wb-in',r.name!=='doc'&&r.name!=='nav'&&r.name!=='paper');
   if (show === views.home && !first && window.dashboardEnter) window.dashboardEnter(dash);
   if (!first) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1533,6 +1582,30 @@ function paperWrap88(root,quote,cls,id,page){
  }
  return null
 }
+/* 换论文：下划线滑过去，正文顺着方向换 */
+function slide88(nav,from,to,t=0){
+ const as=nav.querySelectorAll('a'),a=as[from],b=as[to],ink=h('i',{class:'pp-ink','aria-hidden':'true',style:'width:'+b.offsetWidth+'px;top:'+(b.offsetTop+b.offsetHeight-2)+'px'});
+ nav.append(ink);nav.classList.add('sliding');
+ const run=ink.animate([{transform:`translateX(${a.offsetLeft}px) scaleX(${a.offsetWidth/b.offsetWidth})`},{transform:`translateX(${b.offsetLeft}px)`}],{duration:480,easing:ease141,fill:'both'});run.currentTime=t;
+ const end=()=>{ink.remove();nav.classList.remove('sliding')};run.onfinish=end;
+ return{at:()=>+run.currentTime||0,stop(){run.cancel();end()}}
+}
+function hop88(e){
+ if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||calm141())return;
+ jump88?.undo();jump88=null;
+ const a=e.currentTarget,nav=a.parentNode,as=[...nav.querySelectorAll('a')],from=as.findIndex(x=>x.classList.contains('on')),to=as.indexOf(a),grid=nav.parentNode.querySelector('.pp-grid');
+ if(from<0||from===to||!grid)return;e.preventDefault();
+ const dir=to>from?1:-1,ink=slide88(nav,from,to),out=grid.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-dir*40}px)`}],{duration:170,easing:'cubic-bezier(.5,0,.9,.4)',fill:'forwards'});
+ as[from].classList.remove('on');a.classList.add('on');
+ const me=jump88={dir,from,to,at:ink.at,undo(){out.cancel();ink.stop();a.classList.remove('on');as[from].classList.add('on')}};
+ out.finished.then(()=>{if(jump88===me)location.hash=a.getAttribute('href')},()=>{})
+}
+function land88(pp){
+ const j=jump88,t=j.at();jump88=null;j.undo();
+ const nav=pp&&pp.querySelector('.pp-switch'),grid=pp&&pp.querySelector('.pp-grid');if(!nav||!grid)return;
+ slide88(nav,j.from,j.to,t);
+ grid.animate([{opacity:0,transform:`translateX(${j.dir*56}px)`},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'})
+}
 /* 改正文时没点保存的草稿留在本机；图片不重复存，用编号代替 */
 const paperSrc93=/src="(data:[^"]*)"/g;
 function paperImg93(src){let n=0;for(let i=0;i<src.length;i++)n=(n*31+src.charCodeAt(i))|0;return (n>>>0).toString(36)+src.length.toString(36)}
@@ -1559,7 +1632,7 @@ function viewPaper(r){
   h('aside',{class:'pp-side pp-left','aria-label':'解释与批注'},h('div',{class:'pp-col-h'},h('span',{},'解释'),h('i'),h('span',{},'批注')),railL),
   article,
   h('aside',{class:'pp-side pp-right','aria-label':'总结'},h('div',{class:'pp-col-h'},h('span',{},'总结')),railR));
- const list=paperList88(),sw=list.length>1?h('nav',{class:'pp-switch','aria-label':'选择论文'},list.map(x=>h('a',{href:'#/paper/'+encodeURIComponent(x.id),class:x.id===pid?'on':''},x.title))):null;
+ const list=paperList88(),sw=list.length>1?h('nav',{class:'pp-switch','aria-label':'选择论文'},list.map(x=>h('a',{href:'#/paper/'+encodeURIComponent(x.id),class:x.id===pid?'on':'','data-t':x.title,onclick:hop88},x.title))):null;
  const node=h('div',{class:'pp'},h('div',{class:'pp-progress','aria-hidden':'true'},h('i')),sw,grid);
  const cards=[];
  for(const [i,n] of (data.notes||[]).entries()){
@@ -1567,7 +1640,7 @@ function viewPaper(r){
   const found=paperWrap88(article,n.quote,'pp-c-'+tone,id)||(n.at?article.querySelector(`[data-i="${CSS.escape(String(n.at))}"]`):null);
   const mark=found||article.querySelector('p,h2,h3'),lost=!found; // 那句正文改过就放在最前面，不让批注消失
   if(!mark)continue;
-  const del=h('button',{type:'button',class:'pp-tb',onclick:e=>{e.stopPropagation();if(del.dataset.sure){keepOthers();commit((data.notes||[]).filter((x,j)=>n.id?x.id!==n.id:j!==i))}else{del.dataset.sure='1';del.textContent='确认删除';setTimeout(()=>{delete del.dataset.sure;del.textContent='删除'},3000)}}},'删除');
+  const del=h('button',{type:'button',class:'pp-tb',onclick:e=>{e.stopPropagation();if(del.dataset.gone)return;if(del.dataset.sure){del.dataset.gone='1';node.classList.remove('pp-linked');wires.replaceChildren();gone141(card).then(back=>{keepOthers();if(!commit((data.notes||[]).filter((x,j)=>n.id?x.id!==n.id:j!==i))){delete del.dataset.gone;back()}})}else{del.dataset.sure='1';del.textContent='确认删除';setTimeout(()=>{delete del.dataset.sure;del.textContent='删除'},3000)}}},'删除');
   const head=mark.closest('h2,h3');
   const card=h('div',{class:'pp-note pp-c-'+tone,'data-note':id},h('div',{class:'pp-nk'},h('span',{},h('span',{class:'pp-kd'},kind+(n.title?' · '+n.title:'')),head?h('span',{class:'pp-of'},head.textContent.trim()):null),h('span',{class:'pp-tools'},h('button',{type:'button',class:'pp-tb',onclick:e=>{e.stopPropagation();editor(card,n,i)}},'修改'),del)),lost?h('div',{class:'pp-q'},n.quote?'正文里找不到这句了：'+n.quote:'正文里找不到原来的位置了'):null,paperNoteBody88(n.body),(n.src||[]).length?h('div',{class:'pp-srcs'},(n.src||[]).filter(x=>/^#\/doc\//.test(x[1]||'')).map(x=>h('a',{class:'pp-src',href:x[1]},x[0]))):null);
   cards.push({id,tone,card,mark,side,lost});(side==='right'?railR:railL).append(card)
@@ -1729,7 +1802,7 @@ function viewPaper(r){
  const wOut=h('button',{type:'button',class:'pp-tb pp-idle',onclick:()=>desk113.exportPaper(pid,wOut)},'导出 Word'),wCheck=h('a',{class:'pp-tb pp-idle',href:'#/paper/'+encodeURIComponent(pid)+'?check=1'},'核对引文'),wAudit=h('a',{class:'pp-tb pp-idle',href:'#/chapters?tool=audit'},'译名巡检');
  node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,wCheck,wAudit,wOut,wNo,wBtn));
  const writing=()=>node.classList.contains('pp-writing');
- const redraw=(body,from)=>{drop();clearTimeout(draftTimer);delete paperCache88[pid];const y=scrollY,nn=again(body,from);node.replaceWith(nn);requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,y)))};
+ const redraw=(body,from)=>{drop();clearTimeout(draftTimer);delete paperCache88[pid];const y=scrollY,was=spots141(node.querySelectorAll('.pp-rail .pp-note')),nn=again(body,from);node.replaceWith(nn);requestAnimationFrame(()=>{scrollTo(0,y);settle141(nn.querySelectorAll('.pp-rail .pp-note'),was);requestAnimationFrame(()=>scrollTo(0,y))})};
  const clean=()=>{
   const c=article.cloneNode(true);c.querySelectorAll('.pp-note,.pl-extra').forEach(x=>x.remove());
   c.querySelectorAll('mark.pp-m').forEach(m=>m.replaceWith(...m.childNodes));
@@ -3366,13 +3439,16 @@ function viewSearch(r){
   return cond[i][0]==='非'?ok&&!hit:i&&cond[i][0]==='或'?ok||hit:ok&&hit
  },true);
  const sigG=n=>n.created?'c'+n.created+'|'+(n.page||'')+'|'+(n.lang||''):'p'+n.page+'|'+(n.lang||'')+'|'+(n.quote||'').slice(0,40)+'|'+(n.body||'').slice(0,40);
- function drawNotes(){
+ const made=new Map(),keep=(k,f)=>{let x=made.get(k);if(!x)made.set(k,x=f());return x},noteList=h('div',{class:'sn-list56'});let tag=0;
+ const drawNotes=()=>flow141([noteList,out],paintNotes),draw=()=>flow141([noteList,out],paint);
+ function paintNotes(){
   if(!noteHits.length){notesBox.hidden=true;notesBox.replaceChildren();return}
   notesBox.hidden=false;
   const shown=noteHits.slice(0,noteCap);
   notesBox.replaceChildren(
    h('div',{class:'sn-head56'},h('h2',{},'命中笔记 · '+noteHits.length+' 条'),noteHits.length>noteCap?btn('展开全部（'+noteHits.length+'）',()=>{noteCap+=60;drawNotes()},{class:'wb-ghost'}):null),
-   h('div',{class:'sn-list56'},...shown.map(item=>{
+   noteList);
+  noteList.replaceChildren(...shown.map(item=>keep(item,()=>{
     const n=item.n,bodyTxt=plain19(n.source==='Zotero'?String(n.body||'').replace(/<\/?b>/gi,''):n.body||'').trim();
     const scs=noteScopeDisplay55(n,item.mine);
     const meta=[item.d?.title||'随记',item.pgLabel,scs,n.source].filter(Boolean).join(' · ');
@@ -3382,18 +3458,17 @@ function viewSearch(r){
      bodyTxt?h('p',{},bodyTxt.slice(0,180)+(bodyTxt.length>180?'…':'')):null
     );
     return card
-   }))
-  )
+   })))
  }
- function draw(){
-  drawNotes();
+ function paint(){
+  paintNotes();
   hits.sort((a,b)=>sort.selectedIndex?(sort.selectedIndex===1?-1:1)*((parseInt(a.d.year,10)||0)-(parseInt(b.d.year,10)||0)):b.rank-a.rank);
   const grouped=new Map();
   for(const x of hits){const root=rootOf21(x.d);if(!grouped.has(root.id))grouped.set(root.id,[]);grouped.get(root.id).push(x)}
-  out.replaceChildren(...Array.from(grouped.values(),matches=>{
+  out.replaceChildren(...Array.from(grouped.values(),matches=>keep(matches.map(x=>x.tag141??=++tag).join(),()=>{
    const first=matches[0],card=tile(first.d,first.p,first.hit);if(matches.length===1)return card;
    return h('div',{class:'family-card'},card,h('details',{class:'family-list'},h('summary',{},'同组其他命中 · '+(matches.length-1)),matches.slice(1).map(x=>tile(x.d,x.p,x.hit))))
-  }))
+  })))
  }
  sort.onchange=draw;
  (async()=>{
@@ -4027,8 +4102,9 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   if(!save(key,merged))return false;
   own=merged;
   if(quiet)return true;
-  const y=scrollY;
+  const y=scrollY,was=spots141(node.querySelectorAll('.pp-rail .pp-note'));
   renderCards();
+  requestAnimationFrame(()=>settle141(node.querySelectorAll('.pp-rail .pp-note:not(.pp-editing)'),was));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{place();scrollTo(0,y)}));
   return true
  }
@@ -4059,9 +4135,10 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    const hasMark=!!article.querySelector(`mark[data-note="${CSS.escape(id)}"]`);
    const del=h('button',{type:'button',class:'pp-tb',onclick:e=>{
     e.stopPropagation();
+    if(del.dataset.gone)return;
     if(del.dataset.sure){
-     const next=own.map(x=>nk(x)===nk(n)?{...x,hidden:true,updated:Date.now()}:x);
-     commitNotes(next)
+     del.dataset.gone='1';node.classList.remove('pp-linked');wires.replaceChildren();
+     gone141(card).then(back=>{if(!commitNotes(own.map(x=>nk(x)===nk(n)?{...x,hidden:true,updated:Date.now()}:x))){delete del.dataset.gone;back()}})
     }else{
      del.dataset.sure='1';del.textContent='确认删除';
      setTimeout(()=>{delete del.dataset.sure;del.textContent='删除'},3000)
@@ -5370,7 +5447,8 @@ function reader(root,r,d,iv,v,a,rev){
  }
  let actions41,notice41,press41;
  function clear41(){clearTimeout(press41);actions41?.remove();actions41=null}
- function delete41(n){
+ function delete41(n){const card=[...detail.querySelectorAll('.memo')].find(x=>x._note===n);if(card?._gone)return;if(card)card._gone=true;gone141(card).then(back=>{drop41(n);if(card?.isConnected){card._gone=false;back()}})}
+ function drop41(n){
   if(disposed||!all.some(x=>sameNoteRef56(x,n)))return;
   if(JSON.stringify(read(key,[]))!==JSON.stringify(own)){message('这条笔记刚有更新，请重新打开后再删除。');return}
   const start=structuredClone(own),prior=stack.forward.slice(),at=detail.scrollTop;
@@ -5386,7 +5464,8 @@ function reader(root,r,d,iv,v,a,rev){
    own.push(tomb(n))
   }
   if(!storeNote()){own=start;all=view19();stack.back.pop();stack.forward=prior;syncUndo();message('没有保存成功，笔记已保留。');return}
-  active=null;restoreLink48();repaint();paintSide();detail.scrollTop=at;
+  const was=spots141(detail.querySelectorAll('.memo'));
+  active=null;restoreLink48();repaint();paintSide();detail.scrollTop=at;settle141(detail.querySelectorAll('.memo'),was);
   const saved=stack.back.at(-1);
   notice41?.remove();const bar=notice41=h('div',{class:'deleted41',role:'status'},'已删除笔记',btn('撤销',()=>{
    if(stack.back.at(-1)!==saved){message('有新的编辑，请依次使用撤回。');return}
@@ -5473,6 +5552,7 @@ function reader(root,r,d,iv,v,a,rev){
   const box=h('article',{class:'memo'+(expanded?' chosen':''),'data-ink':String(n.ink||0),style:'--ink:'+colors[n.ink||0]+';--accent:'+barColors56[0]+';--bar-w:'+barTotal56+'px;--bar-bg:'+barBg56},
    h('button',{type:'button',class:'memo-top',onclick:jump},h('b',{},t),...scopeList.map(sc=>{const ti=scopeInk55(sc);return h('span',{class:'scope-tag55',style:'--tag-c:'+inkAccents55[ti]+';--tag-bg:'+colors[ti]},shortScopeLabel55(sc))}),isDoubt55(n)?h('span',{class:'flag51 doubt55'},'存疑'):null,isError51(n)?h('span',{class:'flag51'},'错误'):null,legacyHit56?h('span',{class:'legacy-tag56',title:'旧版译文已自动对齐到现行精校译文'},'旧译重对位'):null,h('small',{},n.source||'笔记',' · ',pending?'待核':({area:'框选',pdf:'原页',page:'页注',original:'原文',translation:'中译'}[n.lang]||'笔记'))),
    ...ordered30(n).map(p=>p===n?(n.quote?h('blockquote',{onclick:jumpQuote57},cleanQuote57(n.quote)):first30(n)<n.page?h('blockquote',{onclick:jump},label(n.page)+' · 框选'):null):h('blockquote',{class:'cont59',onclick:()=>p.page===pg?showNote([n]):go(p.page,{n:all.indexOf(n)+1,...(p.lang==='area'||p.lang==='pdf'?{mode:'scan'}:{})})},h('span',{class:'legacy-k56'},label(p.page)+' · '),p.quote?cleanQuote57(p.quote):'框选')),legacyHit56?h('blockquote',{class:'legacy-zh56',onclick:jump},h('span',{class:'legacy-k56'},'现行译文 · '),legacyHit56.quote):null,(pair19(n)?.quote||n.pairQuote)?h('blockquote',{class:'pair-zh',onclick:jump},pair19(n)?.quote||n.pairQuote):null);
+  box._note=n;
   if(mine&&n.lang!=='page'&&last59(n)<max){
    const to=last59(n)+1;
    box.append(btn('接下页',e=>{e.stopPropagation();next30(n)},{class:'wb-ghost join30',title:'继续这条笔记，前往'+label(to)}))

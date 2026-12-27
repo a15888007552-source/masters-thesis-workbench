@@ -587,9 +587,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--db-clay)!important;bo
  .wb .library>main,.wb .library>.lib-list{animation:wb-in .55s var(--db-ease) both}
  details::details-content{height:0;overflow:clip;transition:height .4s var(--db-ease),content-visibility .4s allow-discrete}
  details[open]::details-content{height:auto}
- dialog[open]{animation:dlg-in .45s var(--db-ease) both}
- dialog[open]::backdrop{animation:db-fade .3s ease both}
+ dialog[open]{animation:dlg-in .45s var(--db-ease)}
+ dialog[open]::backdrop{animation:db-fade .3s ease}
  @keyframes dlg-in{from{opacity:0;transform:translateY(14px) scale(.97)}}
+ dialog:not([open]),dialog:not([open])::backdrop{pointer-events:none;opacity:0;transition:opacity .2s ease,transform .22s ease-in,overlay .22s allow-discrete,display .22s allow-discrete}
+ dialog:not([open]){transform:translateY(10px) scale(.98)}
 }
 /* 论文章节：分节卡片 */
 .ch-clean{gap:22px 26px;margin-top:22px}

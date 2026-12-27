@@ -2870,7 +2870,11 @@ body.wb .pp-writing .pp-editbar .pp-wbtn{background:#211d18;color:#f5f0e5;border
 @media print{.pp-editbar{display:none!important}}
 /* 我的论文 · 篇目切换 */
 .pp-switch{display:flex;justify-content:center;gap:34px;margin:6px auto 34px;font:500 17px/1.4 var(--db-serif);letter-spacing:.06em}
-body.wb .pp-switch a{color:rgba(33,29,24,.5);text-decoration:none;padding:6px 2px;border-bottom:2px solid transparent;transition:color .35s cubic-bezier(.2,.75,.15,1),border-color .35s cubic-bezier(.2,.75,.15,1)}
+body.wb .pp-switch{position:relative}
+body.wb .pp-switch a{display:inline-grid;justify-items:center;color:color-mix(in srgb,var(--db-ink) 52%,transparent);text-decoration:none;padding:6px 2px;border-bottom:2px solid transparent;transition:color .35s cubic-bezier(.2,.75,.15,1)}
+.pp-switch a::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:700}
+.pp-switch.sliding a{border-bottom-color:transparent!important}
+.pp-ink{position:absolute;left:0;height:2px;background:var(--clay,#9e3d2f);transform-origin:0 50%;pointer-events:none}
 body.wb .pp-switch a:hover{color:var(--db-ink,#211d18)}
 body.wb .pp-switch a.on{color:var(--db-ink,#211d18);border-bottom-color:var(--clay,#9e3d2f);font-weight:700}
 .pp-fig img.pp-tall{max-width:min(440px,100%);height:auto;margin:0 auto;display:block}
@@ -3110,7 +3114,7 @@ body.wb .tb107-uses button:hover{text-decoration:underline;text-underline-offset
 body.wb .also110{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:4px 0 14px;font:14.5px/1.6 var(--ed-sans);color:var(--db-ink-3)}
 body.wb .also110 button{border:0;background:none;padding:0;min-height:0;font:inherit;color:var(--db-ink-2);text-decoration:underline;text-underline-offset:3px}
 body.wb .also110 button:hover{color:var(--db-clay-ink)}
-body.wb dialog.ex110[open]{display:grid;gap:12px;justify-items:stretch}
+body.wb dialog.ex110{gap:12px;justify-items:stretch}body.wb dialog.ex110[open]{display:grid}
 /* 我的论文 · 批注和注的加粗、颜色 */
 .pp-nb p{white-space:pre-line}
 .pp-nb strong{color:var(--db-ink);font-weight:600}.pp-nb .nc strong{color:inherit}
@@ -3242,7 +3246,7 @@ body.wb .vm113-edit span{display:flex;align-items:center;gap:6px}
 body.wb .vm113-edit input:not([type=number]){grid-column:1/-1}
 /* 答辩 */
 body.wb dialog.df113{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-sizing:border-box;background:var(--db-bg);color:var(--db-ink);zoom:1}
-body.wb dialog.df113[open]{display:grid;grid-template-columns:minmax(0,1fr) 0;transition:grid-template-columns .45s cubic-bezier(.2,.75,.15,1)}
+body.wb dialog.df113{grid-template-columns:minmax(0,1fr) 0}body.wb dialog.df113[open]{display:grid;transition:grid-template-columns .45s cubic-bezier(.2,.75,.15,1)}
 body.wb dialog.df113.is-open{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}
 body.wb .df113-left{display:flex;flex-direction:column;min-width:0;padding:6vh 6vw 4vh;box-sizing:border-box;overflow:auto}
 body.wb .is-open .df113-left{padding-inline:3.4vw}
