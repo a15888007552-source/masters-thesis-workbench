@@ -99,6 +99,15 @@ function gone141(card){
  if(flat)all.push(card.animate([{height:s.height,marginTop:s.marginTop,marginBottom:s.marginBottom,paddingTop:s.paddingTop,paddingBottom:s.paddingBottom,overflow:'clip'},{height:0,marginTop:0,marginBottom:0,paddingTop:0,paddingBottom:0,overflow:'clip'}],{duration:300,delay:90,easing:ease141,fill:'forwards'}));
  return Promise.race([Promise.allSettled(all.map(a=>a.finished)),new Promise(r=>setTimeout(r,600))]).then(()=>()=>{all.forEach(a=>a.cancel());card.style.pointerEvents=''})
 }
+/* 窄窗口批注夹在正文里：同一段的几条按先后排在段后；位置已对的不挪，免得正在写的那条丢光标 */
+function tuck142(cards,sel){
+ const rows=new Map();
+ for(const c of cards){const b=c.mark.closest(sel)||c.mark;rows.has(b)?rows.get(b).push(c):rows.set(b,[c])}
+ for(const [b,cs] of rows){
+  cs.sort((x,y)=>x.mark===y.mark?0:x.mark.compareDocumentPosition(y.mark)&4?-1:1);let at=b;
+  for(const {card} of cs){if(at.nextElementSibling!==card)at.after(card);at=card}
+ }
+}
 const spots141=cards=>new Map([...cards].map(c=>[c.textContent,c.getBoundingClientRect().top]));
 function settle141(cards,was){
  if(calm141())return;
@@ -1697,10 +1706,8 @@ function viewPaper(r){
  function place(){
   const again=lit,how=litHow;if(again.length)unlight();
   const wide=matchMedia('(min-width:1180px)').matches;node.classList.toggle('pp-narrow',!wide);
-  for(const c of cards){
-   if(wide){if(c.card.parentNode!==(c.side==='right'?railR:railL))(c.side==='right'?railR:railL).append(c.card)}
-   else{const blk=c.mark.closest('p,h2,h3,figure,.pp-tw,li')||c.mark;if(c.card.previousElementSibling!==blk&&!blk.nextElementSibling?.contains(c.card))blk.after(c.card)}
-  }
+  if(wide)for(const c of cards){if(c.card.parentNode!==(c.side==='right'?railR:railL))(c.side==='right'?railR:railL).append(c.card)}
+  else tuck142(cards,'p,h2,h3,figure,.pp-tw,li');
   if(!wide){node._placeListening?.();if(again.length)light(again,how);return}
   const z=(article.getBoundingClientRect().height/article.offsetHeight)||1;
   for(const rail of [railL,railR]){
@@ -4258,10 +4265,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  function place(){
   const again=lit,how=litHow;if(again.length)unlight();
   const wide=matchMedia('(min-width:1180px)').matches;node.classList.toggle('pp-narrow',!wide);
-  for(const c of cards){
-   if(wide){if(c.card.parentNode!==(c.side==='right'?railR:railL))(c.side==='right'?railR:railL).append(c.card)}
-   else{const blk=c.mark.closest('figure,p,h2,h3,.mp-page-break,.pp-head')||c.mark;if(c.card.previousElementSibling!==blk&&!blk.nextElementSibling?.contains(c.card))blk.after(c.card)}
-  }
+  if(wide)for(const c of cards){if(c.card.parentNode!==(c.side==='right'?railR:railL))(c.side==='right'?railR:railL).append(c.card)}
+  else tuck142(cards,'figure,p,h2,h3,.mp-page-break,.pp-head');
   if(!wide){if(again.length)light(again,how);return}
   const z=(article.getBoundingClientRect().height/article.offsetHeight)||1;
   for(const rail of [railL,railR]){
