@@ -299,3 +299,12 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
 @media (max-width:1180px){.ms-desk{grid-template:minmax(360px,52vh) minmax(0,1fr)/1fr}.ms-stage{border-right:0;border-bottom:1px solid var(--db-line)}.ms-desk.slim{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.ms-ruler{overflow-x:auto}}
 @media (max-width:800px){.mp-wrap [data-page],.mp-wrap mark{scroll-margin-top:calc(var(--wb-head) + 120px)}.ms-bar{flex-wrap:wrap;gap:4px 24px}}
 @media (prefers-reduced-motion:reduce){.ms *,.ms *::after,.ms *::before{animation:none!important;transition:none!important}}
+
+.ms-index{display:flex;align-items:center;gap:12px;margin:0 auto 10px 8px;color:var(--db-ink-3);font:14px/1.5 var(--db-sans);white-space:nowrap}
+.ms-index select{font:inherit;color:var(--db-ink);border:0;border-bottom:1px solid var(--db-line-2);padding:4px 6px;background:transparent;max-width:16em;cursor:pointer}
+.ms-index select option{background:Canvas;color:CanvasText}
+.ms-none{margin:1rem 36px;color:var(--db-ink-2);font:16px/1.75 var(--db-sans)}
+.ms-index[hidden]{display:none}
+.ms-ruler{scrollbar-width:thin}
+@media(max-width:1100px){.ms-bar{gap:6px 14px;flex-wrap:wrap}.ms-index{margin-left:0}.ms-index select{max-width:13em}}
+@media(max-width:800px){.ms-bar{padding:8px 15px 0}.ms-tabs{gap:18px}.ms-index{margin:0 auto 6px 0}.ms-index span{display:none}body.wb .ms .ms-find,body.wb .ms .ms-find:focus{width:100%}}

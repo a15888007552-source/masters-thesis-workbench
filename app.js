@@ -2097,7 +2097,7 @@ async function pic113(d,iv,n,w){
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
- index:()=>once113('masters/index.bin?v=3','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ index:()=>once113('masters/index.bin?v=masters142','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
@@ -3421,7 +3421,7 @@ function viewSearch(r){
  if(asked)try{let a=JSON.parse(asked);if(Array.isArray(a)&&a.every(x=>Array.isArray(x)&&typeof x[2]==='string'))cond=a}catch{}
  // 同一个名字的不同写法一起找；只查原词时不扩展
  const plain110=cond,exact110=P.get('exact')==='1',also110=new Set();
- if(!exact110)cond=cond.map(c=>['题名','作者'].includes(c[1])||c[0]==='非'?c:[c[0],c[1],c[2].trim().split(/\s+/).map(w=>{if(w.includes('|'))return w;const more=desk107.forms(w);more.forEach(x=>also110.add(x));return [w,...more].join('|')}).join(' ')]);
+ if(!exact110)cond=cond.map(c=>['题名','作者'].includes(c[1])||c[0]==='非'?c:[c[0],c[1],c[2].trim().split(/\s+/).map(w=>{if(w.includes('|'))return w;const more=[...new Set([...desk107.forms(w),...masters122.forms(w)])];more.forEach(x=>also110.add(x));return [w,...more].join('|')}).join(' ')]);
  const same110=also110.size||exact110?h('p',{class:'also110'},exact110?'只查原词':'同时查 '+[...also110].join('、'),btn(exact110?'其他写法也查':'只查原词',()=>{const n=new URLSearchParams(P);exact110?n.delete('exact'):n.set('exact','1');location.hash='#/search?'+n})):null;
  let out=h('div',{class:'records'}),notesBox=h('section',{class:'search-notes56',hidden:true}),status=h('p',{role:'status'},'正在检索…'),sort=h('select',{'aria-label':'排序'},['相关度','由新到旧','由旧到新'].map(s=>h('option',{},s)));
  const noteOnly=!!cond.length&&cond.every(c=>c[1]==='笔记');
@@ -3475,7 +3475,9 @@ function viewSearch(r){
   await masters122.known();if(rev!==revision)return;
   let list=bookRows.filter(d=>(formal21(d)||!!P.get('level'))&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('level')||P.get('level')===d.level)&&(!P.get('from')||(parseInt(d.year,10)||0)>=+P.get('from'))&&(!P.get('until')||(parseInt(d.year,10)||Infinity)<=+P.get('until'))&&(!P.get('source')||(P.get('source')==='Zotero'?d.zotero:d.versions.some((v,i)=>P.get('source')==='有批注'?v.notes||read(code(d.id,i),[]).some(x=>!x.hidden):v.translated))));
   list=list.flatMap(row=>parts21(row).filter(d=>d.id===row.id||row.level==='工作区'||d.level!=='工作区'||['书中章节','期刊'].includes(row.kind)||d.versions.some(v=>v.count>200)));
-  if(!['level','kind','from','until','source'].some(k=>P.get(k)))list.push(...masters122.noted());
+  // Search the entire scholars catalogue without downloading hundreds of articles for every query.
+  const msList=masters122.all().filter(d=>(!P.get('level')||P.get('level')===d.level)&&(!P.get('kind')||P.get('kind')===d.kind)&&(!P.get('from')||+d.year>=+P.get('from'))&&(!P.get('until')||d.year&&+d.year<=+P.get('until'))&&(!P.get('source')||P.get('source')==='有批注'&&read(code(d.id,0),[]).some(x=>!x.hidden)));
+  list.unshift(...msList);
   // First pass: instant search across all local notes in localStorage (0 network)
   const seenNote=new Set();
   if(cond.some(c=>['全字段','笔记'].includes(c[1]))){
@@ -3519,8 +3521,9 @@ function viewSearch(r){
   async function look(i,d){
    if(rev!==revision)return;
    const mine=notesBy[i]=[];
-   let m=norm(d.title+' '+publine(d)),tags=cond.map(([op,key,t])=>key==='题名'?match(norm(d.title),t):key==='作者'?match(norm(d.author),t):key==='全字段'&&match(m,t)),p={},hit='',rank=tags.filter(Boolean).length;
+   let m=norm(d.title+' '+publine(d)+' '+(d.versions[0]?.master?.dir||'')),tags=cond.map(([op,key,t])=>key==='题名'?match(norm(d.title),t):key==='作者'?match(norm(d.author),t):key==='全字段'&&match(m,t)),p={},hit='',rank=tags.filter(Boolean).length;
    if(checkNotes||cond.some((c,i)=>!tags[i]&&!['题名','作者'].includes(c[1])))for(const [iv,v] of d.versions.entries()){
+    if(v.master&&!read(code(d.id,iv),[]).length&&!cond.some(c=>c[1]==='原文'))continue;
     if(!needTextBody&&!v.notes&&!read(code(d.id,iv),[]).length)continue;
     let a={pages:[],notes:[],attachments:[]};
     const quick=needTextBody||v.notes?await book93(v):null;
@@ -3576,7 +3579,7 @@ function viewSearch(r){
    }
   }));
   if(rev!==revision)return;collect();
-  if(rev!==revision)return;status.textContent='找到文献 '+new Set(hits.map(x=>rootOf21(x.d).id)).size+' 组 · 命中笔记 '+noteHits.length+' 条'+(errors?'　'+errors+' 个版本未能检索':'');draw()
+  if(rev!==revision)return;status.textContent='找到文献 '+new Set(hits.map(x=>rootOf21(x.d).id)).size+' 组 · 命中笔记 '+noteHits.length+' 条'+(errors?'　'+errors+' 个版本未能检索':'')+(msList.length&&cond.some(c=>c[1]==='全字段')&&!cond.some(c=>c[1]==='原文')?'　名师含书目与笔记，查全文请选择「原文」':'');draw()
  })().catch(()=>status.textContent='部分记录无法读取，请刷新重试。');
  return root
 }
@@ -4494,7 +4497,7 @@ function reader(root,r,d,iv,v,a,rev){
  const parts=isMs?h('select',{'aria-label':'手稿分册',onchange:e=>location.hash=slug(d.id,{v:e.target.value,...ctx34?.params})},d.versions.map((w,j)=>h('option',{value:j+1,selected:iv===j},'第 '+(j+1)+' 册'))):vers;
  const contextButton34=ctx34?readerNote34(ctx34,d,pg,iv,side,sideTop):null;
  const focusBtn=btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'});
-  const paperBtn=v.master?link('精排批注',slug(d.id,{v:iv+1,p:pg,...ctx34?.params}),'wb-ghost'):null;
+  const paperBtn=v.master&&a.flow?link('精排批注',slug(d.id,{v:iv+1,p:pg,...ctx34?.params}),'wb-ghost'):null;
   title.append(back,titleEl,parts,...(paperBtn?[paperBtn]:[]),bigButton42(d),...(contextButton34?[contextButton34]:[]),btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite,{title:'复制规范引文 / 脚注（GB/T 7714 · 脚注 · BibTeX）'}),focusBtn);
  try{const hit113=desk113.cited(d,iv,pg);if(hit113)focusBtn.before(hit113)}catch(e){console.error(e)}
  const jumpTo=raw=>{let n=parseInt(String(raw).replace(/[^\d]+/g,''),10);if(!n){input.value=pg;return}if(n<min||n>max){const row=(a.pages||[]).find(x=>x.label!=null&&String(x.label).trim()===String(n));const off=outlineData19?.pageOffset?.[d.id];if(row)n=row.page;else if(off!=null&&n+off>=min&&n+off<=max)n+=off;else n=Math.max(min,Math.min(max,n))}if(n===pg){input.value=pg;return}go(n)};
