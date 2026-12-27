@@ -3,15 +3,16 @@ Run from the repository root before pushing main. Files are only ever added ther
 so pages opened from an older catalogue keep working. --dry-run lists what is missing.
 --keep (post-commit hook) hard-links the current files, so tools/sync_pairs.py can still read a version
 that was replaced before it was pushed."""
-import concurrent.futures as cf,hashlib,os,re,subprocess as sp,sys,threading,time,urllib.request
+import concurrent.futures as cf,hashlib,os,re,shutil,subprocess as sp,sys,threading,time,urllib.request
 from pathlib import Path
 
 OWNER='a15888007552-source'
 STATE=Path(os.environ.get('THESIS_SHARDS',r'D:\tools\workbench-ops\vault-shards'))
 KEPT=STATE/'kept'
 NAME=re.compile(r'[0-9a-f]{64}\.bin')
-WORKERS=max(1,min(9,int(os.environ.get('THESIS_PUSH_WORKERS','2'))))
-BATCH_BYTES=max(5,int(os.environ.get('THESIS_PUSH_BATCH_MB','35')))*1024*1024
+WORKERS=max(1,min(9,int(os.environ.get('THESIS_PUSH_WORKERS','3'))))
+BATCH_BYTES=max(5,int(os.environ.get('THESIS_PUSH_BATCH_MB','40')))*1024*1024
+KEPT_TTL_SEC=max(1,int(os.environ.get('THESIS_KEPT_TTL_HOURS','24')))*3600
 _PRINT_LOCK=threading.Lock()
 
 def log(msg):
@@ -20,9 +21,10 @@ def log(msg):
 
 def git(folder,*args,data=None,env=None):
     net=args and args[0] in ('fetch','push')
-    extra=['-c','http.postBuffer=524288000','-c','http.lowSpeedLimit=1024','-c','http.lowSpeedTime=60'] if net else []
+    extra=['-c','http.version=HTTP/1.1','-c','http.postBuffer=524288000','-c','http.lowSpeedLimit=1024','-c','http.lowSpeedTime=60'] if net else []
     for wait in (3,10,0):
-        r=sp.run(['git','-c','credential.helper=','-c','credential.helper=!gh auth git-credential','-c','pack.window=0',*extra,*args],
+        r=sp.run(['git','-c','credential.helper=','-c','credential.helper=!gh auth git-credential',
+                  '-c','core.compression=0','-c','pack.compression=0','-c','pack.window=0',*extra,*args],
                  cwd=folder,input=data,capture_output=True,env={**os.environ,**(env or {})})
         if not r.returncode or not net:break
         if wait:
@@ -81,15 +83,18 @@ def publish(n,repo,files,who):
         dt=time.time()-t0
         tag=f' [{idx}/{len(batches)}]' if len(batches)>1 else ''
         log(f'  thesis-vault-{n}{tag}: pushed {len(batch)} files ({sz/1048576:.1f} MB) in {dt:.0f}s')
+    # Reclaim hashed local blobs immediately after every batch is pushed to origin/main.
+    shutil.rmtree(repo,ignore_errors=True)
 
 def live(n,path):
     url=f'https://{OWNER}.github.io/thesis-vault-{n}/{path}'
-    for _ in range(40):
+    req=urllib.request.Request(url,method='HEAD',headers={'Cache-Control':'no-cache'})
+    for _ in range(80):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url,method='HEAD'),timeout=10) as r:
+            with urllib.request.urlopen(req,timeout=8) as r:
                 if r.status==200:return True
         except OSError:pass
-        time.sleep(6)
+        time.sleep(3)
     return False
 
 def keep(local):
@@ -98,26 +103,45 @@ def keep(local):
         copy=KEPT/p.replace('/','-')
         if p[0] in 'ct' and not copy.exists():os.link(Path('vault',p),copy)
 
+def prune_kept_orphans():
+    if not KEPT.exists():return
+    now=time.time()
+    for f in KEPT.iterdir():
+        try:
+            st=f.stat()
+            if f.is_file() and st.st_nlink==1 and now-st.st_mtime>=KEPT_TTL_SEC:
+                f.unlink(missing_ok=True)
+        except OSError:
+            pass
+
 def main(dry,keeping):
     local=[f'{d}/{f.name}' for d in 'ciptf' for f in Path('vault',d).glob('*.bin') if NAME.fullmatch(f.name)]
     if keeping:keep(local);return 0
     name,mail=sp.run(['git','log','-1','--format=%an%n%ae'],capture_output=True,text=True,encoding='utf8',check=True).stdout.split('\n')[:2]
     who={'GIT_AUTHOR_NAME':name,'GIT_AUTHOR_EMAIL':mail,'GIT_COMMITTER_NAME':name,'GIT_COMMITTER_EMAIL':mail}
-    def sync_shard(n):
-        repo,files=missing(n,local)
-        mb=sum(Path('vault',p).stat().st_size for p in files)/1048576 if files else 0.0
-        log(f'thesis-vault-{n}: {len(files)} new'+(f' ({mb:.1f} MB)' if files else ''))
-        if files and not dry:
-            publish(n,repo,files,who)
-            return (n,files[-1])
-        return None
+
+    # Fetch lightweight blobless trees for all 9 shards in parallel before throttled uploads.
+    todo=[]
+    with cf.ThreadPoolExecutor(max_workers=9) as pool:
+        futs={pool.submit(missing,n,local):n for n in range(9)}
+        for fut in cf.as_completed(futs):
+            n=futs[fut]
+            repo,files=fut.result()
+            mb=sum(Path('vault',p).stat().st_size for p in files)/1048576 if files else 0.0
+            log(f'thesis-vault-{n}: {len(files)} new'+(f' ({mb:.1f} MB)' if files else ''))
+            if files and not dry:todo.append((n,repo,files))
+    todo.sort(key=lambda x:x[0])
 
     sent=[]
-    with cf.ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        futs={pool.submit(sync_shard,n):n for n in range(9)}
-        for fut in cf.as_completed(futs):
-            res=fut.result()
-            if res:sent.append(res)
+    if todo:
+        def push_one(item):
+            n,repo,files=item
+            publish(n,repo,files,who)
+            return (n,files[-1])
+        with cf.ThreadPoolExecutor(max_workers=min(WORKERS,len(todo))) as pool:
+            futs={pool.submit(push_one,item):item[0] for item in todo}
+            for fut in cf.as_completed(futs):
+                sent.append(fut.result())
     sent.sort(key=lambda x:x[0])
     slow=[]
     if sent:
@@ -130,6 +154,7 @@ def main(dry,keeping):
     if not dry:
         # Everything in vault/ is published now; drop kept copies whose original is still here.
         for p in local:(KEPT/p.replace('/','-')).unlink(missing_ok=True)
+        if not slow:prune_kept_orphans()
     if slow:print('Pushed, but not served yet by thesis-vault-'+', '.join(map(str,slow)));return 1
     return 0
 
