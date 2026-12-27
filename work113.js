@@ -47,7 +47,7 @@ function recorder(){
   v.addEventListener('playing',()=>{say.textContent=''},{signal:s});
   v.addEventListener('timeupdate',()=>{if(!v.paused)say.textContent=clock(v.currentTime)},{signal:s});
   try{
-   const [m,meta]=await Promise.all([import('./stage76/player.js?v=7'),env.stageMeta()]);if(s.aborted)return;
+   const [m,meta]=await Promise.all([import('./stage76/player.js?v=8'),env.stageMeta()]);if(s.aborted)return;
    await m.stream(v,meta,b=>env.open(b,'stage76'),s,()=>t,fail,()=>meta.length);if(s.aborted)return;
    v.play().catch(e=>{if(!s.aborted&&e.name!=='AbortError')say.textContent='点播放键'})
   }catch{fail()}

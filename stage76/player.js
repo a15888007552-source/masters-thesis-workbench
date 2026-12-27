@@ -14,17 +14,21 @@ function once(target,event,signal){
  })
 }
 async function retrieve(url,signal,check){
- for(let i=0;i<3;i++){
+ for(let i=0;i<4;i++){
   if(signal.aborted)throw new Error('closed');
   const controller=new AbortController(),cancel=()=>controller.abort();
   signal.addEventListener('abort',cancel);
-  const timer=setTimeout(cancel,[21000,36000,54000][i]);
+  const timer=setTimeout(cancel,[21000,36000,54000,54000][i]);
   try{
    const res=await fetch(url+(i?'?r='+i:''),{cache:i?'reload':'force-cache',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal});
    if(!res.ok)throw new Error('transfer');
    const data=new Uint8Array(await res.arrayBuffer());
    return await check(data)
-  }catch(e){if(i===2||signal.aborted)throw e}
+  }catch(e){
+   if(i===3||signal.aborted)throw e;
+   // 断网时请求会立刻失败，隔一会儿再试，网络晃一下不至于停掉播放
+   await new Promise(ok=>{const t=setTimeout(done,[900,2500,6000][i]);function done(){clearTimeout(t);signal.removeEventListener('abort',done);ok()}signal.addEventListener('abort',done)})
+  }
   finally{clearTimeout(timer);signal.removeEventListener('abort',cancel)}
  }
 }
@@ -66,7 +70,7 @@ export async function stream(video,meta,open,life,requested,onFail,until){
    // A normal pause leaves only the decoded range. A paused seek may fetch the target.
    if(video.paused&&(!video.seeking||has(t))){cancel();return}
    const ahead=video.paused?0:Math.min(9,6*Math.max(1,video.playbackRate));
-   const edge=Math.max(t,Math.min(t+ahead,until()-.02));
+   const edge=Math.max(t,Math.min(t+ahead,until()+.3,meta.length-.02));
    const last=Math.min(times.length-1, at+2, startAt(times,edge));
    for(const [i,job] of ongoing)if(i<at||i>last){job.controller.abort();ongoing.delete(i)}
    if(resident.size>7){
@@ -124,6 +128,7 @@ export async function mount(root,P,life,h,decode,open){
  const requestedScene=hasScene?Math.max(0,scenes.findIndex(s=>s.id===P.get('scene'))):(Number.isFinite(atParam)&&atParam>0?pick(Math.min(atParam,length)):0);
  let entry=requestedScene,target=limit(Number.isFinite(atParam)&&atParam>0?atParam:0,entry);
  if(target>=(times[entry+1]||length))target=times[entry];
+ let dragging=false,replay=false;
  let stream76,started=false,playing=false,broken=false,lastSaved=0,control,selected=-1;
  let previousTime=0;
  try{previousTime=Number(localStorage.getItem(key))||0}catch{}
@@ -153,7 +158,7 @@ export async function mount(root,P,life,h,decode,open){
  veil.setAttribute('aria-label','播放本场');const art=h('img',{alt:'',class:'op-art'});const preview=el('span','op-preview'),playLabel=el('span','op-playtext',entry===0?'播放全剧':'播放本场');
  veil.append(art,el('span','op-shade'),el('span','op-launch',icon('play'),playLabel),preview);
  const status=el('span','op-status');status.setAttribute('role','status');
- const retry=button('重新载入',()=>{location.reload()},'op-retry');retry.hidden=true;
+ const retry=button('重新载入',()=>{const t=video.currentTime||lastSaved||target;history.replaceState(null,'',urlFor(scenes[selected].id)+(t>times[selected]?'&at='+t.toFixed(2):''));location.reload()},'op-retry');retry.hidden=true;
  const board=el('div','op-screen',video,veil,el('div','op-feedback',status,retry));
  const title=el('h2','op-head'),range=el('div','op-range');
  const sceneTitle=el('span','op-active-name'),counter=el('span','op-count');
@@ -227,7 +232,7 @@ export async function mount(root,P,life,h,decode,open){
   link.style.setProperty('--n',Math.min(i,10))
  }
  const resume=button('续看 '+fmt(previousTime),()=>{choose(pick(previousTime),previousTime);resume.hidden=true},'op-resume');
- resume.hidden=!(previousTime>4&&previousTime<length-3&&!P.has('scene')&&!P.has('at'));
+ resume.hidden=!(previousTime>4&&previousTime<length-3&&!P.has('at')&&(!hasScene||pick(previousTime)===entry&&previousTime-times[entry]>4));
  const top=el('header','op-top',
   el('div','op-heading',el('h1','op-name',meta.title),el('i','op-ital','Arlecchino')),
   el('div','op-edition',el('span','op-lang','意中双语'),el('span','',meta.production+'　·　2007'),el('span','op-length',icon('time'),fmt(length))));
@@ -295,14 +300,16 @@ export async function mount(root,P,life,h,decode,open){
  }
  video.addEventListener('playing',()=>{playing=true;root.classList.add('op-running');status.textContent=''},{signal:life});
  video.addEventListener('pause',()=>{playing=false;root.classList.remove('op-running');if(!life.aborted&&!broken){status.textContent='';note(video.currentTime)}},{signal:life});
+ video.addEventListener('seeking',()=>{dragging=true},{signal:life});
+ video.addEventListener('play',()=>{if(replay){replay=false;if(mode.value==='stop'&&video.currentTime>(times[selected+1]||length)-.2)playAt(times[selected])}},{signal:life});
  video.addEventListener('waiting',()=>{if(started&&!broken)status.textContent='正在缓冲…'},{signal:life});
- video.addEventListener('seeked',()=>{if(life.aborted||broken)return;status.textContent='';if(started)render(pick(video.currentTime))},{signal:life});
+ video.addEventListener('seeked',()=>{dragging=false;if(life.aborted||broken)return;status.textContent='';if(started)render(pick(video.currentTime))},{signal:life});
  video.addEventListener('timeupdate',()=>{
-  if(life.aborted||!started||video.seeking||broken)return;
+  if(life.aborted||!started||video.seeking||dragging||broken)return; // 拖动刚落下时先换场，再判断本场是否播完
   const t=video.currentTime;
   if(!video.paused&&t>0&&t>=(times[selected+1]||length)&&mode.value!=='all'){
    if(mode.value==='loop'){playAt(times[selected]);return}
-   video.pause();video.currentTime=(times[selected+1]||length)-0.09;return
+   video.pause();video.currentTime=(times[selected+1]||length)-0.09;replay=true;return
   }
   if(t>0)render(pick(t));updateTime(t);
   if(playing&&Math.abs(t-lastSaved)>3){lastSaved=t;note(t)}

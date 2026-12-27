@@ -250,6 +250,7 @@ const mergeSameY=items=>{
 };
 
 const JOURNAL_RE=/(?:第\s*\d+\s*期|总第\s*\d+\s*期|学报|音乐研究|音乐艺术|音乐与表演|黄钟|中国音乐学|中国音乐|人民音乐|星海音乐学院|中央音乐学院|上海音乐学院|南京艺术学院|武汉音乐学院|沈阳音乐学院|西安音乐学院|四川音乐学院|天津音乐学院|交响|音乐探索|音乐创作|乐府新声|当代音乐|歌剧|艺苑|艺术百家|文艺研究|美育|音乐生活|齐鲁艺苑|Journal of|Central Conservatory|Shanghai Conservatory|Musicology in China|MUSIC\s*&\s*PERFORMANCE)/i;
+const JOURNAL_STRIP=/哲学社会科学版|社会科学版|艺术版|双月刊|季刊|月刊|音乐研究|音乐艺术|音乐与表演|黄钟|中国音乐学|中国音乐|人民音乐|(?:星海|中央|上海|武汉|沈阳|西安|四川|天津|浙江|哈尔滨)?音乐学院|南京艺术学院|学报|交响|音乐探索|音乐创作|乐府新声|当代音乐|歌剧|齐鲁艺苑|艺苑|艺术百家|文艺研究|美育|音乐生活/g;
 const META_LINE_RE=/^(?:\[?\s*(?:DOI|中图分类号|文献标识码|文章编号|收稿日期|修回日期|基金项目|作者单位|通讯作者)\s*\]?\s*[:：]?|[（(]\s*(?:责任编辑|责编|特约编辑|校对|编审)\s*[:：][^）)]{1,24}[）)])/i;
 const WATERMARK_RE=/China Academic Journal|All rights reserved|cnki\.net|中国知网|万方数据|维普资讯|超星|龙源期刊|http:\/\/www\.cnki/i;
 
@@ -259,6 +260,9 @@ function makeNoiseCheck(d){
  const titleMain=compactKey(String(d.title||'').split(/——|—|：|:/)[0]);
  const authorKey=compactKey(d.author||'');
  const normYear=String(d.year||'').trim();
+ const jKey=compactKey(jName),names=[titleFull,titleMain,authorKey,jKey].filter(x=>x.length>=2).sort((a,b)=>b.length-a.length);
+ // 一行里去掉标题、作者、刊名、年期和页码，看还剩几个字
+ const rest=s=>{let k=compactKey(s);for(const x of names)k=k.split(x).join('');return k.replace(JOURNAL_STRIP,'').replace(/[年月期卷号页第总]/g,'').replace(/\d+/g,'')};
  const isHeaderFooter=(t,y,b)=>{
   const s=toHalfDigits(stripPua(t)).trim();
   if(!s)return true;
@@ -269,14 +273,17 @@ function makeNoiseCheck(d){
    if(/^[·•\-—–−·\[\]()（）\s第页之/\\\d]{1,22}$/.test(s)&&/\d/.test(s))return true;
    if(/^[·•\-—–−_\s]+$/.test(s))return true;
    // 刊名 / 期号 / 英文刊名
-   if((JOURNAL_RE.test(s)||(jName&&s.includes(jName))||(normYear&&new RegExp(normYear+'\\s*[年./-]\\s*\\d{1,2}').test(s)))&&s.length<=76)return true;
+   // 正文里提到“歌剧”“交响”“1999年3月”不算页眉：句子有标点收尾，或去掉刊名年期后还剩下话，就留着
+   const said=/[。！？；，、]$/.test(s),left=rest(s);
+   if(!said&&s.length<=76&&left.length<=3&&(JOURNAL_RE.test(s)||(jKey.length>=2&&compactKey(s).includes(jKey))||normYear&&s.includes(normYear))&&(/\d/.test(s)||y<9||b>92))return true;
+   if(!/[\u3400-\u9fff]/.test(s)&&s.length<=76&&/Journal of|Central Conservatory|Shanghai Conservatory|Musicology in China|MUSIC\s*&\s*PERFORMANCE/i.test(s)&&(y<12||b>94))return true;
    // 页眉：作者：标题·页码· / 标题·页码 / 作者·标题 等
    const k=compactKey(s);
-   if(k.length>=3&&s.length<=84){
+   if(k.length>=3&&s.length<=84&&!said){
     const hasTitle=(titleMain.length>=4&&k.includes(titleMain.slice(0,Math.min(titleMain.length,10))))||(titleFull.length>=6&&k.includes(titleFull.slice(0,Math.min(titleFull.length,10))))||(titleFull.length>=6&&titleFull.includes(k));
     const hasAuthor=authorKey.length>=2&&k.includes(authorKey);
     const hasPageTail=/[·•\-—–−]\s*\d{1,4}\s*[·•\-—–−]?\s*$/.test(s)||/^\s*[·•\-—–−]?\s*\d{1,4}\s*[·•\-—–−]/.test(s)||/\s+\d{1,4}\s*$/.test(s);
-    if(hasTitle&&(hasAuthor||hasPageTail||inTop&&y<12.5||inBot))return true;
+    if(hasTitle&&(hasAuthor||hasPageTail||(inTop&&y<12.5||inBot)&&k.length<=titleFull.length+8&&(left.length<=3||titleFull.includes(left)&&left.length>=4)))return true;
     if(hasAuthor&&hasPageTail)return true;
    }
   }
@@ -330,16 +337,24 @@ const headingLevel=t=>{
  return 0;
 };
 const isRefHead=t=>/^(?:\[|【)?(?:参考文献|主要参考文献|References)(?:\]|】)?[:：]?$/i.test(String(t||'').replace(/\s+/g,''));
+// 一段是否写完：句末标点，后面可以跟引号、括号和注号
+const isEnd=t=>/[。！？；：…!?][”’"》）)\]]*[①-⑳]*$|[.][”’")\]]*[①-⑳]*$/.test(String(t||'').trim());
+// 紧接上一行、上一行又没写完：这一行是同一段的后半截
+const isTail=(prev,row,medH)=>!!prev&&prev.col===row.col&&!isEnd(prev.text)&&prev.text.length>=12&&row.y>prev.y&&row.y-prev.b<medH*1.1&&Math.abs(row.x-prev.x)<6;
 const isFnHead=t=>/^(?:注\s*释|脚\s*注|Notes?)$/i.test(String(t||'').replace(/\s+/g,''));
 const isOcrNoiseFrag=t=>{
  const s=String(t||'').trim();
  if(!s)return true;
+ // 段末最后一行常常只有两三个字（“音乐。”“1924。”），这是正文，不能当碎片丢掉
+ if(/[\u3400-\u9fff]{2}|[\u3400-\u9fff\w）)》”’][。！？；：，、”’》）]/.test(s))return false;
  // 乐谱里被 OCR 误识出来的单字母/符号碎片（不含连续两个以上汉字，且非数字页码或带括号注号）
  if(/^[\s\W_a-zA-Z0-9]{1,5}$/.test(s)&&!/[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/.test(s)&&!/^[（(\[]\d{1,2}[）)\]]$/.test(s))return true;
  return false;
 };
 
 /* 先按原始框分栏再各自 mergeSameY，彻底杜绝左右栏被拼成同一行！ */
+// 同一行里隔得远的两截按左右排，不按高低差一点点排
+const byLine=rows=>{const out=[];let g=[];for(const r of [...rows].sort((a,b)=>a.y-b.y)){if(g.length&&r.y-g[0].y>Math.max(.7,Math.min(r.h,g[0].h)*.5)){out.push(...g.sort((a,b)=>a.x-b.x));g=[]}g.push(r)}return out.concat(g.sort((a,b)=>a.x-b.x))};
 function orderPageRows(bodyRaw){
  if(!bodyRaw.length)return{rows:[],twoCol:false,leftBounds:null,rightBounds:null};
  const isRawSpan=it=>it[2]>46||(it[0]<40&&it[0]+it[2]>60);
@@ -352,11 +367,15 @@ function orderPageRows(bodyRaw){
  for(const it of colRaw){if(!placed.has(it)){(it[0]+it[2]/2<50?leftRaw:rightRaw).push(it)}}
  const twoCol=leftRaw.length>=2&&rightRaw.length>=2&&spanRaw.length<Math.max(6,bodyRaw.length*.62);
  if(!twoCol){
-  return{rows:mergeSameY(bodyRaw).sort((a,b)=>a.y-b.y||a.x-b.x).map(r=>({...r,col:0})),twoCol:false,leftBounds:null,rightBounds:null};
+  return{rows:byLine(mergeSameY(bodyRaw)).map(r=>({...r,col:0})),twoCol:false,leftBounds:null,rightBounds:null};
  }
- const spans=mergeSameY(spanRaw).sort((a,b)=>a.y-b.y);
- const leftMerged=mergeSameY(leftRaw).sort((a,b)=>a.y-b.y||a.x-b.x);
- const rightMerged=mergeSameY(rightRaw).sort((a,b)=>a.y-b.y||a.x-b.x);
+ const spans=byLine(mergeSameY(spanRaw));
+ let leftMerged=byLine(mergeSameY(leftRaw));
+ const rightMerged=byLine(mergeSameY(rightRaw));
+ // 通栏段落的最后一行往往很短，会被当成左栏：紧跟在通栏行下面、右边又没有字的，还归通栏
+ for(let i=0;i<spans.length;i++){const sp=spans[i],r=leftMerged.find(r=>r.y>sp.y+.5&&r.y-sp.b<Math.max(1.6,sp.h*1.15)&&Math.abs(r.x-sp.x)<5);
+  if(r&&!rightMerged.some(q=>Math.abs(q.y-r.y)<.9)&&!spans.some(q=>q!==sp&&Math.abs(q.y-r.y)<.9)){leftMerged=leftMerged.filter(q=>q!==r);spans.splice(i+1,0,r)}}
+ if(!leftMerged.length)return{rows:byLine([...spans,...rightMerged]).map(r=>({...r,col:0})),twoCol:false,leftBounds:null,rightBounds:null};
  const lx0=Math.min(...leftMerged.map(r=>r.x)),lx1=Math.max(...leftMerged.map(r=>r.r));
  const rx0=Math.min(...rightMerged.map(r=>r.x)),rx1=Math.max(...rightMerged.map(r=>r.r));
  const out=[];
@@ -369,12 +388,10 @@ function orderPageRows(bodyRaw){
  };
  let bandIdx=1;
  for(let i=0;i<spans.length;i++){
-  const sp=spans[i],prevSp=spans[i-1];
-  if(!prevSp||sp.y-prevSp.b>3.8){
-   emitBand(cursorY,sp.y-.3,bandIdx++);
-  }
+  const sp=spans[i],yEnd=sp.y-.3;
+  if(leftMerged.concat(rightMerged).some(r=>r.y>=cursorY&&r.y<yEnd))emitBand(cursorY,yEnd,bandIdx++);
   out.push({...sp,col:0,isSpan:true});
-  cursorY=sp.b+.1;
+  cursorY=Math.max(cursorY,yEnd); // 高度跟通栏行交叠的左右栏行，排到下一段里，不丢
  }
  emitBand(cursorY,105,bandIdx);
  return{rows:out,twoCol:true,leftBounds:[Math.max(4,lx0-1),Math.min(49.5,lx1+1)],rightBounds:[Math.max(50.5,rx0-1),Math.min(96,rx1+1)]};
@@ -406,7 +423,8 @@ function buildPaper(d,v,pages){
   const meaningfulChars=ordered
    .filter(r=>!isOcrNoiseFrag(r.text))
    .reduce((n,r)=>n+r.text.replace(/\s+/g,'').length,0);
-  const sparsePage=meaningfulChars<45;
+  // 最后一页只剩一两行也是正文，照常排；图在下面另外检测
+  const sparsePage=meaningfulChars<45&&!(pg>1&&pg===pages.length&&meaningfulChars>=2);
 
   // 正文中位行高（排除极端短符号行）
   const hs=ordered.filter(r=>r.text.length>=6).map(r=>r.h).sort((a,b)=>a-b);
@@ -436,7 +454,7 @@ function buildPaper(d,v,pages){
     }
    }
    // 过滤纯乐谱识别碎片（避免把高音谱号/拍号/升降号当文字塞进正文！）
-   if(isOcrNoiseFrag(t)&&!CAPTION_RE.test(t)&&!headingLevel(t))continue;
+   if(isOcrNoiseFrag(t)&&!CAPTION_RE.test(t)&&!headingLevel(t)&&!isTail(prevRawRow,row,medH))continue;
 
    // 作者简介（通常在首页底部或文末）
    if(/^(?:作者简介|基金项目|收稿日期)\s*[:：]/.test(t)){
@@ -446,7 +464,8 @@ function buildPaper(d,v,pages){
    // 脚注行识别：支持 ①-⑳、[1]、⑴ 等，以及紧跟脚注开启后的续行（允许英文书名行高略大与跨栏通栏续行！）
    const circM=t.match(/^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s*(.+)$/);
    const brkFnM=!inRefs&&row.y>65&&row.h<medH*.96?t.match(/^([\[［（(]\d{1,2}[\]］）)])\s*(.+)$/):null;
-   if(circM&&(row.y>54||row.h<medH*.94||inFnZone(row,prevRawRow))){
+   const inBodyRun=!curFn&&prevRawRow&&prevRawRow.col===row.col&&row.h>=medH*.95&&row.y-prevRawRow.b<medH*.8;
+   if(circM&&!inBodyRun&&(row.y>54||row.h<medH*.94||inFnZone(row,prevRawRow))){
     const num=CIRC.indexOf(circM[1])+1;
     curFn={page:pg,sym:circM[1],num,key:`${pg}:${num}`,text:circM[2].trim(),y:row.y};
     footnotes.push(curFn);fnIndex.set(curFn.key,footnotes.length);
@@ -471,7 +490,8 @@ function buildPaper(d,v,pages){
    }
    // 额外兜底：位于页底 y>72 且带明显文献著录特征（[M]/[J]/[D]/[C]、Publisher/Press/pp./vol. 等）且紧邻结尾括号的行，直接视作脚注！
    const looksLikeFnCite=row.y>68&&!inRefs&&(/\[(?:M|J|D|C|R|N|EB\/OL)\]/i.test(t)||/(?:University\s+Press|Press,\s*\d{4}|第\s*\d+\s*页|转引自|参见|载《|见《|同上)/.test(t));
-   if(looksLikeFnCite&&(fnRowsThisPage.length||row.y>74)){
+   // 正文里也会写“可见《……》”“第 3 页”：字号明显小，或紧跟在同一栏的脚注下面，才归脚注
+   if(looksLikeFnCite&&(row.h<medH*.93||fnRowsThisPage.some(r=>r.col===row.col&&r.y<row.y&&row.y-r.b<medH*1.4))){
     if(curFn){
      const a=curFn.text.slice(-1),b=t[0];
      curFn.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+t;
@@ -565,47 +585,51 @@ function buildPaper(d,v,pages){
    const prevSeg=byBandCol[si-1];
    const isSameBandRight=prevSeg&&seg.col%10===2&&prevSeg.col%10===1&&Math.floor(seg.col/10)===Math.floor(prevSeg.col/10);
    let curP=null,prev=null;
+   const glue=(p,r)=>{const a=p.text.slice(-1),b=r.text[0];if(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b))p.text+=' ';
+    if((p.joins?.at(-1)?.page||p.page)!==pg)(p.joins||=[]).push({at:p.text.length,page:pg}); // 从这个字起属于第 pg 页
+    p.text+=r.text;p.hs?.push(r.h)};
    for(let ri=0;ri<rows.length;ri++){
     const r=rows[ri];
     if(r.isRefHead)continue;
-    const hl=headingLevel(r.text);
+    // 一段还没写完、上一行又写到了行尾：这一行开头的“一、二幕”“谱例3”只是换行换到这里，不是标题或题注
+    const midPara=prev&&curP&&!isEnd(prev.text)&&prev.r>colR-3.2&&r.y-prev.b<medH*1.1;
+    const hl=midPara?0:headingLevel(r.text);
     if(hl){
      if(curP){blocks.push(curP);curP=null}
      blocks.push({type:hl===2?'h2':'h3',page:pg,text:r.text,y:r.y,b:r.b,col:seg.col});
      prev=null;continue;
     }
-    if(isCaptionLine(r.text)){
+    if(!midPara&&isCaptionLine(r.text)){
      if(curP){blocks.push(curP);curP=null}
      blocks.push({type:'cap',page:pg,text:r.text,y:r.y,b:r.b,x:r.x,r:r.r,col:seg.col});
      prev=null;continue;
     }
     const indented=r.x>baseX+2.3;
-    const prevHardEnd=!prev||/[。！？：；”’》）\]\.!?]$/.test(prev.text)||prev.r<colR-5.5;
+    const sameLine=prev&&r.x>=prev.r-.5&&Math.abs(r.y-prev.y)<=Math.max(.7,medH*.5); // 同一行里隔开的后半截
+    const prevHardEnd=!prev||/[。！？：；”’》）\]\.!?][①-⑳]*$/.test(prev.text)||prev.r<colR-5.5;
     const startsWithCont=/^[a-z,;:\)）\]》”’]/.test(r.text);
     // 同页跨栏续接 + 跨页无痕续接：若上一块是未收尾正文段且本段首行非缩进（或续接标点/小写开头），无缝拼回同一段！
     const isPageFirstRow=si===0&&ri===0;
     if(((ri===0&&isSameBandRight)||isPageFirstRow)&&(!indented||startsWithCont)){
      const tail=blocks.at(-1);
-     if(tail&&tail.type==='p'&&!/[。！？：；”’》）]$/.test(tail.text)){
+     if(tail&&tail.type==='p'&&!/[。！？…!?][”’"》）)\]]*[①-⑳]*$/.test(tail.text)){
       curP=tail;blocks.pop();
-      const a=curP.text.slice(-1),b=r.text[0];
-      curP.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+r.text;
-      if(tail.page===pg)curP.b=Math.max(curP.b,r.b);
-      else curP.crossPages=true;
+      glue(curP,r);
+      if(tail.page===pg){curP.b=Math.max(curP.b,r.b);if(!isPageFirstRow)curP.cross=true}
+      else curP.cross=true;
       prev=r;continue;
      }
     }
-    const prevEnded=prev&&/[。！？：:”’》）]$/.test(prev.text)&&prev.r<colR-9.5;
+    const prevEnded=prev&&/[。！？：:”’》）][①-⑳]*$/.test(prev.text)&&prev.r<colR-9.5;
     const bigGap=prev&&(r.y-prev.b)>Math.max(3.2,medH*2.45);
     // 只有上一行已收尾或明显留白/空距，缩进才算新段（杜绝英文书名换行误缩进！）
-    const startNewPara=!curP||bigGap||prevEnded||(indented&&prevHardEnd&&!startsWithCont);
+    const startNewPara=!curP||!sameLine&&(bigGap||prevEnded||(indented&&prevHardEnd&&!startsWithCont));
     if(startNewPara){
      if(curP)blocks.push(curP);
-     curP={type:'p',page:pg,text:r.text,y:r.y,b:r.b,col:seg.col};
+     curP={type:'p',page:pg,text:r.text,y:r.y,b:r.b,col:seg.col,ind:indented,hs:[r.h],medH};
     }else{
-     const a=curP.text.slice(-1),b=r.text[0];
-     curP.text+=(/[A-Za-z0-9]/.test(a)&&/[A-Za-z0-9]/.test(b)?' ':'')+r.text;
-     curP.b=Math.max(curP.b,r.b);
+     glue(curP,r);
+     if((curP.joins?.at(-1)?.page||curP.page)===curP.page)curP.b=Math.max(curP.b,r.b);
     }
     prev=r;
    }
@@ -677,7 +701,11 @@ function buildPaper(d,v,pages){
   }else{
    bi++;
    const el=h(blk.type,{'data-i':String(bi),'data-page':String(blk.page),'data-y':String(blk.y||0),'data-b':String(blk.b||0),'data-col':String(blk.col||0)});
-   el.append(renderInline(blk.text,blk.page));
+   // 一段跨了页：在接缝处放一个看不见的页码记号，翻页、续读、批注页码和注号都认它
+   let from=0,pgAt=blk.page;
+   for(const j of blk.joins||[]){el.append(renderInline(blk.text.slice(from,j.at),pgAt),h('span',{class:'mp-pg','data-page':String(j.page)}));from=j.at;pgAt=j.page}
+   el.append(renderInline(blk.text.slice(from),pgAt));
+   if(blk.type==='p'){if(blk.ind)el.dataset.ind='1';if(blk.cross)el.dataset.cross='1';const n=blk.hs?.length;if(n)el.dataset.s=(blk.hs.reduce((a,b)=>a+b,0)/n/blk.medH).toFixed(2)}
    article.append(el);
   }
  }
@@ -885,14 +913,19 @@ function detectFigureRegions(ctx,W,H,layout){
  // 浅灰表格细线专用更敏感阈值（抓住 #c0c0c0-#dcdcdc 的全框网格线）
  const gridThr=Math.max(140,bgLum-14);
 
- const hLines=findHorizontalLines(px,sampleW,sampleH,inkThr);
- const hGridLines=findHorizontalLines(px,sampleW,sampleH,gridThr);
+ // 缩小以后，一行字的笔画会连成一条“线”：落在文字行中间的都不是横线
+ const lineRows=(layout.allRows||layout.bodyRows.concat(layout.fnRows||[])).filter(r=>r.text.length>=4);
+ const inText=l=>lineRows.some(r=>{const m=(r.b-r.y)*.2,w=Math.min(l.x1p,r.r)-Math.max(l.x0p,r.x);return l.yp>r.y+m&&l.yp<r.b-m&&w>(l.x1p-l.x0p)*.6});
+ const hLines=findHorizontalLines(px,sampleW,sampleH,inkThr).filter(l=>!inText(l));
+ const hGridLines=findHorizontalLines(px,sampleW,sampleH,gridThr).filter(l=>!inText(l));
 
  // 1) 检测页面底部的「脚注分隔短横线」（位于 y=56..90%、宽度 10%..44%、左端靠左边界）
  let fnRuleY=null;
  let fnRuleX1=100;
+ // 同一起点、差不多长的线上下还有，是五线谱或表格线，不是脚注横线
+ const twin=l=>hLines.some(q=>q!==l&&Math.abs(q.yp-l.yp)>.2&&Math.abs(q.yp-l.yp)<14&&Math.abs(q.x0p-l.x0p)<2.5&&Math.abs(q.wp-l.wp)<4);
  for(const l of hLines){
-  if(l.yp>56&&l.yp<90&&l.wp>=10&&l.wp<=46&&l.x0p<18){
+  if(l.yp>56&&l.yp<90&&l.wp>=10&&l.wp<=46&&l.x0p<18&&!twin(l)){
    fnRuleY=l.yp;fnRuleX1=l.x1p;break;
   }
  }
@@ -1136,7 +1169,7 @@ async function extractFiguresForPage(layout){
    const res=await cropAndNormalize(srcCanvas,reg);
    if(res)out.push({...res,y0:reg.y0,y1:reg.y1,x0:reg.x0,x1:reg.x1,full:!!reg.full,tag:reg.tag||'full',kind:reg.kind||'fig'});
   }
-  return{figs:out,fnRuleY:det.fnRuleY};
+  return{figs:out,fnRuleY:det.fnRuleY,fnCol:layout.twoCol&&det.fnRuleY&&det.fnRuleX1<54?1:0};
  }finally{
   URL.revokeObjectURL(url);
  }

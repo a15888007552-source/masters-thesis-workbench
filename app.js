@@ -1516,7 +1516,7 @@ function paperNoteBody88(t){
 function paperWrap88(root,quote,cls,id,page){
  if(!quote)return null;
  let blks=[...root.querySelectorAll('p,h2,h3,li,td,th,figcaption')];
- if(page){const here=b=>b.dataset.page===String(page);blks=[...blks.filter(here),...blks.filter(b=>!here(b))]} // 同一个词前面也有时，先认笔记所在那一页
+ if(page){const here=b=>b.dataset.page===String(page)||!!b.querySelector(`.mp-pg[data-page="${page}"]`);blks=[...blks.filter(here),...blks.filter(b=>!here(b))]} // 同一个词前面也有时，先认笔记所在那一页
  // 先按原样找；正文里有换行或连续空格时，再把空白折成一个找一遍
  const need=quote.replace(/\s+/g,' ').trim(),exact=blk=>{const at=blk.textContent.indexOf(quote);return at<0?null:[at,at+quote.length]};
  const loose=blk=>{const tx=blk.textContent;if(!need||!/\s\s|[^\S ]/.test(tx))return null;let s='';const map=[];for(let i=0;i<tx.length;i++){const w=/\s/.test(tx[i]);if(w&&s.endsWith(' '))continue;s+=w?' ':tx[i];map.push(i)}const k=s.indexOf(need);return k<0?null:[map[k],map[k+need.length-1]+1]};
@@ -1772,7 +1772,7 @@ function viewPaper(r){
  node._place=place;
  if(pid==='shuogeishuiting'&&online18&&outlineKey19&&!r?.body){
   const key=outlineKey19;
-  const listen=()=>import('./listen/player.js?v=5').then(m=>m.mount({
+  const listen=()=>import('./listen/player.js?v=6').then(m=>m.mount({
    node,article,h,place,open:(bytes,label)=>open18(key,bytes,label),
    decodeStage:async b=>JSON.parse(decode18(await unpack(await open18(key,b,'stage-index76'))))
   })).catch(()=>{
@@ -3095,8 +3095,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
     const yrM=paren.match(/(活跃于\s*(?:约\s*)?\d{3,4}(?:\s*[—–-]\s*(?:约\s*)?\d{2,4})?|\d{3,4}\s*[—–-]\s*\d{3,4})/);
     if(yrM)out.life=yrM[1].replace(/\s+/g,'');
    }
-   const bpM=paren.match(/(?:生于|出生于|出生在)\s*([^，,；;。0-9（）()\n]{2,18})/)||paren.match(/\bb\.?\s+([A-ZÀ-ÖØ-Þ][A-Za-zÀ-öø-ÿ'’.\- ]{1,22})/);
-   if(bpM)out.place=bpM[1].trim().replace(/[的之]$/,'');
+   const born=bornAt(paren);if(born)out.place=born;
    const natM=after.match(/^(意大利|德国|德意志|奥地利|法国|英国|英格兰|苏格兰|威尔士|爱尔兰|美国|俄国|俄罗斯|苏联|波兰|捷克|波希米亚|摩拉维亚|斯洛伐克|匈牙利|西班牙|葡萄牙|荷兰|尼德兰|比利时|佛兰德|瑞士|瑞典|挪威|丹麦|芬兰|冰岛|希腊|罗马尼亚|保加利亚|塞尔维亚|克罗地亚|乌克兰|立陶宛|拉脱维亚|爱沙尼亚|土耳其|以色列|犹太|日本|中国|韩国|朝鲜|印度|菲律宾|越南|印尼|泰国|伊朗|埃及|加拿大|澳大利亚|新西兰|巴西|阿根廷|墨西哥|智利|古巴|哥伦比亚|委内瑞拉|南非)(?:裔[\u4e00-\u9fff]{1,4})?/);
    if(natM){
     out.nat=natM[0];
@@ -3124,13 +3123,26 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   }
   return out;
  };
+ // 出生地：日期写在地名前面、后面都认；“大约”“不早于”、月份不算地名
+ const bornAt=paren=>{
+  const seg=paren.split(/[；;]|[，,]\s*(?=卒于|逝于|\bd\.?\s)/).find(x=>/生于|出生在|\bb\.?\s/.test(x));
+  if(!seg)return '';
+  const zh=seg.match(/(?:生于|出生在)([^]*)$/),raw=zh?zh[1]:seg.replace(/^[^]*?\bb\.?\s+/,'');
+  const place=raw
+   .replace(/(?:大约|约|不早于|不晚于|可能|\bc\.?)?\s*\d{3,4}\s*(?:[/／—–-]\s*\d{1,4}\s*)?年?(?:\s*\d{1,2}\s*月)?(?:\s*\d{1,2}\s*日)?(?:左右|前后|之前|以前|之后|以后|前|后)?/g,'，')
+   .replace(/\d{1,2}\s*世纪[^，,]*/g,'，').replace(/\d{1,2}\s*月(?:\s*\d{1,2}\s*日)?/g,'，')
+   .replace(/\b(?:\d{1,2}\s+)?(?:Jan|Feb|March|April|May|June|July|Aug|Sept|Oct|Nov|Dec)[a-z]*\b\.?(?:\s*\d{1,2}\b)?/g,'，')
+   .split(/[，,（(。]/).map(x=>x.replace(/[?？\s的之]+$/,'').trim()).find(Boolean)||'';
+  return place.length>=2&&place.length<=24&&!/\d|不详|未知|不明|世纪|大约|不早于|不晚于|可能|\?|？/.test(place)?place:''
+ };
+ // 目录里没标时代的，按这个人的盛年推：出生加 35 年，只有卒年就往前退，写“活跃于”的直接用
  const inferEra=lifeStr=>{
-  const m=String(lifeStr||'').match(/(\d{3,4})/);
+  const s=String(lifeStr||''),m=s.match(/(\d{3,4})/);
   if(!m)return '';
-  const y=parseInt(m[1],10);
-  if(y<1420)return '古代与中世纪';
+  const y=parseInt(m[1],10)+(/活跃|fl/i.test(s)?0:/^\s*(?:卒于|[—–-]|d\b)/i.test(s)?-20:35);
+  if(y<1415)return '古代与中世纪';
   if(y<1600)return '文艺复兴';
-  if(y<1750)return '巴洛克';
+  if(y<1749)return '巴洛克';
   if(y<1820)return '古典主义';
   if(y<1900)return '浪漫主义';
   if(y<1980)return '20世纪';
@@ -3155,6 +3167,7 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
      if(ht.length>=2&&((rz&&(rz.includes(ht)||ht.includes(rz)))||(rt&&ht.length>=4&&(rt.includes(ht)||ht.includes(rt))))){nameSc=Math.max(nameSc,9)}
     }
     if(nameSc<9)continue;
+    if(hints.length>1&&hints.includes(rt)&&rz&&hints.includes(rz))nameSc+=4; // 同页两条译名相同时，原文名也对上的才是它
     const pageBonus=pageNum?(r.p===pageNum?25:Math.abs(r.p-pageNum)<=1?10:0):0;
     const sc=nameSc+pageBonus;
     if(sc>bestSc){bestSc=sc;best=r;}
@@ -3172,8 +3185,9 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
    const hasRange=v=>/\d{3,4}\s*[—–-]\s*\d{2,4}/.test(String(v||''));
    const life=hasRange(c.life)&&!hasRange(lf.life)?c.life:(lf.life||c.life||'');
    const nat=c.nat||lf.nat||'';
-   const place=lf.place||'';
-   const era=c.era||inferEra(life)||'';
+   const person=!c.cat||c.cat==='人物'||c.cat==='其他';
+   const place=person?lf.place||'':'';
+   const era=c.era||(person?inferEra(life):'');
    const gen=c.gen||'';
    const rawGenre=c.genre||'';
    const cleanRawGenre=(rawGenre&&rawGenre!=='音乐家'&&rawGenre!=='人物'&&rawGenre!=='未知')?rawGenre:'';
@@ -4035,7 +4049,9 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
 
  function pageAnchor(pgNum){
-  return article.querySelector(`[data-page="${pgNum}"]`)||article.querySelector('p,h2,h3')||article
+  // 这一页没有单独的段落时，停在它前面最近的一页
+  for(let n=+pgNum||1;n>0;n--){const el=[...article.querySelectorAll(`[data-page="${n}"]`)].find(x=>!x.closest('.pp-back'));if(el)return el}
+  return article.querySelector('p,h2,h3')||article
  }
 
  function unwrapMarks(){
@@ -4149,9 +4165,11 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  article.addEventListener('mouseup',()=>setTimeout(()=>{
   const sel=getSelection(),t=sel.toString().trim();pickBar.hidden=true;pick=null;
   if(!t||t.length<2||sel.rangeCount<1)return;
-  const rng=sel.getRangeAt(0),blkOf=x=>(x.nodeType===1?x:x.parentElement)?.closest('p,h2,h3,li');
+  const rng=sel.getRangeAt(0),blkOf=x=>(x.nodeType===1?x:x.parentElement)?.closest('p,h2,h3,li,figcaption');
   const b1=blkOf(rng.startContainer);if(!b1||b1!==blkOf(rng.endContainer)||!article.contains(b1))return;
-  const pgNum=parseInt(b1.dataset.page,10)||curPg;
+  // 段落跨页时，按划选开头前面最近的页码记号算页
+  const before=[...b1.querySelectorAll('.mp-pg')].filter(m=>rng.comparePoint(m,0)<0).at(-1);
+  const pgNum=parseInt((before||b1.closest('[data-page]'))?.dataset.page,10)||curPg;
   pick={quote:sel.toString().replace(/\s+/g,' ').trim(),rect:rng.getBoundingClientRect(),blk:b1,page:pgNum};
   if(!pickBar.isConnected)document.body.append(pickBar);
   const bw=268;
@@ -4168,7 +4186,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   const wide=matchMedia('(min-width:1180px)').matches;node.classList.toggle('pp-narrow',!wide);
   for(const c of cards){
    if(wide){if(c.card.parentNode!==(c.side==='right'?railR:railL))(c.side==='right'?railR:railL).append(c.card)}
-   else{const blk=c.mark.closest('p,h2,h3,.mp-page-break,.pp-head')||c.mark;if(c.card.previousElementSibling!==blk&&!blk.nextElementSibling?.contains(c.card))blk.after(c.card)}
+   else{const blk=c.mark.closest('figure,p,h2,h3,.mp-page-break,.pp-head')||c.mark;if(c.card.previousElementSibling!==blk&&!blk.nextElementSibling?.contains(c.card))blk.after(c.card)}
   }
   if(!wide){if(again.length)light(again,how);return}
   const z=(article.getBoundingClientRect().height/article.offsetHeight)||1;
@@ -4314,10 +4332,23 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   }
  };
  /* 把误留在页底正文里的脚注段落按原页纵坐标顺序挪去文末注释区（若同页已有兜底碎片则按 y 升序合成为完整一条） */
- const moveTrailingFnToBack=(pg,fnRuleY)=>{
-  if(!fnRuleY)return;
-  const moved=[...article.querySelectorAll(`p[data-page="${pg}"]:not(.pp-cap)`)].filter(p=>parseFloat(p.dataset.y||'0')>=fnRuleY-0.6);
-  if(!moved.length)return;
+ // 一段跨了页，只动本页这一截：把记号后面的字拆成下一页自己的段落
+ const splitAtPage=p=>{
+  const m=p.querySelector('.mp-pg');if(!m)return;
+  const r=document.createRange();r.setStartBefore(m);r.setEndAfter(p.lastChild);
+  const next=h('p',{'data-page':m.dataset.page,'data-y':'0','data-b':'0','data-col':p.dataset.col||'0'});next.append(r.extractContents());next.querySelector('.mp-pg')?.remove();
+  p.after(next);delete p.dataset.cross
+ };
+ const isFnText=p=>/^[①-⑳※*]/.test(p.textContent.trim())||/\[(?:M|J|D|C|R|N|EB\/OL)\]|University\s+Press|出版社|第\s*\d+(?:[-—–]\d+)?\s*页|转引自|同上|\bpp?\.\s*\d/i.test(p.textContent);
+ const moveTrailingFnToBack=(pg,fnRuleY,fnCol)=>{
+  if(!fnRuleY)return false;
+  // 横线只管它那一栏；字号跟正文一样、又不像文献的，是正文，不搬
+  const moved=[...article.querySelectorAll(`p[data-page="${pg}"]:not(.pp-cap)`)].filter(p=>{
+   const c=parseInt(p.dataset.col||'0',10)%10;
+   return parseFloat(p.dataset.y||'0')>=fnRuleY-0.6&&(!fnCol||!c||c===fnCol)&&(parseFloat(p.dataset.s||'1')<.93||isFnText(p));
+  });
+  if(!moved.length)return false;
+  for(const p of moved)splitAtPage(p);
   let back=article.querySelector('.pp-back');
   if(!back){back=h('section',{class:'pp-back'});article.append(back)}
   let ol=back.querySelector('.pp-notes');
@@ -4325,25 +4356,19 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    ol=h('ol',{class:'pp-notes mp-notes'});
    back.prepend(h('h2',{},'注释'),ol);
   }
+  // 整段搬节点，不只抄文字：划过的高亮和注号跟着走
+  const gap=(a,b)=>/[A-Za-z0-9]$/.test(a)&&/^[A-Za-z0-9]/.test(b)?' ':'';
+  const bits=document.createDocumentFragment();
   const movedY=Math.min(...moved.map(p=>parseFloat(p.dataset.y||'99')));
-  const movedTxt=moved.map(p=>p.textContent.trim()).filter(Boolean).join('');
-  if(movedTxt){
-   const sameExtra=[...ol.querySelectorAll(`li[data-page="${pg}"][data-sym="※"]`)][0];
-   if(sameExtra){
-    const exY=parseFloat(sameExtra.dataset.y||'99');
-    const pEl=sameExtra.querySelector('p');
-    const pgSpan=pEl?.querySelector('.mp-fn-pg');
-    if(pgSpan)pgSpan.remove();
-    const exTxt=(pEl?.textContent||'').trim();
-    const joinPair=(a,b)=>a&&b&&/[A-Za-z0-9]/.test(a.slice(-1))&&/[A-Za-z0-9]/.test(b[0])?a+' '+b:a+b;
-    const combined=movedY<=exY?joinPair(movedTxt,exTxt):joinPair(exTxt,movedTxt);
-    sameExtra.dataset.y=String(Math.min(movedY,exY));
-    if(pEl)pEl.replaceChildren(combined,h('span',{class:'mp-fn-pg'},`　（第 ${pg} 页）`));
+  for(const p of moved){bits.append(gap(bits.textContent,p.textContent));while(p.firstChild)bits.append(p.firstChild)}
+  if(bits.textContent.trim()){
+   const sameExtra=ol.querySelector(`li[data-page="${pg}"][data-sym="※"]`),pEl=sameExtra?.querySelector('p');
+   if(pEl){
+    const pgSpan=pEl.querySelector('.mp-fn-pg'),exY=parseFloat(sameExtra.dataset.y||'99');pgSpan?.remove();
+    if(movedY<=exY){bits.append(gap(bits.textContent,pEl.textContent));pEl.prepend(bits)}else pEl.append(gap(pEl.textContent,bits.textContent),bits);
+    sameExtra.dataset.y=String(Math.min(movedY,exY));if(pgSpan)pEl.append(pgSpan);
    }else{
-    const nextIdx=ol.children.length+1;
-    const li=h('li',{id:'pp-fn-'+nextIdx,'data-page':String(pg),'data-y':String(movedY),'data-sym':'·'},
-     h('p',{},movedTxt,h('span',{class:'mp-fn-pg'},`　（第 ${pg} 页）`))
-    );
+    const li=h('li',{id:'pp-fn-'+(ol.children.length+1),'data-page':String(pg),'data-y':String(movedY),'data-sym':'·'},h('p',{},bits,h('span',{class:'mp-fn-pg'},`　（第 ${pg} 页）`)));
     const after=[...ol.children].find(x=>{
      const xp=parseInt(x.dataset.page||'999',10),xy=parseFloat(x.dataset.y||'99');
      return xp>pg||(xp===pg&&xy>movedY);
@@ -4352,11 +4377,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    }
   }
   for(const p of moved)p.remove();
+  return true
  };
 
  /* 真表格 / 五线谱插位时，剔除落在图形框内部的散碎 OCR 单元格/音符文字（避免重复或糊成一坨！） */
+ // 返回 false：框里其实是整段正文，不是表格，这张图不要
  const clearCoveredText=(pg,fig)=>{
-  if(fig.kind!=='table'&&fig.kind!=='score')return;
+  if(fig.kind!=='table'&&fig.kind!=='score')return true;
+  const hit=[];
   const pageEls=[...article.querySelectorAll(`p[data-page="${pg}"]:not(.pp-cap)`)];
   for(const el of pageEls){
    const ey=parseFloat(el.dataset.y||'0'),eb=parseFloat(el.dataset.b||String(ey));
@@ -4366,20 +4394,34 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    const mid=(ey+eb)/2;
    const overlap=Math.min(fig.y1+1.5,eb)-Math.max(fig.y0-1.5,ey);
    const eh=Math.max(0.8,eb-ey);
-   if((ey>=fig.y0-2.2&&eb<=fig.y1+2.2)||(mid>=fig.y0-1.5&&mid<=fig.y1+1.5)||overlap>eh*0.38){el.remove()}
+   if((ey>=fig.y0-2.2&&eb<=fig.y1+2.2)||(mid>=fig.y0-1.5&&mid<=fig.y1+1.5)||overlap>eh*0.38)hit.push(el)
   }
+  const prose=el=>{const t=el.textContent.replace(/\s+/g,'');return t.length>=25&&/[。；]/.test(t)&&(t.match(/[\u3400-\u9fff]/g)||[]).length>t.length*.6};
+  if(fig.kind==='table'){
+   const all=hit.map(x=>x.textContent).join('').replace(/\s+/g,''),stops=(all.match(/[。；！？]/g)||[]).length;
+   if(all.length>=120&&stops>=all.length/70)return false
+  }
+  for(const el of hit){
+   if(el.dataset.cross&&!el.querySelector('.mp-pg'))continue; // 跨栏的一段，另一半在图外面
+   const inside=parseFloat(el.dataset.y||'0')>=fig.y0-1.2&&parseFloat(el.dataset.b||el.dataset.y||'0')<=fig.y1+1.2;
+   if(prose(el)&&(fig.kind==='score'||!inside))continue; // 两行谱之间的正文、只有一角碰到表格的段落都留着
+   splitAtPage(el);el.remove();cleared=true
+  }
+  return true
  };
 
  /* 移除页底漏网脚注或表格残渣后，把被它们临时隔开的前后两半跨页句子无缝拼回同一自然段 */
+ let cleared=false;
  const stitchBrokenAcross=(pg)=>{
-  const nextFirst=article.querySelector(`p[data-page="${pg+1}"]:not(.pp-cap)`);
-  if(!nextFirst)return;
+  const nextFirst=[...article.querySelectorAll(`[data-page="${pg+1}"]`)].find(x=>!x.closest('.pp-back'));
+  if(!nextFirst||nextFirst.tagName!=='P'||nextFirst.classList.contains('pp-cap')||nextFirst.dataset.ind)return; // 空两格开头的是新的一段
   const prev=nextFirst.previousElementSibling;
   if(!prev||prev.tagName!=='P'||prev.classList.contains('pp-cap'))return;
   const pt=prev.textContent.trim(),nt=nextFirst.textContent.trim();
-  if(!pt||!nt||/[。！？：；”’》）]$/.test(pt))return;
+  if(!prev.dataset.page||!pt||!nt||/[。！？：；…!?][”’"》）)\]]*[①-⑳]*$/.test(pt))return;
   const joinSp=/[A-Za-z0-9]/.test(pt.slice(-1))&&/[A-Za-z0-9]/.test(nt[0]);
   if(joinSp)prev.append(' ');
+  prev.append(h('span',{class:'mp-pg','data-page':String(pg+1)}));prev.dataset.cross='1';
   while(nextFirst.firstChild)prev.append(nextFirst.firstChild);
   nextFirst.remove();
  };
@@ -4391,18 +4433,21 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
     if(!figAlive)return;
     const figs=Array.isArray(res)?res:(res?.figs||[]);
     const fnRuleY=Array.isArray(res)?null:res?.fnRuleY;
-    if(fnRuleY)moveTrailingFnToBack(layout.page,fnRuleY);
+    cleared=false;
+    if(moveTrailingFnToBack(layout.page,fnRuleY,res?.fnCol))cleared=true;
     if(figs.length){
-     for(const fg of figs){clearCoveredText(layout.page,fg);insertFigure(layout.page,fg)}
+     for(const fg of figs)if(clearCoveredText(layout.page,fg))insertFigure(layout.page,fg)
     }else if(layout.sparsePage){
      const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
      if(slot)slot.replaceChildren(h('div',{class:'mp-fig-loading'},'本页未检出正文或图像'));
     }
-    stitchBrokenAcross(layout.page);
-    if(layout.page>1)stitchBrokenAcross(layout.page-1);
-    requestAnimationFrame(place);
+    if(cleared){stitchBrokenAcross(layout.page);if(layout.page>1)stitchBrokenAcross(layout.page-1)}
+    // 批注挂着的那句被搬走或换掉了，重新挂一次；写到一半的不动
+    if(cards.some(c=>!article.contains(c.mark))){const y=scrollY;renderCards();requestAnimationFrame(()=>requestAnimationFrame(()=>scrollTo(0,y)))}
+    else requestAnimationFrame(place);
    }).catch(()=>{
     if(!figAlive)return;
+    if(!layout.tried){layout.tried=true;figDone.delete(layout.page)} // 断网没取到的，滚回来再取一次
     const slot=article.querySelector(`.mp-fig-pending[data-page="${layout.page}"]`);
     if(slot)slot.replaceChildren(h('button',{type:'button',class:'mp-fig-retry','data-scan-page':String(layout.page)},'原页载入失败，点击查看原页 ↗'));
    }).finally(()=>{figBusy--;pumpFigs()});
@@ -4454,9 +4499,10 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   const tot=Math.max(1,document.documentElement.scrollHeight-innerHeight);
   progBar.style.transform=`scaleX(${Math.min(1,Math.max(0,scrollY/tot))})`;
   // Track current page by visible page markers
-  const markers=[...article.querySelectorAll('[data-page]')];
+  const markers=[...article.querySelectorAll('[data-page]')].filter(el=>!el.closest('.pp-back')),notesTop=article.querySelector('.pp-back')?.getBoundingClientRect().top;
   let pgNow=1;const line=Math.max(140,bar.getBoundingClientRect().bottom+80);
   for(const el of markers){if(el.getBoundingClientRect().top<=line)pgNow=parseInt(el.dataset.page,10)||pgNow;else break}
+  if(notesTop<=line&&notesTop!==0)pgNow=max; // 读到文末注释就是读完了，不按注释里的页码往回记
   if(pgNow!==curPg){
    curPg=pgNow;
    clearTimeout(saveT);
@@ -6516,7 +6562,7 @@ function viewStage76(r){
  const area=h('section',{class:'stage76','aria-label':'歌剧分场'},h('p',{role:'status'},'正在读取分场目录…'));
  const life=new AbortController(),key=outlineKey19;
  current={dispose(){life.abort()}};
- import('./stage76/player.js?v=7').then(m=>{
+ import('./stage76/player.js?v=8').then(m=>{
   if(life.signal.aborted)return;
   return m.mount(area,r.P,life.signal,h,async data=>JSON.parse(decode18(await unpack(await open18(key,data,'stage-index76')))),data=>open18(key,data,'stage76'))
  }).catch(()=>{if(!life.signal.aborted)area.replaceChildren(h('p',{},'分场目录暂时无法载入。'),btn('重试',routeNow))});
@@ -6591,7 +6637,7 @@ function viewRT(){
  const resizer=new ResizeObserver(measure);resizer.observe(document.querySelector('.wb-head'));
  requestAnimationFrame(measure);
  (async()=>{
-  if(!window.mountPartners)await import('./roundtable/room.js?v=guard127');
+  if(!window.mountPartners)await import('./roundtable/room.js?v=guard137');
   const auth=invitation?null:JSON.parse(decode18(await open18(outlineKey19,bytes18('073wR8H-AMW7PQMS4-qYett06AWJlTuVumtNg0yfCdeSvUanQ8vPMT3IztWnEgC_YXwF-DR-ppLUnfjBcNFEhsVC9Yb-xSa-GRwfTq-2jNI997aiUlts3W0zY8B9ppYCcWCR8EYY6vvs8AZSGLgabLIIU5un_CYr9mgdLeCUkxZfv0EiNEhtIJ5HfptPybYwpJwobeeZJf19zcR9_Uj5FkZsIXlbmNw9L2pXRyiASZ3TAfj69qMN_TN23vguiz6FZ0hmFWp1ePSGHowK7RYFJxQwQ28yFyurOKZDXNASUnTvtUivM7_DPlp7qjsIuH3YXarGlVGVRXKVrUUa7R7nh7q_blgSSgkm-2qw_oGZLV3WMTEjrPTPcoXqwzVfaf0YlPOmqS_2H8_Lj2FVvjC2GACGTON-by_VdTzn1l_DQcB2NCTLrhEV53HNpmHloDwqGyO9O8IKMicrXSnXNjFB7bA2Pooh5lNPBo0pXVTFqH5-f6oxqHjrcxoYk_cAF80F2h4kR4EY_MJPrsN8I6DpzPjGiO58aRN69EnhCHtAciRes9-0gLRf_uj3vZGloO2xm7tth5DR0yZGATqHnPYRHijlfDW6oplX8Qc-x4FsxnFBSUTQylsR_fYa'),'roundtable26')));
   box.replaceChildren();
   const settings={root:box,host:auth,invite:invitation,context:()=>rtLast,returnTo:hash=>{location.hash=hash},leave:()=>{
