@@ -69,7 +69,7 @@ function route(){
    if(sessionStorage.getItem('wb:swReload')!==location.hash){sessionStorage.setItem('wb:swReload',location.hash);location.reload();return}
   }
   const r=parse(),key=r.name==='doc'?'doc:'+r.id+':'+(r.P.get('v')||''):location.hash.replace(/[?&]edit=1/,'');
-  const go=prevView&&key!==prevView&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const go=prevView&&key!==prevView&&!masters122.hopping&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   prevView=key;
   if(go){document.documentElement.dataset.vt=r.name;document.startViewTransition(routeNow).finished.catch(()=>{}).finally(()=>delete document.documentElement.dataset.vt)}else routeNow()
 }
@@ -85,7 +85,10 @@ function routeNow() {
   if (show === views.home) views.other.replaceChildren();
   if (show === views.other) {
     const fn = { adv: viewAdv, search: viewSearch, nav: viewNav, doc: viewDoc, chapters:viewChapters, paper:viewPaper, opera:viewStage76, roundtable:viewRT, masters:r=>masters122.view(r), data:viewData }[r.name] || view404;
-    views.other.replaceChildren(fn(r));
+    /* 同一位学者换篇：新文章备好之前，旧页头和篇目条留在原处 */
+    const stay=masters122.hopping&&views.other.querySelector('.mp-wrap'),row=stay&&stay.querySelector('.mp-row'),at=row?row.scrollLeft:0,el=fn(r);
+    if(stay){el.querySelector?.('.loading')?.replaceWith(stay);document.body.classList.remove('reading')}
+    views.other.replaceChildren(el);if(row?.isConnected)row.scrollLeft=at;
     if(r.name==='chapters'&&innerWidth<=800)views.other.querySelector('.ch-tree .branch[aria-current]')?.scrollIntoView?.({block:'nearest',inline:'center'});
   }
   hide.hidden = true; show.hidden = false;
@@ -2021,7 +2024,7 @@ async function pic113(d,iv,n,w){
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
- index:()=>once113('masters/index.bin?v=2','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ index:()=>once113('masters/index.bin?v=3','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
@@ -4005,7 +4008,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   h('aside',{class:'pp-side pp-right','aria-label':'总结'},h('div',{class:'pp-col-h'},h('span',{class:'mp-col-title'},h('span',{},'总结')),addRight),railR)
  );
  const progBar=h('i'),node=h('div',{class:'pp'},h('div',{class:'pp-progress','aria-hidden':'true'},progBar),grid);
- const wrap=h('div',{class:'mp-wrap'},bar,node);
+ const wrap=h('div',{class:'mp-wrap'},bar,masters122.strip(d.id,bar),node);
  const svg94=(tag,at)=>{const x=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)x.setAttribute(k,at[k]);return x};
  const wires=svg94('svg',{class:'pp-wires','aria-hidden':'true'});grid.append(wires);
 
