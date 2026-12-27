@@ -10,7 +10,7 @@ const load=()=>wait||=env.index().then(d=>{d.scholars.forEach(s=>S[s.id]=s);d.pa
 const order=(a,b)=>(a.y||9999)-(b.y||9999)||(parseInt(a.iss)||0)-(parseInt(b.iss)||0)||a.t.localeCompare(b.t,'zh');
 const by=id=>D.papers.filter(p=>p.who===id).sort(order),url=(...a)=>'#/masters/'+a.join('/');
 const when=(y,i)=>[y?y+' 年':'',i?!/[月辑卷]/.test(i)?'第 '+i+' 期':i:''].join('');
-const src=p=>[p.au&&p.au!==S[p.who]?.name?p.au:'',p.j,when(p.y,p.iss)].filter(Boolean).join(' · ');
+const src=p=>[p.au&&p.au!==S[p.who]?.name?p.au:'',p.j,when(p.y,p.iss),p.pages?'第 '+p.pages+' 页':''].filter(Boolean).join(' · ');
 const at=(...a)=>{history.replaceState(history.state,'',url(...a));env.shelf(url(...a))};
 const notesOf=()=>D.papers.map(p=>[p,mine(p)]).filter(x=>x[1].length).sort((a,b)=>Math.max(...b[1].map(n=>n.created||0))-Math.max(...a[1].map(n=>n.created||0))).flatMap(([p,ns])=>ns.sort((a,b)=>(a.page||1)-(b.page||1)).map(n=>[p,n]));
 
@@ -32,11 +32,18 @@ const NS='http://www.w3.org/2000/svg',E=(t,a={},...c)=>{const x=document.createE
 const glyph=d=>{const s=E('svg',{viewBox:'-12 -12 24 24',class:'ms-g','aria-hidden':'true'},E('path',{d:G[d]||'M-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0'}));s.style.color=tone(d);return s};
 
 /* —— 版面：左星盘，右书目，底刻度尺 —— */
-function desk(tab,panel,stage,ruler){
+// Keep the printed spelling in citations. Expand names only when searching.
+const variants=[['勃拉姆斯','布拉姆斯','Brahms'],['克尔曼','科尔曼','Kerman'],['布索尼','布佐尼','Busoni'],['塔鲁斯金','塔拉斯金','Taruskin'],['瓦格纳','华格纳','Wagner'],['达尔豪斯','Dahlhaus'],['利盖蒂','Ligeti'],['马勒','Mahler'],['贝多芬','Beethoven'],['沃采克','沃泽克','Wozzeck'],['亚纳切克','雅纳切克','Janáček','Janacek']];
+const forms=t=>variants.find(set=>set.some(x=>x.toLowerCase()===t.toLowerCase()))?.filter(x=>x.toLowerCase()!==t.toLowerCase())||[];
+const compact=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}]+/gu,'');
+function matches(p,terms){
+ const fields=[p.t,p.j,p.au,S[p.who].name,p.dir,p.y,...D.compare.filter(c=>c.p.includes(p.id)).map(c=>c.t)].map(compact);
+ return terms.every(words=>words.some(w=>w&&fields.some(s=>s.includes(w))))}
+function desk(tab,panel,stage,ruler,index){
  if(find&&findAt!==location.hash)find=''; // 从论文退回原处才留着检索结果
- const n=notesOf().length,q=h('input',{type:'search',class:'ms-find',placeholder:'检索论文、学者或刊物','aria-label':'检索论文',value:find,oninput:e=>{find=e.target.value.trim();findAt=location.hash;hits()},onkeydown:e=>{if(e.key==='Escape'){find=q.value='';hits();q.blur()}}}),box=h('div',{class:'ms-desk'+(stage?.classList.contains('ms-rail')?' slim':'')},stage,panel),res=h('div',{class:'ms-hits',hidden:true});
- const hits=()=>{const on=!!find,k=find.toLowerCase(),ps=on?D.papers.filter(p=>(p.t+p.j+p.au+p.dir+p.y).toLowerCase().includes(k)).sort(order):[];box.hidden=on;if(ruler)ruler.hidden=on;res.hidden=!on;if(on)res.replaceChildren(h('header',{class:'ms-top'},h('h1',{},find),h('span',{},ps.length+' 篇')),h('div',{class:'ms-list'},ps.map((p,i)=>row(p,i,{name:true,k,icon:true}))))};
- const root=h('div',{class:'ms-shell'},h('header',{class:'ms-bar'},h('nav',{class:'ms-tabs','aria-label':'名师'},[['','名师'],['same','同题'],['notes','笔记',n]].map(([a,t,c])=>h('a',{href:a?url(a):'#/masters','aria-current':a===tab?'page':null,onclick:e=>{if(!find)return;find='';if(a===tab){e.preventDefault();q.value='';hits()}}},t,c?h('small',{},c):null))),q),box,res,ruler);
+ const n=notesOf().length,q=h('input',{type:'search',class:'ms-find',placeholder:'搜全部 '+D.papers.length+' 篇 · 作者、题名、同题','aria-label':'检索论文',value:find,oninput:e=>{find=e.target.value.trim();findAt=location.hash;hits()},onkeydown:e=>{if(e.key==='Escape'){find=q.value='';hits();q.blur()}}}),box=h('div',{class:'ms-desk'+(stage?.classList.contains('ms-rail')?' slim':'')},stage,panel),res=h('div',{class:'ms-hits',hidden:true});
+ const hits=()=>{const on=!!find,k=find.toLowerCase(),terms=k.split(/\s+/).map(t=>[t,...forms(t)].map(compact)),ps=on?D.papers.filter(p=>matches(p,terms)).sort(order):[];box.hidden=on;if(index)index.hidden=on;if(ruler)ruler.hidden=on;res.hidden=!on;if(on)res.replaceChildren(h('header',{class:'ms-top'},h('h1',{},find),h('span',{},ps.length+' 篇')),!ps.length?h('p',{class:'ms-none'},'没有匹配的书目。可用作者姓名加空格和关键词检索，如「杨燕迪 歌剧」。'):h('div',{class:'ms-list'},ps.map((p,i)=>row(p,i,{name:true,k,icon:true}))))};
+ const root=h('div',{class:'ms-shell'},h('header',{class:'ms-bar'},h('nav',{class:'ms-tabs','aria-label':'名师'},[['','名师'],['same','同题'],['notes','笔记',n]].map(([a,t,c])=>h('a',{href:a?url(a):'#/masters','aria-current':a===tab?'page':null,onclick:e=>{if(!find)return;find='';if(a===tab){e.preventDefault();q.value='';hits()}}},t,c?h('small',{},c):null))),index,q),box,res,ruler);
  root.tabIndex=-1;if(find)hits();return root}
 const lit=(t,k)=>{const i=k?t.toLowerCase().indexOf(k):-1;return i<0?t:[t.slice(0,i),h('mark',{},t.slice(i,i+k.length)),t.slice(i+k.length)]};
 function row(p,i,o={}){const n=spot(p),k2=mine(p).length,len=p.pg.length;
@@ -46,14 +53,31 @@ function row(p,i,o={}){const n=spot(p),k2=mine(p).length,len=p.pg.length;
   h('span',{class:'ms-s'},k2?h('i',{},'笔记 '+k2):null,n.at?h('span',{class:'ms-go'},n.at+' / '+len,h('u',{style:'--g:'+n.at/len})):h('span',{},len+' 页')))}
 
 /* —— 星盘：内圈是分组，论文标题像刻在盘上一样放射；三点钟方向开一个视窗，转到哪篇就放大哪篇 —— */
-const ease=t=>1-Math.pow(1-t,3),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),cw=c=>/[\u2010-\u2027\u2e80-\uffff]/.test(c)?1:.56,wide=t=>[...t].reduce((n,c)=>n+cw(c),0);
+const ease=t=>1-Math.pow(1-t,3),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),cw=c=>/[\u2010-\u2027\u2500-\u25ff\u2e80-\uffff]/.test(c)?1:.56,wide=t=>[...t].reduce((n,c)=>n+cw(c),0);
 const cut=(t,n)=>{if(wide(t)<=n)return t;let s='',w=0;for(const c of t){w+=cw(c);if(w>n-1)break;s+=c}return s.replace(/[《“‘（(、，：—\s]+$/,'')+'…'};
+/* 标题断行：按词断，书名号不拆，优先断在标点处，各行尽量一样长 */
+const words=typeof Intl!=='undefined'&&Intl.Segmenter?new Intl.Segmenter('zh',{granularity:'word'}):null;
+function bits(t,max){const T=[];let end=0,n=0;
+ for(const w of words?[...words.segment(t)].map(x=>x.segment):[...t]){const p=T[T.length-1];
+  if(p!=null&&(n<end||/^[》”’）)\]〕】，。、：:；;！？!?…—─·.\s-]/.test(w)||/^(?:[史性学化论家者式派]|主义|时期|时代|世纪|年代)$/.test(w)||/[《“‘（(\[〔【·]$/.test(p)||/^[新旧非超反]$/.test(p)))T[T.length-1]+=w;else T.push(w);
+  if(n>=end&&/^[《“（(]/.test(w)){const q=t.indexOf({'《':'》','“':'”','（':'）','(':')'}[w[0]],n);if(q>n&&wide(t.slice(n,q+1))<=Math.min(16,max*.8))end=q+1}n+=w.length}
+ return T}
+function lay(t,max){
+ if(wide(t)<=max)return[t];const T=bits(t,max);
+ const L=T.map(wide),all=wide(t);if(L.some(w=>w>max))return null;
+ let best=null;for(let n=Math.ceil(all/max);n<=Math.ceil(all/max)+1;n++){const mean=all/n,memo=new Map();
+  const go=(i,k)=>{if(k===0)return i===T.length?[0,[]]:null;const key=i*9+k;if(memo.has(key))return memo.get(key);let w=0,b=null;
+   for(let j=i;j<T.length;j++){w+=L[j];if(w>max)break;const q=go(j+1,k-1);if(!q)continue;const end=j===T.length-1,soft=end||/[：:；;—─]\s*$/.test(T[j])?0:/[》”，。、\s]$/.test(T[j])||/^[《“]/.test(T[j+1])?.06:.17,c=((w-mean)/mean)**2+soft+(!end&&/^[的与和及之中]/.test(T[j+1])?.12:0)+q[0];if(!b||c<b[0])b=[c,[T.slice(i,j+1).join(''),...q[1]]]}
+   memo.set(key,b);return b};
+  const g=go(0,n);if(g&&(!best||g[0]+.18<best[0]))best=g}
+ return best&&best[1]}
 function dial(m){
  const stage=h('section',{class:'ms-stage'}),svg=E('svg',{class:'ms-dial',role:'group','aria-label':m.name}),card=h('div',{class:'ms-card'}),hint=h('div',{class:'ms-tip','aria-hidden':'true'});
- const L={plate:E('g',{class:'plate'}),ticks:E('path',{class:'ticks'}),majors:E('path',{class:'majors'}),wedge:E('path',{class:'wedge'}),arcs:E('g',{class:'arcs'}),rays:E('g',{class:'rays'}),win:E('g',{class:'win'}),core:E('g',{class:'core'})};
+ const uid='msv'+(dial.n=(dial.n||0)+1),stop=(o,a)=>E('stop',{offset:o,'stop-opacity':a}),veil=E('rect',{class:'veil',fill:`url(#${uid}g)`});
+ const L={defs:E('defs',{},E('linearGradient',{id:uid+'g',x1:0,y1:0,x2:0,y2:1},stop(0,0),stop(.1,.16),stop(.24,.84),stop(.32,1),stop(.68,1),stop(.76,.84),stop(.9,.16),stop(1,0))),plate:E('g',{class:'plate'}),ticks:E('path',{class:'ticks'}),majors:E('path',{class:'majors'}),veil,arcs:E('g',{class:'arcs'}),rays:E('g',{class:'rays'}),win:E('g',{class:'win'}),core:E('g',{class:'core'})};
  svg.append(...Object.values(L));stage.append(svg,card,hint);
- let W=0,H=0,cx=0,cy=0,R=0,N=1,K=0,items=[],groups=[],pos=0,to=0,vel=0,raf=0,last=0,open=0,openAt=0,mix=1,mixAt=0,shown='',hot='',pick='',drag=null,snap=0,dead=false,hold=false;
- const R0=()=>R*.385,A=12.5;
+ let W=0,H=0,cx=0,cy=0,R=0,N=1,K=0,items=[],groups=[],pos=0,to=0,vel=0,raf=0,last=0,open=0,openAt=0,mix=1,mixAt=0,shown='',hot='',pick='',drag=null,snap=0,dead=false,hold=false,half=0,room=0,A=12.5,cw0=0;
+ const R0=()=>R*.385;
  /* 角度：靠近视窗的地方撑开，背面收紧 */
  const warp=d=>{const s=Math.sign(d),u=Math.abs(d),e=u<1?u*u*(3-2*u):1,t=Math.min(1,u/(N/2)),g=(1+K)*t/(1+K*t);return s*(A*e+(180-A)*g)*open};
  const off=s=>{let d=(s-pos)%N;if(d>N/2)d-=N;if(d<-N/2)d+=N;return d};
@@ -74,34 +98,39 @@ function dial(m){
  function size(){const w=stage.clientWidth,ht=stage.clientHeight;if(!w||!ht)return;W=w;H=ht;R=Math.min(H/2-26,W*.33);cx=Math.max(R+30,W*.36);cy=H/2;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   const c=(r,k)=>E('circle',{cx,cy,r:f(r),class:k});
   L.plate.replaceChildren(c(R,'p0'),c(R-15,'p1'),c(R0()-8,'p2'));
-  L.wedge.setAttribute('d',sector(R*.35,R+12,-A*.93,A*.93));
-  const[ax,ay]=xy(R*.375,-A*.93),[bx,by]=xy(R+12,-A*.93),[ex,ey]=xy(R*.375,A*.93),[gx,gy]=xy(R+12,A*.93);
-  L.win.replaceChildren(E('path',{class:'edge',d:`M${f(ax)} ${f(ay)}L${f(bx)} ${f(by)}M${f(ex)} ${f(ey)}L${f(gx)} ${f(gy)}`}),E('path',{class:'needle',d:`M${f(cx+R*.36)} ${f(cy)}l-9 -5.5v11z`}));
+  L.win.replaceChildren(E('path',{class:'needle',d:`M${f(cx+R*.36)} ${f(cy)}l-9 -5.5v11z`}));
   const nm=[...m.name],sz=m.core.length>1?R*.076:R*(nm.length>3?.078:.098);
   L.core.replaceChildren(c(R*.25,'c0'),c(R*.25-7,'c1'),...m.core.map((t,i)=>E('text',{class:'nm',x:cx,y:f(cy-R*.028+(i-(m.core.length-1)/2)*sz*1.25),'font-size':f(sz)},t)),m.l1=E('text',{class:'sb',x:cx,y:f(cy+R*(m.core.length>1?.115:.085))},m.sub),m.l2=E('text',{class:'sb',x:cx,y:f(cy+R*(m.core.length>1?.165:.137))},m.sub2||''));
-  card.style.left=cx+R*.405+'px';card.style.width=W-cx-R*.405-28+'px';card.style.top=cy+'px';kick()}
+  card.style.left=cx+R*.405+'px';card.style.width=W-cx-R*.405-28+'px';card.style.top=cy+'px';
+  cw0=W-cx-R*.405-28;const b=card.querySelector('.ms-face:not(.bye) b');if(b){fill(b,b.dataset.t);fit(b.parentNode)}else{room=R*.2;half=0}half=room;kick()}
+ const fill=(b,t)=>{const k=b.classList.contains('long')?23:28,q=lay(t,cw0/k/1.03);b.dataset.t=t;b.replaceChildren(...(q||[t]).map(x=>h('span',{},x)))};
+ const fit=x=>{room=clamp(x.offsetHeight/2+20,R*.14,R*.3)};
+ /* 盘面靠近标题的地方渐渐隐去，不切口、不画线；高度跟着文字走 */
+ const slot=()=>{A=clamp(Math.asin(Math.min(.8,(half+10)/(R*.62)))*180/Math.PI,12.5,40);const v=(half-6)/.36;veil.setAttribute('x',f(cx+R*.3));veil.setAttribute('width',f(R));veil.setAttribute('y',f(cy-v));veil.setAttribute('height',f(2*v))};
  function draw(){
-  const r0=R0(),span=R-22-r0;
-  for(const o of items){o.slot=mix<1?o.from+(o.goal-o.from)*ease(mix):o.goal;const d=off(o.slot),u=Math.abs(d),a=warp(d),loc=Math.abs(warp(d+.5)-warp(d-.5))*Math.PI/180*r0,fs=clamp(loc*.8,8.5,17+3*Math.max(0,1-u/4)),flip=Math.abs(a)>90;
-   o.a=a;const y=o.p.y?o.p.y+'':'',n=Math.floor((span/fs-(m.years?2.4:0))),key=n+(flip?'f':'');
+  slot();const base=R0(),lim=R-22-Math.min(110,R*.3);
+  for(const o of items){o.slot=mix<1?o.from+(o.goal-o.from)*ease(mix):o.goal;const d=off(o.slot),u=Math.abs(d),a=warp(d),loc=Math.abs(warp(d+.5)-warp(d-.5))*Math.PI/180*base,fs=clamp(loc*.8,8.5,17+3*Math.max(0,1-u/4)),flip=Math.abs(a)>90;
+   const need=Math.abs(a)<90?(half+fs*.8)/Math.max(.02,Math.sin(Math.abs(a)*Math.PI/180)):0,r0=clamp(need,base,lim),span=R-22-r0;
+   o.a=a;const y=o.p.y?o.p.y+'':'',n=Math.floor((span/fs-(m.years?2.4:0))),key=n+(flip?'f':'')+Math.round(r0/6);
    if(o.key!==key){o.key=key;const t=cut(o.p.t,n);if(m.years){o.y.textContent=flip?'':y+'  ';o.t.textContent=t+(flip?'  ':'')}else o.t.textContent=t;if(m.years){if(flip){o.y.textContent=y;o.tx.append(o.t,o.y)}else o.tx.append(o.y,o.t)}o.tx.setAttribute('text-anchor',flip?'end':'start');o.hit.setAttribute('x',flip?-span-20:-6);o.hit.setAttribute('width',span+26)}
    const sl=(1-open)*-60;o.el.setAttribute('transform',`rotate(${a.toFixed(2)} ${f(cx)} ${f(cy)}) translate(${f(cx+r0+sl)} ${f(cy)})${flip?' rotate(180)':''}`);
    o.tx.setAttribute('font-size',f(fs));o.hit.setAttribute('y',f(-loc/2));o.hit.setAttribute('height',f(loc));o.dot.setAttribute('cx',f((flip?-1:1)*(R-7.5-r0)));
-   const v=clamp((u-.3)/.5,0,1)*(1-.42*clamp((u-N*.16)/(N*.34),0,1))*open;o.el.style.opacity=v.toFixed(3);o.el.style.visibility=v<.02?'hidden':''}
-  let t='',b='';const st=clamp(Math.round(190/N),4,24);for(const o of items){for(let i=0;i<st;i++){const d=off(o.slot-.5+i/st);if(Math.abs(d)<.62)continue;const a=warp(d),[x,y]=xy(R,a),[u,v]=xy(R-5,a);t+=`M${f(x)} ${f(y)}L${f(u)} ${f(v)}`}if(Math.abs(off(o.slot))>.62){const[x,y]=xy(R,o.a),[u,v]=xy(R+7,o.a);b+=`M${f(x)} ${f(y)}L${f(u)} ${f(v)}`}}
+   const v=clamp((u-.3)/.5,0,1)*(1-.42*clamp((u-N*.16)/(N*.34),0,1))*clamp(1-(need-lim)/24,0,1)*open;o.el.style.opacity=v.toFixed(3);o.el.style.visibility=v<.02?'hidden':''}
+  let t='',b='';const st=clamp(Math.round(190/N),4,24);for(const o of items){for(let i=0;i<st;i++){const d=off(o.slot-.5+i/st),a=warp(d);const [x,y]=xy(R,a),[u,v]=xy(R-5,a);t+=`M${f(x)} ${f(y)}L${f(u)} ${f(v)}`}if(Math.abs(off(o.slot))>.5){const[x,y]=xy(R,o.a),[u,v]=xy(R+7,o.a);b+=`M${f(x)} ${f(y)}L${f(u)} ${f(v)}`}}
   L.ticks.setAttribute('d',t);L.majors.setAttribute('d',b);L.arcs.style.opacity=mix<1?Math.abs(2*mix-1):1;
   const r1=R*.275,r2=R*.345;for(const g of groups){let d0=off(g.a),d1=d0+(g.b-g.a),a,z;const wr=d=>{if(d>N/2)return 360*open-warp(N-d);return warp(d)};a=wr(d0);z=wr(d1);if(groups.length>1){a+=.6;z-=.6}else{z=Math.min(z,a+359.9)}
    if(z-a<.4)z=a+.4;g.el.setAttribute('d',sector(r1,r2,a,z));const mid=(a+z)/2,room=(z-a)*Math.PI/180*(r1+r2)/2,[x,y]=xy((r1+r2)/2,mid),q=clamp(room/30,0,1);
    if(g.icon){g.ic.setAttribute('transform',`translate(${f(x)} ${f(y)}) scale(${(q*R/520).toFixed(3)})`);g.ic.style.opacity=q<.42?0:1}else{const fl=((mid%360)+360)%360,up=fl>0&&fl<180;g.lb.setAttribute('transform',`translate(${f(x)} ${f(y)}) rotate(${f(up?mid-90:mid+90)})`);g.lb.style.opacity=room<wide(g.t)*16?0:1}}
  }
  function show(){if(hold&&shown)return;const o=near();if(!o||o.p.id===shown)return;const dir=vel>=0?1:-1;shown=o.p.id;const p=o.p,n=spot(p),k=mine(p).length,x=h('a',{class:'ms-face',href:goOn(p),'data-p':p.id,style:`--d:${dir};--c:${o.g.color}`},
-   h('small',{},p.dir?glyph(p.dir):null,h('span',{},m.byName?S[p.who].name:p.dir),p.y?h('span',{},p.y):null),h('b',{class:wide(p.t)>30?'long':''},p.t),h('small',{},h('span',{},src(p)),h('span',{},n.at?n.at+' / '+p.pg.length+' 页':p.pg.length+' 页'),k?h('span',{},'笔记 '+k):null));
+   h('small',{},p.dir?glyph(p.dir):null,h('span',{},m.byName?S[p.who].name:p.dir),p.y?h('span',{},p.y):null),h('b',{class:wide(p.t)>30?'long':''}),h('small',{},src(p)?h('span',{},src(p)):null,h('span',{},n.at?n.at+' / '+p.pg.length+' 页':p.pg.length+' 页'),k?h('span',{},'笔记 '+k):null));
   for(const c of[...card.children]){if(c.classList.contains('bye'))c.remove();else{c.classList.add('bye');c.style.setProperty('--d',dir);setTimeout(()=>c.remove(),320)}}
-  card.append(x);for(const q of items)q.el.classList.toggle('now',q===o);for(const g of groups)g.wrap.classList.toggle('now',g===o.g);m.onshow?.(p,items.indexOf(o))}
+  fill(x.querySelector('b'),p.t);card.append(x);fit(x);for(const q of items)q.el.classList.toggle('now',q===o);for(const g of groups)g.wrap.classList.toggle('now',g===o.g);m.onshow?.(p,items.indexOf(o))}
  function tick(t){raf=0;if(dead)return;const dt=Math.min(.032,(t-last)/1000||.016);last=t;let busy=false;
   if(open<1){open=calm()?1:ease(clamp((t-openAt)/950,0,1));if(open<1)busy=true}
   if(mix<1){mix=calm()?1:clamp((t-mixAt)/720,0,1);busy=true}
   if(calm()&&!drag){pos=to;vel=0}else if(!drag){const x=to-pos,k=86,c=17.5;vel+=(k*x-c*vel)*dt;pos+=vel*dt;if(Math.abs(x)<.002&&Math.abs(vel)<.01){pos=to;vel=0}else busy=true}
+  if(half!==room){half=calm()||Math.abs(room-half)<.3?room:half+(room-half)*(1-Math.exp(-dt*13));busy=true}
   if(hold&&(drag||mix>=1&&Math.abs(to-pos)<.3))hold=false;
   if(W)draw();show();if(busy||drag)kick()}
  const kick=()=>{if(!raf&&!dead){if(!last||performance.now()-last>80)last=performance.now();raf=requestAnimationFrame(tick)}};
@@ -144,23 +173,25 @@ function board(tab,sets,start,make,put){
  if(tab)mode='who';
  const m={name:'',core:[''],sub:'',years:!tab,byName:!!tab,onshow:(p,i)=>{if(cur<0)return;bar.set(cur,sets[cur].ps.indexOf(p));mark(p.id,true)},onhover:id=>mark(id||disc.now,!!id),onpick:id=>choose(id===pick?'':id)};
  const disc=dial(m),bar=ruler(sets,(i,k)=>{const p=sets[i].ps[k];if(i!==cur)turn(i,k?p.id:'');else disc.go(p.id)});
+ const jump=h('select',{class:'ms-jump','aria-label':tab?'选择专题':'选择学者',onchange:e=>turn(+e.target.value)},sets.map((s,i)=>h('option',{value:String(i)},s.t+' · '+s.ps.length+' 篇')));
+ const index=h('label',{class:'ms-index'},h('span',{},tab?sets.length+' 个专题':sets.length+' 位学者'),jump);
  panel.append(top,chips,body);
  const mark=(id,scroll)=>{let r=null;for(const x of body.querySelectorAll('.ms-row')){const on=x.dataset.p===id;x.classList.toggle('lit',on);if(on)r=x}if(r&&scroll&&Date.now()>lock){const b=body.getBoundingClientRect(),q=r.getBoundingClientRect();if(q.top<b.top+60||q.bottom>b.bottom-20)body.scrollTo({top:body.scrollTop+(q.top-b.top-b.height*.38)/(b.width/body.offsetWidth||1),behavior:calm()||first?'auto':'smooth'})}};
  const list=()=>{const gs=make(sets[cur],mode),flat=mode==='year';let i=0;
   body.replaceChildren(...gs.filter(g=>!pick||flat||String(g.id)===pick).map(g=>{const ps=flat&&pick?g.ps.filter(p=>p.dir===pick):g.ps;return h('section',{class:'ms-grp'},flat?null:h('h2',{},g.icon?glyph(g.t):null,h('span',{},g.t),h('small',{},ps.length)),ps.map(p=>row(p,i++,{icon:flat||!!tab})))}));if(disc.now)mark(disc.now,true);return gs};
  const choose=id=>{pick=id;chips.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===id));body.scrollTop=0;const gs=list();disc.dim(id);if(id){const g=gs.find(g=>String(g.id)===id),p=g?g.ps[0]:sets[cur].ps.find(p=>p.dir===id);if(p)disc.go(p.id)}};
  const swap=v=>{if(v===mode)return;mode=v;save('thesis:masters:by',v);top.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));disc.set(list(),true);disc.dim(pick)};
- function turn(i,id){i=(i+sets.length)%sets.length;cur=i;pick='';const s=sets[i],ys=s.ps.map(p=>p.y).filter(Boolean),span=ys.length?`${Math.min(...ys)} — ${Math.max(...ys)}`:'';
+ function turn(i,id){i=(i+sets.length)%sets.length;cur=i;jump.value=String(i);pick='';const s=sets[i],ys=s.ps.map(p=>p.y).filter(Boolean),span=ys.length?`${Math.min(...ys)} — ${Math.max(...ys)}`:'';
   const name=[...s.t],k=Math.ceil(name.length/2);disc.face({name:s.t,core:name.length<6?[s.t]:[name.slice(0,k).join(''),name.slice(k).join('')],sub:span,sub2:s.ps.length+' 篇'});
   const gs0=make(s,tab?'who':'dir');top.replaceChildren(h('h1',{},s.t),tab?h('span',{},s.ps.length+' 篇'):h('div',{class:'ms-seg',role:'group','aria-label':'排列'},[['dir','方向'],['year','年份']].map(([v,t])=>h('button',{type:'button','data-v':v,'aria-pressed':String(v===mode),onclick:()=>swap(v)},t))));
   chips.replaceChildren(...gs0.map(g=>h('button',{type:'button','data-d':String(g.id),'aria-pressed':'false',onclick:()=>choose(pick===String(g.id)?'':String(g.id))},g.icon?glyph(g.t):null,g.t,h('small',{},g.ps.length))));
   body.scrollTop=0;first=true;const gs=list();disc.dim('');disc.set(gs);bar.set(i,0);if(id)disc.go(id);setTimeout(()=>first=false,60);put(i)}
  body.addEventListener('pointerover',e=>{const r=e.target.closest?.('.ms-row');clearTimeout(seek);if(r)seek=setTimeout(()=>{lock=Date.now()+900;disc.go(r.dataset.p)},140)});body.addEventListener('pointerleave',()=>clearTimeout(seek));
  body.addEventListener('focusin',e=>{const r=e.target.closest?.('.ms-row');if(r)disc.go(r.dataset.p)});
- const keys=e=>{if(!disc.stage.isConnected){document.removeEventListener('keydown',keys);disc.end();return}if(e.target.closest?.('input,textarea,[contenteditable],dialog,.ms-panel')&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight'||e.target.closest?.('input,textarea,[contenteditable],dialog')||e.ctrlKey||e.metaKey||e.altKey)return;
+ const keys=e=>{if(!disc.stage.isConnected){document.removeEventListener('keydown',keys);disc.end();return}if(e.target.closest?.('input,textarea,select,[contenteditable],dialog,.ms-panel')&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight'||e.target.closest?.('input,textarea,select,[contenteditable],dialog')||e.ctrlKey||e.metaKey||e.altKey)return;
   const d={ArrowRight:1,ArrowLeft:-1}[e.key],u={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();turn(cur+d)}else if(u){e.preventDefault();disc.step(u)}else if(e.key==='Enter'&&!e.target.closest?.('a,button')&&disc.now)location.hash=goOn(P[disc.now]).slice(1)};
  setTimeout(()=>document.addEventListener('keydown',keys));
- turn(start);return desk(tab,panel,disc.stage,bar)}
+ turn(start);return desk(tab,panel,disc.stage,bar,index)}
 const dirsOf=ps=>[...new Set(ps.map(p=>p.dir))].map(d=>({id:d,t:d,icon:G[d],color:tone(d),ps:ps.filter(p=>p.dir===d)})).sort((a,b)=>b.ps.length-a.ps.length);
 function masters(id){id=S[id]?id:read('thesis:masters:who','');const sets=D.scholars.map(s=>({id:s.id,t:s.name,ps:by(s.id)}));
  return board('',sets,Math.max(0,sets.findIndex(s=>s.id===id)),(s,mode)=>mode==='year'?runs(s.ps):dirsOf(s.ps),i=>{save('thesis:masters:who',sets[i].id);at('who',sets[i].id)})}
@@ -180,29 +211,42 @@ function notes(){
  panel.append(h('header',{class:'ms-top'},top,num),body);draw();return desk('notes',panel,rail)}
 
 /* —— 论文正文：按存好的排版直接生成，编号、注释、文献、图表一一对应 —— */
+/* 识别留下的小毛病：拆散的数字合上（拍号除外），公式记号还原成字，半个括号补齐 */
+const neat=t=>(/[$\\{}]|[\^_]\{/.test(t)?t.replace(/[{\[]{1,2}(\d{1,3})\]/g,'[$1]').replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g,'$1/$2').replace(/\\(?:flat|sharp|natural)\b\s*/g,m=>({f:'♭',s:'♯',n:'♮'})[m[1]]).replace(/\\(?:rightarrow|to)\b/g,'→').replace(/\\(?:times)\b/g,'×').replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|textcircled)\s*\{([^{}]*)\}/g,'$1').replace(/[\^_]\s*\{([^{}]*)\}/g,'$1').replace(/\\(?:left|right|cdots?|l?dots|quad|qquad|overline|underline|hat|bar|vec|dot|prime|circ|mathcal|mathbb|textbf|textit|frac|rm|bf|it)(?![a-zA-Z])\s?/g,'').replace(/\\[,;:! ]|[$^{}]|_(?=[a-g\d-])/g,''):t)
+ .replace(/(?<=[\u4e00-\u9fff”》）]),(?=[\u4e00-\u9fff“《])/g,'，').replace(/“([，。；：、])(?=[\u4e00-\u9fff《])/g,(m,c,at,all)=>{const q=all.slice(0,at);return q.split('“').length>q.split('”').length?'”'+c:/[“”]/.exec(all.slice(at+1))?.[0]==='”'&&!/”[^“”，。；：]{1,14}$/.test(q)?c+'“':m}).replace(/(?<![\d.]|\d )[12](?: \d){3}(?![\d.]| \d| ?拍)/g,m=>m.replace(/ /g,'')).replace(/(?<![\d .])(\d) (\d)(?= ?(?:世纪|年代|年|页|日|月|岁|小节|首|部|卷))/g,'$1$2').replace(/\[(\d{1,2})(?=[\u4e00-\u9fff])(?!世纪|年|月|日|页|首|个|卷|岁|世)/g,'[$1]');
 function buildPaper(d,v,A){
  const m=v.master,[main,...rest]=String(d.title||'').split(/——/),sub=rest.join('——').trim(),X=A||{blocks:[],notes:[],refs:[],info:[],by:[]};
  const pgs=new Set(),mark=n=>{if(pgs.has(n))return null;pgs.add(n);return h('span',{class:'mp-pg','data-page':String(n),'data-scan-page':String(n),'data-n':String(n),role:'button','aria-label':'第 '+n+' 页'})};
- const run=t=>t.split(/(\x01[^\x02]*\x02)/).filter(Boolean).map(s=>{const k=s.match(/^\x01([nr])(\d+)\|([^\x02]*)\x02$/);if(!k)return s;const i=+k[2]+1;return k[1]==='n'?h('a',{class:'pp-fn',href:'#pp-fn-'+i,'data-fn':String(i)},k[3]):h('a',{class:'pp-fn mp-ref',href:'#pp-rf-'+i,'data-rf':String(i)},k[3])});
- const art=h('article',{class:'pp-paper mp-paper'},h('header',{class:'pp-head'},m.dir?h('p',{class:'pp-kicker'},m.dir):null,h('h1',{},main.trim()),sub?h('p',{class:'pp-sub'},sub):null,h('p',{class:'pp-meta-line'},[d.author,src(m)].filter(Boolean).join('　·　'))));
+ const run=t=>neat(t).split(/(\x01[^\x02]*\x02)/).filter(Boolean).map(s=>{const k=s.match(/^\x01([nr])(\d+)\|([^\x02]*)\x02$/);if(!k)return s;const i=+k[2]+1;return k[1]==='n'?h('a',{class:'pp-fn',href:'#pp-fn-'+i,'data-fn':String(i)},k[3]):h('a',{class:'pp-fn mp-ref',href:'#pp-rf-'+i,'data-rf':String(i)},k[3])});
+ const inline=t=>t.includes('\x01')?run(t):[t];
+ const art=h('article',{class:'pp-paper mp-paper'},h('header',{class:'pp-head'},m.dir?h('p',{class:'pp-kicker'},m.dir):null,h('h1',{},bits(main.trim(),14).map(w=>w.length>1&&wide(w)<=14?h('span',{class:'mp-w'},w):w)),sub?h('p',{class:'pp-sub'},sub,...(X.subtitleMark?run(X.subtitleMark):[])):null,h('p',{class:'pp-meta-line'},[d.author,src(m)].filter(Boolean).join('　·　'))));
  if(X.abs||X.kw)art.append(h('div',{class:'pp-abs'},X.abs?h('p',{},h('span',{class:'pp-lab'},'摘要'),X.abs):null,X.kw?h('p',{class:'pp-kw'},h('span',{class:'pp-lab'},'关键词'),X.kw):null));
  /* 图里漏出来的碎字不进正文 */
+ const bare=t=>t.replace(/\x01[^\x02]*\x02/g,'').replace(/[\s\p{P}\p{S}]/gu,''),lead=[],NO='\\d{4}\\s*[—–－-]+\\s*\\d{3}[\\dXx]\\s*[—–－-]*\\s*[（(]\\s*\\d{4}\\s*[）)]\\s*\\d{1,2}\\s*[—–－-]+\\s*\\d{3,4}\\s*[—–－-]+\\s*\\d{2}',
+  HEAD=new RegExp('^[^。]{0,90}?(?:中[图国]分类号|文献[标识][识志别]码)[^。]{0,140}?'+NO+'(?:\\s*DOI\\s*[:：]\\s*10[^\\u4e00-\\u9fff]{0,50}?[.．]\\d{4}[.．]\\d{2}[.．]\\d{3})?\\s*');
+ /* 分类号、单位这类刊头信息收到文末，重复的题目和署名不再出现 */
+ const front=bs=>{let k=0;return bs.flatMap(b=>{if(b.k==='fig'||k++>5)return[b];const t=raw(b).replace(/※/g,'');if(bare(t)===bare(d.title)||bare(t)===bare(main)||d.author&&bare(t)===bare(d.author))return[];if(b.k!=='p')return[b];
+  const m=t.match(HEAD);if(m||/^[^。]{0,60}中[图国]分类号[^。]{0,70}$/.test(t)||/^[（(][^（）()。]{4,60}\d{6}[）)]?$/.test(t)){const c=m?m[0]:t;lead.push(c.trim());if(t.length-c.length<6)return[];const[[p,x],...z]=b.t;const y=x.replace(/\x01[^\x02]*\x02/g,'');return x.replace(/\x01[^\x02]*\x02/g,'').startsWith(c)?[{...b,t:[[p,x.startsWith(c)?x.slice(c.length):y.slice(c.length)],...z]}]:[b]}return[b]})};
  const raw=b=>(typeof b.t==='string'?b.t:(b.t||[]).map(x=>x[1]).join('')).replace(/\x01[^\x02]*\x02/g,'※').trim(),figs=new Set((X.blocks||[]).filter(b=>b.k==='fig').map(b=>b.p));
- const B=(X.blocks||[]).filter(b=>{if(b.k!=='p'&&b.k!=='cap')return true;const t=raw(b);return!(/^[·\s]*$/.test(t)||/^[\u4e00-\u9fff]$/.test(t)||b.k==='p'&&figs.has(b.p)&&t.length<=16&&/^[\x20-\x7e]+$/.test(t))}),cap=new Map(),used=new Set();
+ const B=front(X.blocks||[]).filter(b=>{if(b.k!=='p'&&b.k!=='cap')return true;const t=raw(b);return!(/^[·\s]*$/.test(t)||/^[\u4e00-\u9fff]$/.test(t)||b.k==='p'&&figs.has(b.p)&&t.length<=16&&/^[\x20-\x7e]+$/.test(t))}),cap=new Map(),used=new Set();
  /* 连在一起的图题、照片说明逐条分行 */
  const many=t=>[/(?=(?:图表|图|谱例|例|表)\s*\d{1,3}\s*[.．、](?!\d))/,/(?=(?<!\d)\d{1,2}[.．]\s*(?:19|20)\d\d年)/].map(r=>t.split(r).filter(x=>x.trim())).find((q,i)=>q.length>1&&(i?/^\d/:/^(?:图|谱例|例|表)/).test(t));
  /* 图题挨着哪张图就归哪张 */
  B.forEach((b,i)=>{if(b.k!=='cap')return;const c=[i-1,i+1,i-2,i+2].filter(j=>B[j]?.k==='fig'&&B[j].p===b.p&&!cap.has(j)).map(j=>[j,Math.min(Math.abs(B[j].q[1]-b.q[3]),Math.abs(b.q[1]-B[j].q[3]))]).sort((x,y)=>x[1]-y[1])[0];if(c&&c[1]<190){cap.set(c[0],[b,b.q[1]<B[c[0]].q[1]]);used.add(i)}});
  let first=true;B.forEach((b,i)=>{
-  if(b.k==='h')art.append(h(b.l===2?'h2':'h3',{'data-page':String(b.p),class:b.l===4?'mp-h4':null},mark(b.p),b.t));
+  if(b.k==='h')art.append(h(b.l===2?'h2':'h3',{'data-page':String(b.p),class:b.l===4?'mp-h4':null},mark(b.p),...inline(b.t)));
   else if(b.k==='p'&&b.t.length===1&&many(raw(b))){for(const t of many(b.t[0][1])||[b.t[0][1]])art.append(h('p',{class:t.length<60?'pp-cap':null,'data-page':String(b.t[0][0])},mark(b.t[0][0]),...run(t)))}
   else if(b.k==='p'){const p=h('p',{'data-page':String(b.t[0][0]),class:b.quote?'mp-quote':null});for(const[n,t]of b.t){const k=mark(n);if(k)p.append(k);p.append(...run(t))}art.append(p)}
-  else if(b.k==='cap'){if(!used.has(i))art.append(h('p',{class:'pp-cap','data-page':String(b.p)},mark(b.p),b.t))}
-  else if(b.k==='fig'){const c=cap.get(i),t=c?h('figcaption',{},c[0].t):null,img=h('img',{alt:c?c[0].t:'第 '+b.p+' 页图',width:String(b.w),height:String(b.h),'data-h':b.f});img.style.width=Math.min(100,Math.max(34,Math.round(b.pw*(b.pw<.5?150:112))))+'%';art.append(h('figure',{class:'pp-fig mp-fig'+(b.col?' mp-fig-color':b.ph?' mp-fig-photo':''),'data-page':String(b.p)},mark(b.p),c?.[1]?t:null,img,c?.[1]?null:t))}
+  else if(b.k==='cap'){if(!used.has(i))art.append(h('p',{class:'pp-cap','data-page':String(b.p)},mark(b.p),...inline(b.t)))}
+  else if(b.k==='fig'){const c=cap.get(i),t=c?h('figcaption',{},...inline(c[0].t)):null,img=h('img',{alt:c?t.textContent:'第 '+b.p+' 页图',width:String(b.w),height:String(b.h),'data-h':b.f});img.style.width=Math.min(100,Math.max(34,Math.round(b.pw*(b.pw<.5?150:112))))+'%';art.append(h('figure',{class:'pp-fig mp-fig'+(b.col?' mp-fig-color':b.ph?' mp-fig-photo':''),'data-page':String(b.p)},mark(b.p),c?.[1]?t:null,img,c?.[1]?null:t))}
  });
- const N=X.notes||[],F=X.refs||[],I=X.info||[];
+ const N=X.notes||[],F=X.refs||[],I=[...lead,...(X.info||[])];
+ const noteText=t=>d.id!=='m-p402'?[neat(t)]:run(t.replace(/［\d+］/g,sym=>{
+  const j=F.findIndex(r=>r.t.startsWith(sym));
+  return j<0?sym:'\x01r'+j+'|'+sym+'\x02'
+ }));
  if(N.length||F.length||I.length)art.append(h('section',{class:'pp-back'},
-  N.length?h('h2',{},'注释'):null,N.length?h('ol',{class:'pp-notes mp-notes'},N.map((n,i)=>h('li',{id:'pp-fn-'+(i+1),'data-page':String(n.p),'data-sym':n.s||'·'},h('p',{},n.t)))):null,
+  N.length?h('h2',{},'注释'):null,N.length?h('ol',{class:'pp-notes mp-notes'},N.map((n,i)=>h('li',{id:'pp-fn-'+(i+1),'data-page':String(n.p),'data-sym':n.s||'·'},h('p',{},...noteText(n.t))))):null,
   F.length?h('h2',{},'参考文献'):null,F.length?h('ol',{class:'pp-refs mp-refs'},F.map((r,i)=>{const k=r.t.match(/^([\[〔【(（]?\d{1,3}[\]〕】)）.．、])\s*/);return h('li',{id:'pp-rf-'+(i+1),'data-page':String(r.p),'data-sym':k?'['+k[1].replace(/\D/g,'')+']':'·'},h('p',{},k?r.t.slice(k[0].length):r.t))})):null,
   I.length?h('p',{class:'pp-author-bio'},I.map((t,i)=>[i?h('br'):null,t])):null));
  return{article:art}}
@@ -210,11 +254,38 @@ function buildPaper(d,v,A){
 /* 论文交给书库阅读页：返回同一种条目，图和文字取自加密文件 */
 const docs=new Map();
 function doc(id){const p=D&&P[id.slice(2)];if(!p||!id.startsWith('m-'))return null;
- if(!docs.has(id))docs.set(id,{id,title:p.t,level:'名师',region:'国内',kind:'论文',author:p.au,year:p.y?String(p.y):'',journal:p.j,publisher:'',volume:'',issue:p.iss,pages:'',versions:[{title:'原文',scan:'paper',master:p,start:1,count:p.pg.length,citation:'',filename:p.t}]});
+ if(!docs.has(id))docs.set(id,{id,title:p.t,level:'名师',region:'国内',kind:'论文',author:p.au,year:p.y?String(p.y):'',journal:p.j,publisher:'',volume:'',issue:p.iss,pages:p.pages||'',versions:[{title:'原文',scan:'paper',master:p,start:1,count:p.pg.length,citation:'',filename:p.t}]});
  return docs.get(id)}
-const content=v=>env.text(v.master.tx).then(x=>{const all=x.L||x;return{notes:[],flow:x.A||null,pages:all.map((L,i)=>{const H=v.master.pg[i][2]/v.master.pg[i][1]*1000;return{page:i+1,text:L.map(l=>l[4]).join('\n'),ocr53:L.map(([x,y,w,b,t])=>[x/10,y/H*100,w/10,b/H*100,t]),words87:true}})}});
+/* 同一位学者的其他论文：和「我的论文」同款的篇目条，换篇时下划线滑过去，正文顺着方向换 */
+const kept=new Map(),bring=k=>{if(!kept.has(k)){const q=env.text(k);kept.set(k,q);q.catch(()=>kept.delete(k));if(kept.size>8)kept.delete(kept.keys().next().value)}return kept.get(k)};
+let hop=null;
+function strip(id,bar){
+ const p=P[id.slice(2)],ps=p?by(p.who):[],at=ps.indexOf(p);if(ps.length<2)return null;
+ let cur=at,busy=0;const ink=h('i',{class:'mp-ink','aria-hidden':'true'}),as=ps.map((q,i)=>h('a',{href:goOn(q),title:q.t,'aria-current':i===at?'page':null},h('span',{},q.t.split('——')[0].trim())));
+ const row=h('div',{class:'mp-row'},as,ink),side=(d,t)=>h('button',{type:'button',class:'mp-side','aria-label':t,onclick:()=>row.scrollBy({left:d*row.clientWidth*.7,behavior:calm()?'auto':'smooth'})},d<0?'‹':'›');
+ const nav=h('nav',{class:'mp-switch','aria-label':S[p.who].name+'的论文'},side(-1,'向前'),row,side(1,'向后'));
+ const under=i=>{const a=as[i];ink.style.width=a.offsetWidth+'px';ink.style.transform=`translateX(${a.offsetLeft}px)`},mid=i=>as[i].offsetLeft+as[i].offsetWidth/2-row.clientWidth/2;
+ const ends=()=>{const m=row.scrollWidth-row.clientWidth;nav.classList.toggle('l',row.scrollLeft>4);nav.classList.toggle('r',row.scrollLeft<m-4)};
+ row.addEventListener('scroll',ends,{passive:true});
+ row.addEventListener('wheel',e=>{const m=row.scrollWidth-row.clientWidth;if(m<2||e.ctrlKey||e.metaKey)return;const d=(e.deltaY||e.deltaX)*(e.deltaMode?33:1);e.preventDefault();row.scrollLeft+=d},{passive:false});
+ as.forEach((a,i)=>{const q=ps[i];
+  a.addEventListener('pointerenter',()=>{if(i!==cur)bring(q.tx).catch(()=>{})});
+  a.addEventListener('click',e=>{if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(i===cur)return;
+   const dir=i>at?1:-1,k=++busy,grid=nav.parentNode?.querySelector('.pp-grid');as[cur].removeAttribute('aria-current');cur=i;a.setAttribute('aria-current','page');under(i);row.scrollTo({left:mid(i),behavior:calm()?'auto':'smooth'});
+   const out=calm()||!grid?null:grid.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-dir*40}px)`}],{duration:190,easing:'cubic-bezier(.5,0,.9,.4)',fill:'forwards'});
+   Promise.all([bring(q.tx).catch(()=>{}),out?.finished]).then(()=>{if(k!==busy||!nav.isConnected)return;hop={id:'m-'+q.id,dir,left:row.scrollLeft};location.hash=goOn(q)})})});
+ /* 往下读时收起，往上一滚就回来 */
+ let y=scrollY,quiet=performance.now()+1200;const roll=()=>{if(!nav.isConnected){removeEventListener('scroll',roll);return}const n=scrollY,d=n-y;if(Math.abs(d)<8)return;y=n;if(performance.now()<quiet)return;nav.classList.toggle('away',d>0&&n>180&&!nav.querySelector(':focus-visible'))};
+ addEventListener('scroll',roll,{passive:true});
+ const ro=new ResizeObserver(()=>{if(!nav.isConnected){ro.disconnect();return}nav.style.setProperty('--bar',bar.offsetHeight+'px');under(cur);ends()});
+ queueMicrotask(()=>{if(!nav.isConnected)return;ro.observe(row);ro.observe(bar);const from=hop&&hop.id===id?hop:null,grid=nav.parentNode?.querySelector('.pp-grid');hop=null;ink.style.transition='none';under(at);void ink.offsetWidth;ink.style.transition='';
+  row.scrollLeft=from?from.left:mid(at);ends();if(!from)return;row.scrollTo({left:mid(at),behavior:calm()?'auto':'smooth'});
+  if(!calm())grid?.animate([{opacity:0,transform:`translateX(${from.dir*56}px)`},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'})});
+ document.fonts?.ready.then(()=>{if(nav.isConnected)under(cur)});
+ return nav}
+const content=v=>bring(v.master.tx).then(x=>{const all=x.L||x;return{notes:[],flow:x.A||null,pages:all.map((L,i)=>{const H=v.master.pg[i][2]/v.master.pg[i][1]*1000;return{page:i+1,text:L.map(l=>l[4]).join('\n'),ocr53:L.map(([x,y,w,b,t])=>[x/10,y/H*100,w/10,b/H*100,t]),words87:true}})}});
 const used=()=>Object.keys(localStorage).some(k=>/^thesis:v1:(booknote:)?m-p\d/.test(k)||k.startsWith('thesis:v1:chapter')&&/"m-p\d+"/.test(localStorage[k]));
-const warm=()=>{if(!D&&env.ready()&&used())load().then(()=>{if(/^#\/(chapters|nav)/.test(location.hash)&&!document.activeElement?.matches('input,textarea,[contenteditable]'))env.again()}).catch(()=>{})};
+const warm=()=>{if(!D&&env.ready()&&used())load().then(()=>{if(/^#\/(chapters|nav)/.test(location.hash)&&!document.activeElement?.matches('input,textarea,select,[contenteditable]'))env.again()}).catch(()=>{})};
 
 /* 原页模式划选吸附 */
 const near=(layer,x,y)=>{let q=null,d=1e12,r;for(const n of layer.querySelectorAll('span')){const b=n.getBoundingClientRect(),u=Math.max(b.left-x,0,x-b.right),v=Math.max(b.top-y,0,y-b.bottom)*2,z=u*u+v*v||Math.abs(y-(b.top+b.bottom)/2)/1e4;if(z<d){d=z;q=n;r=b}}
@@ -225,8 +296,9 @@ document.addEventListener('mousedown',e=>{const layer=document.body.classList.co
  const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up)};
  document.addEventListener('mousemove',move);document.addEventListener('mouseup',up)});
 
-return{doc,content,buildPaper,page:env.page,warm,
- known:async()=>{if(env.ready()&&used())await load().catch(()=>{})},
+return{doc,content,buildPaper,strip,page:env.page,warm,get hopping(){return!!hop},
+ forms,known:async()=>{if(env.ready())await load().catch(()=>{})},
+ all:()=>D?D.papers.map(p=>doc('m-'+p.id)):[],
  noted:()=>D?D.papers.filter(p=>mine(p).length).map(p=>doc('m-'+p.id)):[],
  wait(id){if(D||!env.ready())return false;load().then(()=>{if(location.hash.includes(id))env.again()},()=>{});return true},
  view(r){
