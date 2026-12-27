@@ -2104,7 +2104,7 @@ async function pic113(d,iv,n,w){
 let stage113=null,clips113=null;
 const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
- index:()=>once113('masters/index.bin?v=masters142','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ index:()=>once113('masters/index.bin?v=layout144','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
@@ -2381,8 +2381,9 @@ function short48(t){
   .replace(/Proceedings of the\s*/i,'Proc. ')
   .replace(/\s+/g,' ').trim()
 }
+function issueLabel144(s){return /[月日版辑卷]/.test(s||'')}
 function publine(d){
- let issue=d.volume?(d.volume+(d.issue?'('+d.issue+')':'')):(d.issue?'第 '+d.issue+' 期':'');
+ let issue=issueLabel144(d.issue)?[d.volume,d.issue].filter(Boolean).join(' '):d.volume?(d.volume+(d.issue?'('+d.issue+')':'')):(d.issue?'第 '+d.issue+' 期':'');
  return vals([d.author,d.year,d.journal,issue,d.pages]).join(' · ')
 }
 async function copyText88(text,okMsg='已复制到剪贴板'){
@@ -2520,7 +2521,7 @@ function formatCitations88(d,opts={}){
  if(isZh){
   const cleanTitle=title.replace(/^《|》$/g,'').replace(/《/g,'〈').replace(/》/g,'〉');
   if(typeCode==='[J]'||typeCode==='[C]'){
-   const qi=vol?(vol+'卷'+(issue?'第'+issue+'期':'')):(issue?'第'+issue+'期':'');
+   const qi=(vol?vol+'卷':'')+(issueLabel144(issue)?issue:issue?'第'+issue+'期':'');
    const src=journal?('载《'+journal.replace(/^《|》$/g,'')+'》'+(year?year+'年':'')+qi):[year?year+'年':'',qi].filter(Boolean).join('');
    footnote=[(author?author+'：':'')+'《'+cleanTitle+'》',src,pageFmt||(fullPages?'第 '+fullPages+' 页':'')].filter(Boolean).join('，')+'。'
   }else{
