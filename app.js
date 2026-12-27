@@ -6565,8 +6565,20 @@ document.addEventListener('keydown', e => {
   if (k) { k.textContent = mac ? '⌘K' : 'Ctrl K'; k.title = '也可以按 / 键'; }
 }
 const themeBtn = document.getElementById('wb-theme');
-const syncTheme = () => { const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); themeBtn.textContent = dark ? '☀' : '☾'; themeBtn.setAttribute('aria-label', dark ? '切回浅色' : '切至深色'); };
-themeBtn.addEventListener('click', () => { const dark = themeBtn.textContent === '☾'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; try { localStorage.setItem('thesis:theme', dark ? 'dark' : 'light'); } catch (e) {} syncTheme(); });
+const syncTheme = () => { const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); themeBtn.textContent = dark ? '☀' : '☾'; themeBtn.setAttribute('aria-label', dark ? '切回浅色' : '切至深色'); const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = dark ? '#161412' : '#f4ede0'; };
+let _themeSweepP;
+const loadThemeSweep = () => _themeSweepP || (_themeSweepP = import('./theme-sweep.js?v=1').catch(() => { _themeSweepP = null; return null; }));
+themeBtn.addEventListener('pointerenter', () => { loadThemeSweep().then((m) => m && m.warm(themeBtn)); }, { once: true, passive: true });
+themeBtn.addEventListener('click', () => {
+  const dark = themeBtn.textContent === '☾';
+  const apply = () => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('thesis:theme', dark ? 'dark' : 'light'); } catch (e) {}
+    syncTheme();
+  };
+  const colors = dark ? ['#14181f', '#1654ad', '#b38936', '#e9e2d4'] : ['#163868', '#1654ad', '#c9a54e', '#f4ede0'];
+  loadThemeSweep().then((m) => (m ? m.runSweep({ el: themeBtn, toDark: dark, colors, change: apply }) : apply()));
+});
 syncTheme();
 
 
