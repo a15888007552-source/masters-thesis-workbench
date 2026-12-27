@@ -5015,7 +5015,7 @@ function reader(root,r,d,iv,v,a,rev){
    opening=true;
    try{
     if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=1'}));
-    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=1'),import('./listen/faust/'+group+'.js?v=1')]);
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=2'),import('./listen/faust/'+group+'.js?v=2')]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
     entry.textContent='▶ 实演跟谱'+(here.length?' · '+here.map(t=>t.id).join(' / '):'');

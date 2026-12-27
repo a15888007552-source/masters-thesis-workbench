@@ -5,7 +5,7 @@ export function mount({h,group,items,page,unlock}){
  const button=(text,onclick,c='')=>h('button',{type:'button',class:c,onclick},text);
  const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
  const cancel=new AbortController(),urls=[];
- const review=new Set(['3-13','3-16','3-18','3-19','4.2c','4.3a','4.3b','4.3c','4.3d','4.4a','4.6','4.10','4.11','4.12a','4.12b']);
+ const review=new Set(['3-13','3-18','4.3b','4.3c']);
  const doc=group==='liu'?'柳晗燕':'徐璐凡';
  const list=items.map((x,i)=>({...x,i,regions:x.rows.flatMap(([top,end,xs],r)=>xs.slice(1).map((b,j)=>({
   label:(x.rows.length>1?'第 '+(r+1)+' 行 · ':'')+'第 '+(j+1)+' 处',
@@ -83,7 +83,7 @@ export function mount({h,group,items,page,unlock}){
   score.style.setProperty('--fw',Math.min(990,Math.max(330,570*t.w/t.h))+'px');
   score.style.aspectRatio=t.w+'/'+t.h;
   const header=el('div','b-line',el('strong','b-work',t.id+' · '+t.name),prev,t.pos,next);
-  t.card=el('section','b-card',header,el('div','f-info',t.where+'　·　PDF '+t.page+(review.has(t.id)?'　·　片段边界待复听':'　·　分区近似跟谱')+(t.hint?'　'+t.hint:'')),score);
+  t.card=el('section','b-card',header,el('div','f-info',t.where+'　·　PDF '+t.page+(review.has(t.id)?'　·　起止位置为估计值':'　·　分区近似跟谱')+(t.hint?'　'+t.hint:'')),score);
   stage.append(t.card)
  }
  function move(t,delta){
@@ -162,7 +162,7 @@ export function mount({h,group,items,page,unlock}){
   const runNow=button('载好后播放',()=>{auto=!auto;press(runNow,auto)});
   panel.replaceChildren(el('div','b-line',el('strong','b-work','正在读取实演与原谱…'),runNow));
   try{
-   const res=await fetch(new URL('./'+group+'.bin?v=1',import.meta.url),{credentials:'omit',signal:cancel.signal});
+   const res=await fetch(new URL('./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
    if(!res.ok)throw Error('fetch');
    const data=await unlock(new Uint8Array(await res.arrayBuffer()));if(disposed)return;
    const view=new DataView(data);let off=0;
