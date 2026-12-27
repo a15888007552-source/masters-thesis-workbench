@@ -1563,7 +1563,7 @@ function mapView80(html){
 }
 /* 我的论文：正文居中，左栏解释与批注，右栏总结；引文直通书库原文，读完一键回到原处 */
 const paperKey88='thesis:v1:paper:shuogeishuiting',paperBack88='wb:paper-return';
-const paperKinds88={'解释':'gold','批注':'clay','总结':'sage','原文':'blue','补充':'blue'};
+const paperKinds88={'解释':'gold','批注':'clay','启发':'plum','总结':'sage','原文':'blue','补充':'blue'};
 let paperCache88={};
 function paperList88(){const out=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k?.startsWith('thesis:v1:paper:'))continue;let t='';try{t=JSON.parse(localStorage.getItem(k))?.title||''}catch{}out.push({id:k.slice(16),title:t.split('——')[0]||k.slice(16)})}return out.sort((a,b)=>(a.id==='shuogeishuiting'?-1:b.id==='shuogeishuiting'?1:a.id.localeCompare(b.id)))}
 function paperNoteBody88(t){
@@ -1638,7 +1638,7 @@ function viewPaper(r){
  const railL=h('div',{class:'pp-rail'}),railR=h('div',{class:'pp-rail'});
  const pop=h('div',{class:'pp-pop',role:'tooltip',hidden:true});
  const grid=h('div',{class:'pp-grid'},
-  h('aside',{class:'pp-side pp-left','aria-label':'解释与批注'},h('div',{class:'pp-col-h'},h('span',{},'解释'),h('i'),h('span',{},'批注')),railL),
+  h('aside',{class:'pp-side pp-left','aria-label':'解释、批注与启发'},h('div',{class:'pp-col-h'},h('span',{},'解释'),h('i'),h('span',{},'批注'),h('i'),h('span',{},'启发')),railL),
   article,
   h('aside',{class:'pp-side pp-right','aria-label':'总结'},h('div',{class:'pp-col-h'},h('span',{},'总结')),railR));
  const list=paperList88(),sw=list.length>1?h('nav',{class:'pp-switch','aria-label':'选择论文'},list.map(x=>h('a',{href:'#/paper/'+encodeURIComponent(x.id),class:x.id===pid?'on':'','data-t':x.title,onclick:hop88},x.title))):null;
@@ -1664,7 +1664,7 @@ function viewPaper(r){
  }
  function editor(card,n,i){
   if(i<0)unlight();else{clearTimeout(litTimer);pinned=true}
-  const kinds=['解释','批注','总结','原文'],kind=h('select',{class:'pp-in'},kinds.map(k=>h('option',{value:k},k)));kind.value=n.kind||'批注';
+  const kinds=['解释','批注','启发','总结','原文'],kind=h('select',{class:'pp-in'},kinds.map(k=>h('option',{value:k},k)));kind.value=n.kind||'批注';
   const title=h('input',{class:'pp-in',placeholder:'小标题（可空）',value:n.title||''});
   let text=n.body||'';const rich=richEditor19(text,v=>{text=v},'内容'),body=rich.ed;body.setAttribute('aria-label','批注内容');rich.bar.querySelectorAll('.rb-al').forEach(x=>x.remove());
   const src=h('textarea',{class:'pp-in pp-ta',rows:3,placeholder:'原文链接，一行一条：标签 | 书库地址（打开书库那页，复制地址栏里 #/doc/ 开头的部分）'});src.value=(n.src||[]).map(x=>x[0]+' | '+x[1]).join('\n');
@@ -1683,7 +1683,7 @@ function viewPaper(r){
  // 没点保存就切走或关掉网页：写了的字照样存下
  const keepEditors=()=>{if(node.isConnected)keepOthers()};pendingFlushes.add(keepEditors);
  const drop=()=>{node._stopListening?.();pendingFlushes.delete(keepEditors);off.abort();ro.disconnect();addBtn.remove();pop.remove()};
- const addBtn=h('button',{type:'button',class:'pp-add',hidden:true},'＋ 解释／批注');
+ const addBtn=h('button',{type:'button',class:'pp-add',hidden:true},'＋ 解释／批注／启发');
  let pick=null;
  article.addEventListener('mouseup',()=>setTimeout(()=>{
   const sel=getSelection(),t=sel.toString().trim();addBtn.hidden=true;pick=null;
@@ -4089,7 +4089,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  const addLeft=h('button',{type:'button',class:'mp-col-add',onclick:()=>openNewNote('批注','',curPg,null)},'＋ 批注');
  const addRight=h('button',{type:'button',class:'mp-col-add',onclick:()=>openNewNote('总结','',curPg,null)},'＋ 总结');
  const grid=h('div',{class:'pp-grid'},
-  h('aside',{class:'pp-side pp-left','aria-label':'解释与批注'},h('div',{class:'pp-col-h'},h('span',{class:'mp-col-title'},h('span',{},'解释'),h('i'),h('span',{},'批注')),addLeft),railL),
+  h('aside',{class:'pp-side pp-left','aria-label':'解释、批注与启发'},h('div',{class:'pp-col-h'},h('span',{class:'mp-col-title'},h('span',{},'解释'),h('i'),h('span',{},'批注'),h('i'),h('span',{},'启发')),addLeft),railL),
   article,
   h('aside',{class:'pp-side pp-right','aria-label':'总结'},h('div',{class:'pp-col-h'},h('span',{class:'mp-col-title'},h('span',{},'总结')),addRight),railR)
  );
@@ -4098,8 +4098,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  const svg94=(tag,at)=>{const x=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)x.setAttribute(k,at[k]);return x};
  const wires=svg94('svg',{class:'pp-wires','aria-hidden':'true'});grid.append(wires);
 
- const kindInk={'解释':0,'批注':3,'总结':1,'原文':2};
- const inkKind=i=>i===1?'总结':i===2?'原文':i===3?'批注':'解释';
+ const kindInk={'解释':0,'批注':3,'启发':4,'总结':1,'原文':2};
+ const inkKind=i=>i===1?'总结':i===2?'原文':i===3?'批注':i===4?'启发':'解释';
  let own=read(key,[]);
  const visibleNotes=()=>own.filter(n=>n&&!n.hidden);
  const cards=[];
@@ -4173,7 +4173,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
 
  function openEditor(card,n,isNew){
   if(isNew)unlight();else{clearTimeout(litTimer);pinned=true}
-  const kinds=['解释','批注','总结','原文'],kindSel=h('select',{class:'pp-in'},kinds.map(k=>h('option',{value:k},k)));
+  const kinds=['解释','批注','启发','总结','原文'],kindSel=h('select',{class:'pp-in'},kinds.map(k=>h('option',{value:k},k)));
   kindSel.value=n.kind||inkKind(n.ink);
   const titleIn=h('input',{class:'pp-in',placeholder:'小标题（可空）',value:n.title||''});
   let text=n.body||'';
@@ -4242,7 +4242,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   const p=pick;pick=null;getSelection().removeAllRanges();
   openNewNote(kind,p.quote,p.page,p)
  }},h('i',{style:'background:'+col}),kind);
- pickBar.append(mkPick('解释','var(--pp-gold-i,#9e7418)'),mkPick('批注','var(--pp-clay-i,#9e3d2f)'),h('span',{class:'mp-psep'}),mkPick('总结','var(--pp-sage-i,#2d6a4f)'),mkPick('原文','var(--pp-blue-i,#2b5a8a)'));
+ pickBar.append(mkPick('解释','var(--pp-gold-i,#9e7418)'),mkPick('批注','var(--pp-clay-i,#9e3d2f)'),mkPick('启发','var(--pp-plum-i,#6e4a8e)'),h('span',{class:'mp-psep'}),mkPick('总结','var(--pp-sage-i,#2d6a4f)'),mkPick('原文','var(--pp-blue-i,#2b5a8a)'));
  let pick=null;
  article.addEventListener('mouseup',()=>setTimeout(()=>{
   const sel=getSelection(),t=sel.toString().trim();pickBar.hidden=true;pick=null;
