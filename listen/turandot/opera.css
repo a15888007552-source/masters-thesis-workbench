@@ -1,0 +1,19 @@
+@import url('../faust/reader.css?v=1');
+.t-opera .t-ref{margin:14px auto 4px;padding-top:10px;width:min(100%,760px);border-top:1px solid var(--bell-line)}
+.t-opera .t-ref img{display:block;width:100%;margin:8px 0}
+.t-opera .b-name select{max-width:100%;font:inherit;color:inherit}
+.t-opera .b-name{overflow:visible}
+.t-opera .b-card[hidden]{display:none}
+.tur-inline{color:var(--clay-ink,#964631);font:inherit;cursor:pointer;background:transparent;border:0;padding:4px 0 8px}
+.mp-bar-actions .tur-open{color:var(--clay-ink,#964631);font-weight:bold}
+@media(max-width:680px){
+ .t-opera .b-name{min-width:0}
+ .t-opera .b-name select{font-size:12px;padding-inline:1px}
+ .t-opera .b-work{font-size:14px}
+}
+@media(max-width:760px){
+ .turn:has(.tur-open){display:flex!important;max-width:calc(100vw - 12px)!important;flex-wrap:wrap!important;align-items:center;row-gap:3px}
+ .turn:has(.tur-open) button.faust-open{max-width:none!important;min-width:max-content!important;flex:none!important;font-size:13px!important;padding-inline:6px!important}
+ .turn:has(.tur-open) b{flex:1 0 55px}
+ .turn:has(.tur-open + .faust-open) b{flex-basis:calc(100% - 245px)}
+}

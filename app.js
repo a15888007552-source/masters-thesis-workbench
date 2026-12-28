@@ -1,6 +1,36 @@
 /* Duet v4 · 导航与版式，接入站内阅读 */
 (function(){
 'use strict';
+function turandotPlayer(host,paper,page,at,article){
+ const btn=h('button',{type:'button',class:'faust-open tur-open',title:'《图兰朵》实演跟谱、解说与对听'},paper==='d'?'▶ 图兰朵':'▶ 实演跟谱');
+ host.append(btn);
+ let disposed=false,api,pending;
+ if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=1'}));
+ async function open(id){
+  try{
+   pending??=Promise.all([import('./listen/faust/reader.js?v=tur1'),import('./listen/turandot/opera.js?v=1')]);
+   const [player,data]=await pending;
+   if(disposed)return;
+   api??=player.mount({h,group:'opera',items:data.default,paper,page,unlock:b=>open18(outlineKey19,b,'listen:turandot')});
+   api.open(id)
+  }catch(err){pending=null;btn.textContent='重试实演跟谱';console.warn('图兰朵实演载入失败',err)}
+ }
+ btn.onclick=()=>open();
+ if(article){
+  const figs=[...article.querySelectorAll('figure')];
+  figs.forEach((fig,i)=>{
+   const id=fig.querySelector('figcaption')?.textContent.match(/谱(?:例)?\s*([1-4])/u)?.[1];
+   if(id)fig.after(h('button',{type:'button',class:'tur-inline',onclick:()=>open(id)},'▶ 听谱 '+id))
+  })
+ }
+ if(!article&&!at){
+  const lead={x:{5:'1',6:'2',9:'3',10:'4'},z:{50:'1',52:'3',53:'5',54:'7',55:'8',59:'10',60:'10',61:'12',62:'14',64:'16',65:'17',66:'19',67:'20',71:'21'},d:{164:'3.1c',165:'3.1c',166:'3.2b',167:'3.2b',169:'3.3b',170:'3.3c',172:'3.4c',173:'3.4c',174:'3.4d',175:'3.5c',176:'3.5d',192:'3.6',193:'3.8',197:'3.9'}}[paper][page];
+  if(lead)btn.onclick=()=>open(lead)
+ }
+ if(at)open(at);
+ return ()=>{disposed=true;api?.dispose()}
+}
+
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -4393,6 +4423,10 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   catch{if(!img.isConnected||img.nextElementSibling?.matches('.mp-fig-retry'))return;const again=h('button',{type:'button',class:'mp-fig-retry',onclick:e=>{e.stopPropagation();again.remove();loadFig(img)}},'重新载入');img.after(again)}};
  for(const img of article.querySelectorAll('img[data-h]'))figObs.observe(img);
  let closeBells=null,retiredBells=false;
+ if(d.id==='m-p407'){
+  const tools=bar.querySelector('.mp-bar-actions');
+  closeBells=turandotPlayer(tools,'x',curPg,r.P.get('turandot'),article)
+ }
  if(d.id==='m-p408'){
   if(!document.getElementById('bells408-css'))document.head.append(h('link',{rel:'stylesheet',id:'bells408-css',href:'listen/bells408.css?v=3'}));
   import('./listen/bells408.js?v=3').then(api=>{
@@ -5004,10 +5038,12 @@ function reader(root,r,d,iv,v,a,rev){
  const grip=h('div',{class:'grip',tabindex:'0',role:'separator','aria-label':'拖动或按左右键调整对读宽度','aria-valuemin':'32','aria-valuemax':'76','aria-valuenow':String(initW),title:'拖动或按左右方向键调整对读宽度'});
  const area=h('div',{class:'read-area'},main,grip,side);
  root.replaceChildren(title,area);
+ const turPaper=iv===0&&({'xu-2021b':'x','z-zj8hi2kg':'z','xu-2019':'d'})[d.id];
+ const closeTurandot=turPaper?turandotPlayer(turn,turPaper,pg,r.P.get('turandot')):()=>{};
  let closeFaust=()=>{};
  if(iv===0&&(d.id==='z-zvhy23uw'||d.id==='xu-2019')){
   const group=d.id==='xu-2019'?'xu':'liu';
-  const entry=h('button',{type:'button',class:'faust-open',title:'《浮士德博士》实演跟谱与字幕'},'▶ 实演跟谱');
+  const entry=h('button',{type:'button',class:'faust-open',title:'《浮士德博士》实演跟谱与字幕'},turPaper?'▶ 浮士德博士':'▶ 实演跟谱');
   turn.append(entry);
   let opening=false,api;
   const init=async(show=false)=>{
@@ -5018,7 +5054,7 @@ function reader(root,r,d,iv,v,a,rev){
     const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=2'),import('./listen/faust/'+group+'.js?v=2')]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
-    entry.textContent='▶ 实演跟谱'+(here.length?' · '+here.map(t=>t.id).join(' / '):'');
+    entry.textContent=(turPaper?'▶ 浮士德博士':'▶ 实演跟谱')+(here.length?' · '+here.map(t=>t.id).join(' / '):'');
     api=player.mount({h,group,items:data.default,page:pg,unlock:b=>open18(outlineKey19,b,'listen:faust-'+group)});
     closeFaust=api.dispose;
     const at=r.P.get('faust');
@@ -6528,7 +6564,7 @@ function reader(root,r,d,iv,v,a,rev){
   setMode(mode);if(!scorePage)scale(zoom);if(onHere57(chosen))showNote([chosen],mode==='text');else paintSide();
  }
  render();
- return {dispose(){closeFaust();clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
+ return {dispose(){closeTurandot();closeFaust();clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
 }
 
 
