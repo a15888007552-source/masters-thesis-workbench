@@ -1086,16 +1086,36 @@ function checkRemoteLock18(){
  lastLockCheck18=now;
  lockInfo18().then(lk=>{
   const sig=lockSig18(lk);
-  if(sig&&sig!==loadedLockSig18){
+  if(sig&&sig!==loadedLockSig18)return encrypted24('c',lk.catalog).then(()=>{
    const m=$('#msg');
    if(m){m.hidden=false;m.replaceChildren('书库或译文已更新 · ',h('button',{type:'button',style:'border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0',onclick:()=>location.reload()},'点击立即刷新载入最新版'));clearTimeout(msgTimer)}
-  }
+  })
  }).catch(()=>{})
 }
 async function lockInfo18(){
- const r=await fetch('vault/lock.json?v=87&_='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error'});
- if(!r.ok)throw Error('network');
- const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+ try{
+  const r=await fetch('vault/lock.json?v=87&_='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error',signal:c.signal});
+  if(!r.ok)throw Error('network');
+  const obj=await r.json();if(obj.format!==18||obj.rounds!==600000)throw Error('network');return obj
+ }finally{clearTimeout(t)}
+}
+// 上一次成功打开的书库目录，仍是加密的。新目录还没发布完或有问题时用它开门。
+const good146='thesis-last-good-146',goodAt146=k=>new URL('vault/last-good/'+k,document.baseURI).href;
+const goodStore146=()=>typeof caches==='undefined'?Promise.resolve(null):caches.open(good146).catch(()=>null);
+async function lastGood146(){
+ try{
+  const c=await goodStore146(),a=await c?.match(goodAt146('state'));if(!a)return null;
+  const x=await a.json(),data=bytes18(x.catalog);
+  return await hashed24(data,x.lock.catalog)?{lock:x.lock,data}:null
+ }catch{return null}
+}
+async function keepGood146(lock){
+ try{
+  const data=await encrypted24('c',lock.catalog),c=await goodStore146();let s='';
+  for(let i=0;i<data.length;i+=32768)s+=String.fromCharCode(...data.subarray(i,i+32768));
+  await c?.put(goodAt146('state'),new Response(JSON.stringify({lock,catalog:btoa(s)}),{headers:{'Content-Type':'application/json'}}))
+ }catch{}
 }
 async function wrapping18(password,meta,bot){
  if(bot)return key18(bytes18(password));
@@ -1114,8 +1134,8 @@ function remote18(key){
   },22)
  }
  async function jsonBlock(folder,k){return JSON.parse(decode18(await unpack(await payload(folder,k))))}
- async function load(hash){
-  book=await jsonBlock('c',hash);
+ async function load(hash,kept){
+  book=kept?JSON.parse(decode18(await unpack(new Uint8Array(await open18(key,kept))))):await jsonBlock('c',hash);
   if(!Array.isArray(book.docs)||!book.files||!book.texts||!book.project)throw Error('edition');
   return book
  }
@@ -1350,11 +1370,17 @@ async function prompt18(){
  const form=h('form',{method:'dialog'},h('div',{class:'door-top'},icon('db-i-books'),'文献与研究笔记'),h('h1',{id:'key-title'},'硕士论文工作台'),h('p',{},'文献书库　／　原文对读　／　论文章节'),h('label',{for:'wb-pass'},'访问密码'),h('div',{class:'secret-field'},input,see),line,go,other);
  panel.append(form);document.body.append(panel);panel.oncancel=e=>e.preventDefault();if(!full&&!device&&!cached)panel.showModal();
  let busy=false;
+ const tries146=40,pause146=k=>{if(!panel.open)panel.showModal();return new Promise(ok=>setTimeout(ok,Math.min(6000,1200*(k+1))))};
  async function enter(value,viaSession=false){
   if(busy||!value)return;busy=true;go.disabled=other.disabled=see.disabled=true;input.disabled=true;input.type='password';see.textContent='显示';
   line.textContent='正在打开书库…';
   try{
-   const lock=await lockInfo18();
+   const good=await lastGood146();let lock=null;
+   for(let k=0;!lock;k++)try{lock=await lockInfo18()}catch(e){
+    if(good)lock=good.lock;
+    else if(k>=tries146)throw e;
+    else await pause146(k)
+   }
    let root,access;
    if(viaSession==='stored')access=value;
    else if(viaSession)root=bytes18(value);
@@ -1363,8 +1389,11 @@ async function prompt18(){
     const wrapping=await wrapping18(value,lock,bot);
     try{root=new Uint8Array(await open18(wrapping,bytes18(bot?lock.assistant:lock.reader),bot?'assistant':'reader'))}catch{throw Error('denied')}
    }
-   access=access||await key18(root);outlineKey19=access;outlineData19=null;const remote=remote18(access);
-   const idx=await remote.load(lock.catalog);
+   access=access||await key18(root);outlineKey19=access;outlineData19=null;
+   const build=async(lock,kept)=>{
+   const remote=remote18(access);
+   try{
+   const idx=await remote.load(lock.catalog,kept);
    if(lock.supplement53){
     const extra=JSON.parse(decode18(await unpack(new Uint8Array(await open18(access,bytes18(lock.supplement53),'edition53')))));
     for(const doc of idx.docs)for(const v of doc.versions){
@@ -1391,6 +1420,22 @@ async function prompt18(){
    remote.begin();
    if(lock.desk107)try{idx.desk107=JSON.parse(decode18(await unpack(new Uint8Array(await open18(access,bytes18(lock.desk107),'desk107')))))}catch{}
    if(lock.shelf)idx.shelf=JSON.parse(decode18(await unpack(await open18(access,bytes18(lock.shelf),'shelf'))));
+   return {idx,remote}
+   }catch(e){remote.close();throw e}
+   };
+   let ready146=null;
+   if(good&&lock===good.lock)ready146=await build(lock,good.data);
+   // 钥匙没换过才用存下来的目录；换过就照旧要求重新输入
+   const spare=good&&good.lock.reader===lock.reader&&good.lock.assistant===lock.assistant&&good.lock.salt===lock.salt?good:null;
+   for(let k=0;!ready146;k++)try{
+    const job=build(lock);
+    ready146=await(spare?Promise.race([job,new Promise((_,no)=>setTimeout(()=>no(Error('slow')),15000))]):job)
+   }catch(e){
+    if(spare){ready146=await build(spare.lock,spare.data);lock=spare.lock}
+    else if(e?.name==='OperationError'||k>=tries146)throw e;
+    else await pause146(k)
+   }
+   const {idx,remote}=ready146;
    try{
     if(viaSession!=='stored')await sessionDB('put',device19,access);
     try{sessionStorage.removeItem(session18)}catch{}
@@ -1400,6 +1445,7 @@ async function prompt18(){
    loadedLockSig18=lockSig18(lock);lastLockCheck18=Date.now();
    pack?.view?.close();pack={index:idx,view:remote,online:true};online18=true;lastShelf='';assetsWindow.clear();
    setLibrary();route();doorControl18();
+   if(lock!==good?.lock)keepGood146(lock);
    if(lock.notes24)connectNotes24(lock,access).catch(()=>message('笔记保存在本机，正在重试同步。'))
   }catch(e){
    if(!panel.open)panel.showModal();
