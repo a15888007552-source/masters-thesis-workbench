@@ -6,15 +6,15 @@ export function mount({h,group,items,page,unlock,paper}){
  const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
  const cancel=new AbortController(),urls=[];
  const review=new Set(['3-13','3-18','4.3b','4.3c']);
- const opera=!!paper,work=opera?'图兰朵':'浮士德博士';
- const doc=opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
+ const arl=paper==='a',opera=!!paper,work=arl?'阿尔列基诺':opera?'图兰朵':'浮士德博士';
+ const doc=arl?'徐璐凡 · 1954 年实演':opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
  const list=items.map((x,i)=>({...x,i,regions:x.rows.flatMap(([top,end,xs],r)=>xs.slice(1).map((b,j)=>({
   label:(x.rows.length>1?'第 '+(r+1)+' 行 · ':'')+'第 '+(j+1)+' 处',
   style:'left:'+xs[j]/x.w*100+'%;width:'+(b-xs[j])/x.w*100+'%;top:'+top/x.h*100+'%;height:'+(end-top)/x.h*100+'%'
  })))}));
- const dialog=h('dialog',{class:'bells408 f-listen'+(opera?' t-opera':''),'aria-label':work+' · '+doc+'实演跟谱'});
- const here=t=>t.paper===paper&&(t.page===page||(t.key==='x4'&&page===10)||(t.key==='d1c'&&page===165));
- const label=t=>opera?({x:'徐刊',d:'徐博',z:'周硕'}[t.paper]+' '+t.id):t.id;
+ const dialog=h('dialog',{class:'bells408 f-listen'+(opera?' t-opera':'')+(arl?' a-opera':''),'aria-label':work+' · '+doc+'实演跟谱'});
+ const here=t=>t.paper===paper&&(t.page===page||t.continued===page||(t.key==='x4'&&page===10)||(t.key==='d1c'&&page===165));
+ const label=t=>opera&&!arl?({x:'徐刊',d:'徐博',z:'周硕'}[t.paper]+' '+t.id):t.id;
  let cur=list.find(here)||list.find(t=>t.paper===paper)||list[0],disposed=false,loaded=false,busy=false,cc=true,wide=false,compare=false;
  let loop='',rate=1,idx=0,frame=0,run=0,auto=false,playing=false,m=null;
  const title=el('strong','b-title',work),reader=el('span','b-by',doc+' · '+list.length+' 例');
@@ -36,7 +36,7 @@ export function mount({h,group,items,page,unlock,paper}){
  const controls=new Map([['bar','循环此处'],['clip','循环本段'],['chain','依次对听']].map(([k,label])=>[k,button(label,()=>mode(k))]));
  const start=button('从头听',()=>{setLoop('');jump(0)},'b-primary');
  const action=el('div','b-line',start,...controls.values());
- const source=el('span','b-name',opera?'布索尼《图兰朵》· 歌剧实演':'实演 · T. Hampson / G. Kunde');
+ const source=el('span','b-name',arl?'布索尼《阿尔列基诺》· 1954 年实演':opera?'布索尼《图兰朵》· 歌剧实演':'实演 · T. Hampson / G. Kunde');
  const foot=el('div','b-foot',subline,panel,notice);
  dialog.append(top,rail,stage,foot);document.body.append(dialog);
  const picks=new Set();
@@ -64,7 +64,8 @@ export function mount({h,group,items,page,unlock,paper}){
    for(const key of presets.value.split(' '))picks.add(list.find(t=>t.key===key));
    checks.forEach((x,i)=>x.checked=picks.has(list[i]));setPicks();
    presets.value='';playlist.open=false;setLoop('chain');change(order()[0],true);
-  }},...Object.entries({'':'主题对听…','x3 x4':'谁与爱 · 两幕终场','d7 d8':'卡拉夫主题的变形','z4 z15 d2b z14':'图兰朵主题的四次出现','z16 z19 d4c d4d':'从双簧管到合唱','d5c z7 d5d':'同一开场 · 三个谱例','z10 z12 z21':'从报信到入场','z1 z2':'塔尔塔利亚的结巴'}).map(([value,name])=>h('option',{value},name)));
+  }},...Object.entries(arl?{'':'主题对听…','2.4 2.5 2.10':'默读、忍笑与打断','2.3 2.11':'舞步与说白','2.2 2.6 2.7':'莱安德罗的三种唱腔','2.12 2.13':'谎言怎样传开','2.9 2.14':'唱着退场与屋顶宣言','2.1 2.8':'神父和医生的两次出场'}:{'':'主题对听…','x3 x4':'谁与爱 · 两幕终场','d7 d8':'卡拉夫主题的变形','z4 z15 d2b z14':'图兰朵主题的四次出现','z16 z19 d4c d4d':'从双簧管到合唱','d5c z7 d5d':'同一开场 · 三个谱例','z10 z12 z21':'从报信到入场','z1 z2':'塔尔塔利亚的结巴'}).map(([value,name])=>h('option',{value},name)));
+  if(arl)presets.title='1954 年现场录音 · 主题对听';
   source.replaceChildren(presets)
  }
  function updateText(){
@@ -93,7 +94,7 @@ export function mount({h,group,items,page,unlock,paper}){
   const prev=button('‹',()=>move(t,-1)),next=button('›',()=>move(t,1));
   prev.setAttribute('aria-label','上一处');next.setAttribute('aria-label','下一处');
   const score=el('div','b-score',pic,...t.hits);
-  score.style.setProperty('--fw',Math.min(990,Math.max(330,570*t.w/t.h))+'px');
+  score.style.setProperty('--fw',Math.min(990,Math.max(arl?640:330,570*t.w/t.h))+'px');
   score.style.aspectRatio=t.w+'/'+t.h;
   const header=el('div','b-line',el('strong','b-work',t.id+' · '+t.name),prev,t.pos,next);
   t.card=el('section','b-card',header,el('div','f-info',(opera?t.volume+' · ':'')+t.where+'　·　PDF '+t.page+(review.has(t.id)?'　·　起止位置为估计值':'　·　分区近似跟谱')+(t.hint?'　'+t.hint:'')),score);
@@ -180,7 +181,7 @@ export function mount({h,group,items,page,unlock,paper}){
   const runNow=button('载好后播放',()=>{auto=!auto;press(runNow,auto)});
   panel.replaceChildren(el('div','b-line',el('strong','b-work','正在读取实演与原谱…'),runNow));
   try{
-   const res=await fetch(new URL(opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
+   const res=await fetch(new URL(arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
    if(!res.ok)throw Error('fetch');
    const data=await unlock(new Uint8Array(await res.arrayBuffer()));if(disposed)return;
    const view=new DataView(data);let off=0;
