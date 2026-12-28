@@ -29,9 +29,10 @@ def same(n):
         time.sleep(6)
     return '线上还是旧的 '+n
 with ThreadPoolExecutor(8) as pool:bad+=[x for x in pool.map(same,sorted(names)) if x]
-# 2 程序文件和网页写的版本号一致
-app=re.search(r'app\.js\?v=(\w+)',page)[1]
-if 'app.js?v='+app not in shelf:bad.append('index.html 和 shelf-cache.js 的版本号不一致')
+# 2 网页和离线清单写的版本号一致。更细的比对在 tools/check_versions.py，推送时由「版本号检查」跑
+kept=dict(re.findall(r"'([\w./-]+)\?v=([\w.-]+)'",listed))
+for f,v in re.findall(r'(?:src|href)="([\w./-]+\.(?:js|css))\?v=([\w.-]+)"',page):
+    if kept.get(f)!=v:bad.append(f+' 的版本号对不上：index.html 写的是 '+v+'，shelf-cache.js '+('写的是 '+kept[f] if f in kept else '里没有'))
 # 3 真的打开主要页面
 quiet=re.compile('Transition was|AbortError|ResizeObserver')
 with sync_playwright() as p:
