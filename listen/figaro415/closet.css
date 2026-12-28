@@ -1,0 +1,27 @@
+@import url('../bells408.css?v=3');
+.mp-bar-actions .he-open{color:var(--clay-ink,#974737);font-weight:600}
+.closet .he-rail{padding:0 24px 10px;border-bottom:1px solid var(--bell-line)}
+.closet select{font:inherit;color:inherit;background:transparent;border:1px solid var(--bell-line);padding:5px;border-radius:5px;min-width:0}
+.closet select:first-child{flex:1}
+.closet .b-pos{min-width:95px}
+.closet .b-score{max-width:min(100%,78dvh);margin:10px auto}
+.closet .b-cc{flex-shrink:0}
+.closet .b-subtext[hidden]{display:none}
+.closet .b-status{font-size:12px}
+.closet .b-stage .b-card{border:0}
+@media(max-width:680px){
+ .closet .he-rail{padding:0 9px 6px;gap:4px}
+ .closet .b-pos{min-width:66px;font-size:12px}
+ .closet select{font-size:12px;padding:4px 0}
+ .closet .b-card{padding:10px}
+ .closet .b-foot .b-line{gap:4px}
+ .closet .b-foot button{padding:5px}
+ .closet .b-status{font-size:11px}
+ .closet .b-subtext{min-height:4.5em}
+}
+
+.closet .b-stage:not(.b-wide) .b-score{max-width:min(100%,88dvh)}
+.closet .b-status{overflow-wrap:anywhere}
+.closet .he-rail{flex-wrap:nowrap}
+.closet .he-rail .b-pos{font-size:12px;min-width:78px}
+@media(max-width:680px){.closet .he-rail .b-pos{min-width:62px}.closet .he-rail select{max-width:calc(100% - 157px)}}
