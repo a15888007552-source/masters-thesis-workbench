@@ -4501,8 +4501,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  if(d.id==='m-p415'){
-  if(!document.getElementById('closet-css'))document.head.append(h('link',{rel:'stylesheet',id:'closet-css',href:'listen/figaro415/closet.css?v=1'}));
-  import('./listen/figaro415/closet.js?v=1').then(api=>{
+  if(!document.getElementById('closet-css'))document.head.append(h('link',{rel:'stylesheet',id:'closet-css',href:'listen/figaro415/closet.css?v=2'}));
+  import('./listen/figaro415/closet.js?v=2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:figaro415'),at:Number(r.P.get('closet'))});
    place()

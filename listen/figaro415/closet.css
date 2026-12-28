@@ -20,7 +20,6 @@
  .closet .b-subtext{min-height:4.5em}
 }
 
-.mp-fig .he-trio{display:block;width:fit-content;margin:12px auto;color:var(--clay-ink,#974737);font:13px/1.6 var(--db-sans,system-ui)}
 .closet .b-stage:not(.b-wide) .b-score{max-width:min(100%,88dvh)}
 .closet .b-status{overflow-wrap:anywhere}
 .closet .he-rail{flex-wrap:nowrap}
