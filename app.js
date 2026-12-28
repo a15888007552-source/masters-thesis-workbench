@@ -5116,18 +5116,20 @@ function reader(root,r,d,iv,v,a,rev){
  let closeFaust=()=>{};
  if(iv===0&&(d.id==='z-zvhy23uw'||d.id==='xu-2019')){
   const group=d.id==='xu-2019'?'xu':'liu';
-  const entry=h('button',{type:'button',class:'faust-open',title:'《浮士德博士》实演跟谱与字幕'},turPaper||sonPaper?'▶ 浮士德博士':'▶ 实演跟谱');
+  const night=group==='liu'&&pg===56;
+  const caption=night?'▶ 夜曲交响曲':turPaper||sonPaper?'▶ 浮士德博士':'▶ 实演跟谱';
+  const entry=h('button',{type:'button',class:'faust-open',title:group==='liu'?'《夜曲交响曲》与《浮士德博士》跟谱与对听':'《浮士德博士》实演跟谱与字幕'},caption);
   turn.append(entry);
   let opening=false,api;
   const init=async(show=false)=>{
    if(opening||disposed)return;
    opening=true;
    try{
-    if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=1'}));
-    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=ch213a'),import('./listen/faust/'+group+'.js?v=2')]);
+    if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=nc262a'}));
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=nc262a'),import('./listen/faust/'+group+'.js?v='+(group==='liu'?'3':'2'))]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
-    entry.textContent=(turPaper||sonPaper?'▶ 浮士德博士':'▶ 实演跟谱')+(here.length&&!turPaper&&!sonPaper?' · '+here.map(t=>t.id).join(' / '):'');
+    entry.textContent=caption+(here.length&&!turPaper&&!sonPaper?' · '+here.map(t=>t.id).join(' / '):'');
     api=player.mount({h,group,items:data.default,page:pg,unlock:b=>open18(outlineKey19,b,'listen:faust-'+group)});
     closeFaust=api.dispose;
     const at=r.P.get('faust');

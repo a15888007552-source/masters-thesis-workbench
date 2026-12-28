@@ -39,3 +39,58 @@
  .f-listen .b-tabs{padding-bottom:2px}
  .f-listen .b-stage{min-height:40px}
 }
+
+.nc-reader .b-title{font-size:19px}
+.nc-reader .b-pos{white-space:nowrap;width:auto;min-width:72px}
+.nc-reader .b-card[hidden],.nc-reader [hidden]{display:none!important}
+.nc-reader .nc-nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:13px}
+.nc-reader .nc-nav button{padding:4px 10px}
+.nc-reader .nc-jump{border-top:1px solid var(--bell-line);padding-top:6px}
+.nc-reader .nc-jump button{min-width:33px}
+.nc-reader .nc-jump button:last-child{margin-left:auto}
+.nc-reader .nc-focus{width:min(100%,820px);margin:auto}
+.nc-reader .b-wide .nc-focus{width:max(118%,920px)}
+.nc-reader .b-stage .b-card .nc-window,.nc-reader .nc-window{overflow:hidden;width:100%;margin:0 auto;max-width:none}
+.nc-reader .nc-focus .nc-window+.nc-window{border-top:1px solid var(--bell-line)}
+.nc-reader .nc-note{font:15px/1.65 var(--db-serif,serif);max-width:45em;margin:12px auto 6px}
+.nc-reader.nc-paired .b-tabs,.nc-reader.nc-paired .b-tools,.nc-reader.nc-paired .f-picks,.nc-reader.nc-paired .b-line:has(>.b-primary) button:not(.b-primary){display:none}
+.nc-reader .nc-compare{padding:2px 18px 8px;margin:0;flex-shrink:0;border-bottom:1px solid var(--bell-line)}
+.nc-reader .nc-compare button:last-child{margin-left:auto}
+.nc-reader .nc-board{padding:10px 16px}
+.nc-reader .nc-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.nc-reader .nc-side{display:block;width:100%;margin-bottom:7px;font:600 16px var(--db-serif,serif)}
+.nc-reader .b-hit.nc-echo{box-shadow:inset 0 0 0 1px var(--bell-ac);outline:2px dashed var(--bell-ac);outline-offset:-3px;opacity:.75}
+.nc-reader .b-hit[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--bell-ac),inset 0 -3px var(--bell-ac)}
+.nc-reader.nc-paired .b-primary{min-width:124px}
+.nc-reader .b-subtext[hidden]{display:none!important}
+@media(max-width:760px){
+ .nc-reader .b-top{flex-wrap:wrap}
+ .nc-reader .b-title{font-size:15px;letter-spacing:0}
+ .nc-reader .nc-board{padding:6px 12px}
+ .nc-reader .nc-grid{grid-template-columns:1fr;max-width:340px;margin:auto;gap:7px}
+ .nc-reader .nc-nav{gap:5px;font-size:12px}
+ .nc-reader .nc-compare{padding:0 9px 5px}
+ .nc-reader .nc-nav button{padding:4px 6px}
+ .nc-reader .nc-side{font-size:14px;margin-bottom:3px}
+ .nc-reader .nc-note{font-size:14px;margin-top:7px}
+ .nc-reader .b-name{font-size:11px;overflow:hidden;text-overflow:ellipsis}
+ .nc-reader .b-subtext{min-height:4.35em}
+ .nc-reader .nc-compare button:last-child{margin-left:0}
+}
+.nc-reader.nc-paired .b-top>button:last-child{margin-left:auto}
+.nc-reader.nc-paired .b-stage{container-type:size}
+.nc-reader .nc-grid{width:min(100%,calc((100cqh - 130px) * 3.25));margin:auto;min-width:min(610px,100%)}
+.nc-reader .nc-long .nc-grid{width:min(100%,calc((100cqh - 130px) * 2.08))}
+.nc-reader .nc-echo{background:transparent}
+.nc-reader .b-line>.b-pos+button,.nc-reader .b-work+button{min-width:32px}
+@media(max-width:760px){
+ .nc-reader .nc-grid,.nc-reader .nc-long .nc-grid{width:100%;min-width:0;max-width:345px}
+ .nc-reader .nc-long .nc-grid{max-width:min(345px,max(225px,calc((100cqh - 91px) / 1.31)))}
+ .nc-reader.nc-paired .b-status{font-size:11px}
+ .nc-reader .nc-side{font-size:13px}
+ .nc-reader .nc-nav{flex-wrap:wrap}
+}
+.nc-reader .nc-strings{margin-top:9px;border-top:1px solid var(--bell-line);padding-top:5px}
+.nc-reader .nc-strings small{display:block;text-align:center}
+.nc-reader .nc-grid{width:min(100%,calc((100cqh - 158px) * 3.16))}
+@media(max-width:760px){.nc-reader .nc-strings{display:none}.nc-reader .nc-grid{width:100%}}
