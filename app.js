@@ -4492,6 +4492,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   const tools=bar.querySelector('.mp-bar-actions');
   closeBells=operaPlayer(tools,'x',curPg,r.P.get('turandot'),article)
  }
+ if(d.id==='m-p411'){
+  if(!document.getElementById('wedding-css'))document.head.append(h('link',{rel:'stylesheet',id:'wedding-css',href:'listen/mahler411/wedding.css?v=1'}));
+  import('./listen/mahler411/wedding.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:mahler411'),at:Number(r.P.get('wedding'))});
+   place()
+  })
+ }
  if(d.id==='m-p408'){
   if(!document.getElementById('bells408-css'))document.head.append(h('link',{rel:'stylesheet',id:'bells408-css',href:'listen/bells408.css?v=3'}));
   import('./listen/bells408.js?v=3').then(api=>{
