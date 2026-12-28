@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-bach253a', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','app.js?v=bach253a','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion141','editorial.css?v=space144','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=6','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters150','masters.css?v=masters151','desk/switch.js?v=1','desk/switch.css?v=1'];
+const release='wb-masters-app-image148', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=image148','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion141','editorial.css?v=image148','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=6','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters150','masters.css?v=masters151','desk/switch.js?v=1','desk/switch.css?v=1'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  const grab=async f=>{
@@ -11,7 +11,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  // 网页本身和它点名要用的文件都先存好：第一次打开、或网站刚更新完就断网，刷新也打得开
  const page=await grab('').catch(()=>null),html=page?await page.text().catch(()=>''):'';
  const named=[...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css|json|png)(?:\?[^"]*)?)"/g)].map(m=>m[1]).filter(f=>shell.includes(f));
- await Promise.allSettled([...new Set([...shell.slice(0,15).filter(f=>f&&f!=='index.html'),...named])].map(grab));
+ await Promise.allSettled([...new Set([...shell.slice(0,16).filter(f=>f&&f!=='index.html'),...named])].map(grab));
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
