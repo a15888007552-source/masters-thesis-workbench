@@ -4508,6 +4508,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(d.id==='m-p416'){
+  if(!document.getElementById('magic-css'))document.head.append(h('link',{rel:'stylesheet',id:'magic-css',href:'listen/streetcar416/magic.css?v=1'}));
+  import('./listen/streetcar416/magic.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:streetcar416'),at:Number(r.P.get('magic'))});
+   place()
+  })
+ }
  if(d.id==='m-p415'){
   if(!document.getElementById('closet-css'))document.head.append(h('link',{rel:'stylesheet',id:'closet-css',href:'listen/figaro415/closet.css?v=2'}));
   import('./listen/figaro415/closet.js?v=2').then(api=>{
