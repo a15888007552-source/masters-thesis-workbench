@@ -24,3 +24,10 @@
  .turn:has(.arl-open) b{flex-basis:calc(100% - 228px)}
  .a-opera .b-title{white-space:nowrap;font-size:15px}
 }
+
+.turn .braut-open{font-weight:600;color:var(--clay-ink,#964631)}
+@media(max-width:760px){
+ .turn:has(.braut-open) b{flex-basis:100%}
+ .turn:has(.braut-open) button.faust-open{font-size:12px!important;padding-inline:3px!important}
+ .braut-opera .b-title{white-space:nowrap;font-size:15px}
+}
