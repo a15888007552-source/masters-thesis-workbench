@@ -1705,7 +1705,7 @@ function viewPaper(r){
   const src=h('textarea',{class:'pp-in pp-ta',rows:3,placeholder:'原文链接，一行一条：标签 | 书库地址（打开书库那页，复制地址栏里 #/doc/ 开头的部分）'});src.value=(n.src||[]).map(x=>x[0]+' | '+x[1]).join('\n');
   const quote=h('div',{class:'pp-q'},'高亮：'+(n.quote||''));
   const build=()=>{rich.flush();
-   const m={...n,kind:kind.value,body:text.trim(),src:src.value.split('\n').map(l=>{const k=l.lastIndexOf('|');if(k<0)return null;const href=l.slice(k+1).trim().replace(/^.*?(#\/doc\/)/,'$1');return /^#\/doc\//.test(href)?[l.slice(0,k).trim()||'原文',href]:null}).filter(Boolean)};
+   const m={...n,kind:kind.value,body:text.replace(/^(?:[^\S\n]*\n)+|\s+$/g,''),src:src.value.split('\n').map(l=>{const k=l.lastIndexOf('|');if(k<0)return null;const href=l.slice(k+1).trim().replace(/^.*?(#\/doc\/)/,'$1');return /^#\/doc\//.test(href)?[l.slice(0,k).trim()||'原文',href]:null}).filter(Boolean)};
    if(title.value.trim())m.title=title.value.trim();else delete m.title;delete m.side;delete m.color;if(!m.src.length)delete m.src;return m};
   const put=m=>{const all=[...(data.notes||[])],k=n.id?all.findIndex(x=>x.id===n.id):i;if(m)k<0?all.push(m):all[k]=m;else if(k>=0)all.splice(k,1);return all};
   const typed=()=>JSON.stringify([kind.value,title.value,(rich.flush(),text),src.value]);
@@ -4235,7 +4235,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    const k=kindSel.value,sd=(k==='总结'||k==='原文')?'right':'left';
    const srcs=srcIn.value.split('\n').map(l=>{const i=l.lastIndexOf('|');if(i<0)return null;const href=l.slice(i+1).trim().replace(/^.*?(#\/doc\/)/,'$1');return /^#\/doc\//.test(href)?[l.slice(0,i).trim()||'原文',href]:null}).filter(Boolean);
    const nowT=Date.now();
-   const item={...n,id:newId,page:n.page||curPg,lang:'original',kind:k,side:sd,ink:kindInk[k]??0,body:text.trim(),created:n.created||nowT,updated:nowT};
+   const item={...n,id:newId,page:n.page||curPg,lang:'original',kind:k,side:sd,ink:kindInk[k]??0,body:text.replace(/^(?:[^\S\n]*\n)+|\s+$/g,''),created:n.created||nowT,updated:nowT};
    if(titleIn.value.trim())item.title=titleIn.value.trim();else delete item.title;
    if(srcs.length)item.src=srcs;else delete item.src;
    const same=x=>nk(x)===nk(n)||nk(x)===newId;

@@ -3116,7 +3116,7 @@ body.wb .also110 button{border:0;background:none;padding:0;min-height:0;font:inh
 body.wb .also110 button:hover{color:var(--db-clay-ink)}
 body.wb dialog.ex110{gap:12px;justify-items:stretch}body.wb dialog.ex110[open]{display:grid}
 /* 我的论文 · 批注和注的加粗、颜色 */
-.pp-nb p{white-space:pre-line}
+.pp-nb p{white-space:pre-wrap;overflow-wrap:anywhere}
 .pp-nb strong{color:var(--db-ink);font-weight:600}.pp-nb .nc strong{color:inherit}
 body.wb .pp-ed .rich-bar{display:flex;flex-wrap:wrap}
 body.wb .pp-ed .rich-ed{min-height:9em;max-height:50vh;overflow:auto;white-space:pre-wrap;font-size:16px;color:var(--db-ink)}
