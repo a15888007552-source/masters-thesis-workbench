@@ -65,3 +65,24 @@
  .elegy-opera .b-title{font-size:15px}
  .elegy-opera .elegy-nav span{flex-basis:100%}
 }
+
+.chopin-opera .ch-phrases{display:grid;grid-template-columns:23fr 25fr 24fr 28fr;margin:12px auto 0;padding:0 9% 0 13%;max-width:990px}
+.chopin-opera .ch-phrases button{font-size:13px;padding:3px 0;border-radius:0;border-width:0 0 1px}
+.chopin-opera .ch-phrases button[aria-pressed=true]{border-bottom:2px solid var(--bell-ac)}
+.chopin-opera .ch-compare button{min-height:34px}
+.chopin-opera .b-pos{white-space:nowrap;width:auto}
+.chopin-opera .ch-compare{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.chopin-opera .ch-note{max-width:38em;font:inherit;margin:14px auto 6px;line-height:1.7}
+.chopin-opera .b-subtext[hidden]{display:none}
+@media(max-width:760px){
+ .turn:has(.chopin-open){display:flex!important;flex-wrap:wrap!important;max-width:calc(100vw - 12px)!important;row-gap:3px}
+ .turn:has(.chopin-open) b{flex-basis:100%}
+ .chopin-opera .b-top{flex-wrap:wrap}
+ .chopin-opera .b-title{font-size:15px}
+ .chopin-opera .b-by{display:none}
+ .chopin-opera .ch-phrases{padding:0 6% 0 10%}
+ .chopin-opera .ch-compare{gap:5px}
+ .chopin-opera .b-line button:not(.b-hit){min-width:32px}
+ .chopin-opera .ch-compare button{padding-inline:7px;font-size:13px}
+ .chopin-opera .ch-note{font-size:14px}
+}
