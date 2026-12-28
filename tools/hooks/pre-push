@@ -1,0 +1,8 @@
+#!/bin/sh
+# 推送 main 之前先比对版本号。启用方法写在 GEMINI.md 里。
+while read -r _ sha ref _; do
+  [ "$ref" = refs/heads/main ] || continue
+  py=python; command -v python >/dev/null 2>&1 || py=python3
+  "$py" tools/check_versions.py "$sha" || exit 1
+done
+exit 0

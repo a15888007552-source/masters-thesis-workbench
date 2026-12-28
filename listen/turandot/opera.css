@@ -24,3 +24,44 @@
  .turn:has(.arl-open) b{flex-basis:calc(100% - 228px)}
  .a-opera .b-title{white-space:nowrap;font-size:15px}
 }
+
+.turn .braut-open{font-weight:600;color:var(--clay-ink,#964631)}
+@media(max-width:760px){
+ .turn:has(.braut-open) b{flex-basis:100%}
+ .turn:has(.braut-open) button.faust-open{font-size:12px!important;padding-inline:3px!important}
+ .braut-opera .b-title{white-space:nowrap;font-size:15px}
+}
+
+.braut-opera .cut-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px auto 8px;gap:4px;width:min(100%,760px)}
+.braut-opera .cut-steps .cut-step{position:static;display:grid;gap:3px;width:100%;min-height:58px;height:auto;align-content:center;padding:6px 2px;font-size:clamp(12px,2vw,15px);font-family:inherit;color:inherit;opacity:1;border:1px solid var(--bell-line);border-radius:5px;background:transparent;cursor:pointer}
+.braut-opera .cut-step small{font-size:11px;opacity:.82;font-variant-numeric:tabular-nums}
+.braut-opera .cut-steps .cut-step[aria-pressed=true]{color:white;background:#7a392c;border-color:#7a392c}
+.braut-opera .cut-steps .cut-step:hover{outline:1px solid currentColor}
+.braut-opera .cut-proof,.braut-opera .cut-note{display:block;font-size:12px;color:inherit;opacity:.86;margin:9px 0;text-align:center;text-underline-offset:3px}
+
+@media(max-width:760px){
+ .turn:has(.son-open){display:flex!important;max-width:calc(100vw - 12px)!important;flex-wrap:wrap!important;align-items:center;row-gap:3px}
+ .turn:has(.son-open) button.faust-open{max-width:none!important;min-width:max-content!important;flex:none!important;font-size:13px!important;padding-inline:6px!important}
+ .turn:has(.son-open) b{flex:1 0 55px}
+ .turn:has(.son-open + .faust-open) b{flex-basis:calc(100% - 245px)}
+ .son-opera .b-title{white-space:nowrap;font-size:15px}
+}
+
+.bach-opera .bach-pair{margin:4px 0 8px;font-size:13px;line-height:1.5;height:auto;white-space:normal}
+.bach-opera .b-title{white-space:nowrap}
+@media(max-width:760px){
+ .turn:has(.bach-open) button.faust-open{font-size:12px!important;padding-inline:4px!important}
+ .turn:has(.bach-open) b{flex-basis:60px}
+ .bach-opera .b-title{font-size:15px}
+}
+
+.elegy-opera .elegy-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0 9px;font-size:12px}
+.elegy-opera .elegy-nav button{font-size:12px;padding:4px 7px;line-height:1.45;height:auto;white-space:normal}
+.elegy-opera .b-pos{white-space:nowrap;min-width:0;width:auto}
+.elegy-opera .b-title{white-space:nowrap}
+@media(max-width:760px){
+ .turn:has(.elegy-open) button.faust-open{font-size:12px!important;padding-inline:4px!important}
+ .turn:has(.elegy-open) b{flex-basis:60px}
+ .elegy-opera .b-title{font-size:15px}
+ .elegy-opera .elegy-nav span{flex-basis:100%}
+}

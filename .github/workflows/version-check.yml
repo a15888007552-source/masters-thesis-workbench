@@ -1,0 +1,30 @@
+name: 版本号检查
+# 推上来的改动里有脚本、样式、网页或离线清单里的文件时才跑，只改书库不跑
+on:
+  push:
+    branches: [main]
+    paths: ['**.html', '**.js', '**.mjs', '**.css', '**.bin', '*.json', '*.png', '*.pdf', 'icons/**', 'score/cover.png', 'a298/cover.jpg', 'tools/check_versions.py', '.github/workflows/version-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            *.js
+            *.css
+            *.html
+            /tools/
+            !/cmaps/
+            !/ocr/
+            !/wasm/
+            !/abcjs/
+      - name: 比对版本号
+        run: python3 tools/check_versions.py HEAD
