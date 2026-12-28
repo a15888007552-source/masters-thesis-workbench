@@ -66,24 +66,28 @@ def read_book(job):
             x=links.get(str(p['page'])) or {}
             if x.get('source'):p['text']=x['source']
             if x.get('zh'):p['zh']=x['zh']
+        del links
     if not row:
         file,sizes=0,[]
         if not parts and (pair or (VAULT/'t'/(text+'.bin')).stat().st_size>SMALL):
             body=[sealed(CIPHER,packed([[p['page'],p.get('text') or '',p.get('zh') or ''] for p in pages[a:a+PIECE]])) for a in range(0,len(pages),PIECE)]
             file,sizes=put(b''.join(body)),[len(b) for b in body]
+            del body
         row=[text,pair,len(pages),file,sizes]
+    notes={x:book[x] for x in ('notes','attachments') if book.get(x)}
+    del book
     seen={}
     for u in range(0,len(pages),UNIT):
         found=set()
         for p in pages[u:u+UNIT]:found|=grams(norm(p.get('text')))|grams(norm(p.get('zh')))
         for g in found:seen.setdefault(g,[]).append(u//UNIT)
+    del pages
     out=[bytearray() for _ in range(PARTS)]
     for g in list(seen):
         units=seen.pop(g);last=0;b=varint(len(units));q=g.encode()
         for u in units:b+=varint(u-last);last=u
         out[bucket(g,PARTS)]+=varint(len(q))+q+varint(len(b))+b
     out=[zlib.compress(bytes(x),1) for x in out]
-    notes={x:book[x] for x in ('notes','attachments') if book.get(x)}
     return k,row,notes,out
 
 def entries(data):
@@ -121,7 +125,7 @@ def make_pack(books,units):
     each=128
     return [[k for k,_ in books],[len(b) for b in body],[put(b''.join(body[a:a+each])) for a in range(0,count,each)],each]
 
-def update(key,lock,root=Path('.'),workers=4):
+def update(key,lock,root=Path('.'),workers=1):
     """Refresh lock['find93'] in place. Returns the number of books indexed, or None when nothing changed."""
     root=Path(root);vault=root/'vault'
     table=json.loads(re.search(r'\{.*\}',(root/'t2s.js').read_text('utf8'),re.S)[0])
@@ -164,7 +168,7 @@ def update(key,lock,root=Path('.'),workers=4):
     whole=not old['packs'] or len(old['packs'])>=MOST or len(fresh)>len(wanted)//4
     todo=list(wanted) if whole else fresh
     jobs=[(k,wanted[k][0],wanted[k][1],wanted[k][2],old['docs'][k] if same(k) else None) for k in todo]
-    if len(jobs)>4:
+    if workers>1 and len(jobs)>4:
         order=sorted(jobs,key=lambda j:-(vault/'t'/(j[1]+'.bin')).stat().st_size)
         with ProcessPoolExecutor(workers,initializer=start,initargs=(key,str(vault),table)) as e:done=list(e.map(read_book,order))
     else:done=list(map(read_book,jobs))
