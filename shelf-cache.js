@@ -11,7 +11,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const k of await caches.keys())if((k.startsWith('wb-masters-app-')&&k!==release)||(k.startsWith('wb-grove-index')&&k!=='wb-grove-index-v8'))await caches.delete(k);
+ for(const k of await caches.keys())if((k.startsWith('wb-masters-app-')&&k!==release)||(k.startsWith('wb-grove-index')&&k!=='wb-grove-index-v9'))await caches.delete(k);
  await self.clients.claim()
 })()));
 self.addEventListener('fetch',e=>{
@@ -22,7 +22,7 @@ self.addEventListener('fetch',e=>{
  // Grove index & cards: answer from the cache at once and refresh it for the next visit. Kept across releases.
  if(/^(?:grove(?:\/\w+\.json|-(?:zh|index)\.json\?v=1)|grove-cards\/\w+\.json)$/.test(f)){
   e.respondWith((async()=>{
-   const c=await caches.open('wb-grove-index-v8'),stored=await c.match(r);
+   const c=await caches.open('wb-grove-index-v9'),stored=await c.match(r);
    const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected)await c.put(r,res.clone()).catch(()=>{});return res});
    if(!stored)return fresh;
    e.waitUntil(fresh.catch(()=>{}));return stored
