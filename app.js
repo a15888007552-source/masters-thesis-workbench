@@ -6,10 +6,10 @@ function operaPlayer(host,paper,page,at,article){
  const btn=h('button',{type:'button',class:'faust-open '+(braut?'braut-open':arl?'arl-open':'tur-open'),title:'《'+name+'》实演跟谱、解说与对听'},braut||arl||paper==='d'?'▶ '+name:'▶ 实演跟谱');
  host.append(btn);
  let disposed=false,api,pending;
- if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=braut1'}));
+ if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=braut3'}));
  async function open(id){
   try{
-   pending??=Promise.all([import('./listen/faust/reader.js?v=braut2'),import('./listen/'+slug+'/opera.js?v='+(braut?'2':'1'))]);
+   pending??=Promise.all([import('./listen/faust/reader.js?v=braut3'),import('./listen/'+slug+'/opera.js?v='+(braut?'3':'1'))]);
    const [player,data]=await pending;
    if(disposed)return;
    api??=player.mount({h,group:'opera',items:data.default,paper,page,unlock:b=>open18(outlineKey19,b,'listen:'+slug)});
@@ -5054,7 +5054,7 @@ function reader(root,r,d,iv,v,a,rev){
    opening=true;
    try{
     if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=1'}));
-    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=braut2'),import('./listen/faust/'+group+'.js?v=2')]);
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=braut3'),import('./listen/faust/'+group+'.js?v=2')]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
     entry.textContent=(turPaper?'▶ 浮士德博士':'▶ 实演跟谱')+(here.length&&!turPaper?' · '+here.map(t=>t.id).join(' / '):'');

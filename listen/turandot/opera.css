@@ -31,3 +31,10 @@
  .turn:has(.braut-open) button.faust-open{font-size:12px!important;padding-inline:3px!important}
  .braut-opera .b-title{white-space:nowrap;font-size:15px}
 }
+
+.braut-opera .cut-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px auto 8px;gap:4px;width:min(100%,760px)}
+.braut-opera .cut-steps .cut-step{position:static;display:grid;gap:3px;width:100%;min-height:58px;height:auto;align-content:center;padding:6px 2px;font-size:clamp(12px,2vw,15px);font-family:inherit;color:inherit;opacity:1;border:1px solid var(--bell-line);border-radius:5px;background:transparent;cursor:pointer}
+.braut-opera .cut-step small{font-size:11px;opacity:.82;font-variant-numeric:tabular-nums}
+.braut-opera .cut-steps .cut-step[aria-pressed=true]{color:white;background:#7a392c;border-color:#7a392c}
+.braut-opera .cut-steps .cut-step:hover{outline:1px solid currentColor}
+.braut-opera .cut-proof,.braut-opera .cut-note{display:block;font-size:12px;color:inherit;opacity:.86;margin:9px 0;text-align:center;text-underline-offset:3px}
