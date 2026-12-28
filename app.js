@@ -1664,7 +1664,8 @@ function paperWrap88(root,quote,cls,id,page){
  // 先按原样找；正文里有换行或连续空格时，再把空白折成一个找一遍
  const need=quote.replace(/\s+/g,' ').trim(),exact=blk=>{const at=blk.textContent.indexOf(quote);return at<0?null:[at,at+quote.length]};
  const loose=blk=>{const tx=blk.textContent;if(!need||!/\s\s|[^\S ]/.test(tx))return null;let s='';const map=[];for(let i=0;i<tx.length;i++){const w=/\s/.test(tx[i]);if(w&&s.endsWith(' '))continue;s+=w?' ':tx[i];map.push(i)}const k=s.indexOf(need);return k<0?null:[map[k],map[k+need.length-1]+1]};
- for(const find of [exact,loose])for(const blk of blks){
+ const half=s=>s.replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)),wide=blk=>{const at=half(blk.textContent).indexOf(half(quote));return at<0?null:[at,at+quote.length]}; // 旧笔记里的全角字母数字
+ for(const find of [exact,loose,wide])for(const blk of blks){
   const hit=find(blk);if(!hit)continue;const [at,end]=hit;
   const walker=document.createTreeWalker(blk,NodeFilter.SHOW_TEXT),parts=[];let pos=0,n;
   while((n=walker.nextNode())){const a=pos,b=pos+n.length;pos=b;if(b<=at||a>=end)continue;parts.push([n,Math.max(at-a,0),Math.min(end,b)-a])}
