@@ -9,7 +9,7 @@ function operaPlayer(host,paper,page,at,article){
  if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=braut1'}));
  async function open(id){
   try{
-   pending??=Promise.all([import('./listen/faust/reader.js?v=braut1'),import('./listen/'+slug+'/opera.js?v=1')]);
+   pending??=Promise.all([import('./listen/faust/reader.js?v=braut2'),import('./listen/'+slug+'/opera.js?v='+(braut?'2':'1'))]);
    const [player,data]=await pending;
    if(disposed)return;
    api??=player.mount({h,group:'opera',items:data.default,paper,page,unlock:b=>open18(outlineKey19,b,'listen:'+slug)});

@@ -7,7 +7,7 @@ export function mount({h,group,items,page,unlock,paper}){
  const cancel=new AbortController(),urls=[];
  const review=new Set(['3-13','3-18','4.3b','4.3c']);
  const braut=paper==='b',arl=paper==='a',opera=!!paper,work=braut?'选妻记':arl?'阿尔列基诺':opera?'图兰朵':'浮士德博士';
- const doc=braut?'管弦乐组曲 Op. 45':arl?'徐璐凡 · 1954 年实演':opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
+ const doc=braut?'歌剧与管弦乐组曲':arl?'徐璐凡 · 1954 年实演':opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
  const list=items.map((x,i)=>({...x,i,regions:x.rows.flatMap(([top,end,xs],r)=>xs.slice(1).map((b,j)=>({
   label:(x.rows.length>1?'第 '+(r+1)+' 行 · ':'')+'第 '+(j+1)+' 处',
   style:'left:'+xs[j]/x.w*100+'%;width:'+(b-xs[j])/x.w*100+'%;top:'+top/x.h*100+'%;height:'+(end-top)/x.h*100+'%'
@@ -22,7 +22,7 @@ export function mount({h,group,items,page,unlock,paper}){
  const stage=el('div','b-stage'),panel=el('div','b-panel'),clock=el('span','b-clock','0:00');
  const track=el('div','f-track');
  const selector=h('select',{'aria-label':'选择谱例',onchange:()=>change(list[+selector.value])},
-  ...list.map(t=>h('option',{value:t.i},label(t)+'　'+t.name+' · PDF '+t.page+(here(t)?'　当前页':''))));
+  ...list.map(t=>h('option',{value:t.i},label(t)+'　'+(braut&&t.volume.startsWith('管弦')?'组曲 · ':'')+t.name+' · PDF '+t.page+(here(t)?'　当前页':''))));
  const previous=button('‹',()=>change(list[cur.i-1])),next=button('›',()=>change(list[cur.i+1]));
  previous.setAttribute('aria-label','上一谱例');next.setAttribute('aria-label','下一谱例');
  const counter=el('span','f-count'),rail=el('div','b-tabs',previous,selector,next,counter);
@@ -54,7 +54,7 @@ export function mount({h,group,items,page,unlock,paper}){
  }
  const checks=list.map(t=>{
   const cb=h('input',{type:'checkbox',onchange:()=>{cb.checked?picks.add(t):picks.delete(t);setPicks()}});
-  choices.append(el('label','',cb,label(t)+'　'+t.name));return cb
+  choices.append(el('label','',cb,label(t)+'　'+(braut&&t.volume.startsWith('管弦')?'组曲 · ':'')+t.name));return cb
  });
  choices.prepend(el('div','b-line',button('全部恢复',()=>{picks.clear();checks.forEach(x=>x.checked=false);setPicks()}),button('完成',()=>playlist.open=false)));
  if(opera){
@@ -64,8 +64,8 @@ export function mount({h,group,items,page,unlock,paper}){
    for(const key of presets.value.split(' '))picks.add(list.find(t=>t.key===key));
    checks.forEach((x,i)=>x.checked=picks.has(list[i]));setPicks();
    presets.value='';playlist.open=false;setLoop('chain');change(order()[0],true);
-  }},...Object.entries(braut?{'':'主题对听…','1.4A 1.4B':'马纳塞旋律的两次呈示','1.8 1.4A':'群舞与马纳塞的独奏线条'}:arl?{'':'主题对听…','2.4 2.5 2.10':'默读、忍笑与打断','2.3 2.11':'舞步与说白','2.2 2.6 2.7':'莱安德罗的三种唱腔','2.12 2.13':'谎言怎样传开','2.9 2.14':'唱着退场与屋顶宣言','2.1 2.8':'神父和医生的两次出场'}:{'':'主题对听…','x3 x4':'谁与爱 · 两幕终场','d7 d8':'卡拉夫主题的变形','z4 z15 d2b z14':'图兰朵主题的四次出现','z16 z19 d4c d4d':'从双簧管到合唱','d5c z7 d5d':'同一开场 · 三个谱例','z10 z12 z21':'从报信到入场','z1 z2':'塔尔塔利亚的结巴'}).map(([value,name])=>h('option',{value},name)));
-  if(braut)presets.title='管弦乐组曲 Op. 45 · 主题对听';
+  }},...Object.entries(braut?{'':'主题对听…','1.4 1.4A 1.4B':'马纳塞 · 歌剧与组曲','1.8 1.8S':'加洛普舞 · 歌剧与组曲','1.9 1.10a 1.10b 1.10c':'从脚步到追问','1.10e 1.10f 1.10g 1.10h 1.10i 1.10j':'蛙塘边的六次变化','1.5L1 1.5L3 1.5L4':'莱昂哈德的三个动机','1.5L3 1.6a 1.6b 1.6c':'短笛与两幕前奏曲','1.3 1.12 1.11':'恋人、教堂与订婚','1.7 1.11':'两组重唱的咬字','1.4A 1.4B':'组曲里的两次呈示'}:arl?{'':'主题对听…','2.4 2.5 2.10':'默读、忍笑与打断','2.3 2.11':'舞步与说白','2.2 2.6 2.7':'莱安德罗的三种唱腔','2.12 2.13':'谎言怎样传开','2.9 2.14':'唱着退场与屋顶宣言','2.1 2.8':'神父和医生的两次出场'}:{'':'主题对听…','x3 x4':'谁与爱 · 两幕终场','d7 d8':'卡拉夫主题的变形','z4 z15 d2b z14':'图兰朵主题的四次出现','z16 z19 d4c d4d':'从双簧管到合唱','d5c z7 d5d':'同一开场 · 三个谱例','z10 z12 z21':'从报信到入场','z1 z2':'塔尔塔利亚的结巴'}).map(([value,name])=>h('option',{value},name)));
+  if(braut)presets.title='歌剧与管弦乐组曲 · 主题对听';
   if(arl)presets.title='1954 年现场录音 · 主题对听';
   source.replaceChildren(presets)
  }
@@ -182,7 +182,7 @@ export function mount({h,group,items,page,unlock,paper}){
   const runNow=button('载好后播放',()=>{auto=!auto;press(runNow,auto)});
   panel.replaceChildren(el('div','b-line',el('strong','b-work','正在读取实演与原谱…'),runNow));
   try{
-   const res=await fetch(new URL(braut?'../brautwahl/opera.bin?v=1':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
+   const res=await fetch(new URL(braut?'../brautwahl/opera.bin?v=2':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
    if(!res.ok)throw Error('fetch');
    const data=await unlock(new Uint8Array(await res.arrayBuffer()));if(disposed)return;
    const view=new DataView(data);let off=0;
