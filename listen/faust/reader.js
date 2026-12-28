@@ -5,18 +5,20 @@ export function mount({h,group,items,page,unlock,paper}){
  const button=(text,onclick,c='')=>h('button',{type:'button',class:c,onclick},text);
  const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
  const cancel=new AbortController(),urls=[];
+ const liu=group==='liu';
  const review=new Set(['3-13','3-18','4.3b','4.3c']);
- const chopin=paper==='ch',elegy=paper==='el',bach=paper==='fb',son=['sh','sl','sn'].includes(paper),braut=paper==='b',arl=paper==='a',opera=!!paper,work=chopin?'肖邦前奏曲主题变奏曲':elegy?'悲歌集':bach?'巴赫幻想曲':son?'六首小奏鸣曲':braut?'选妻记':arl?'阿尔列基诺':opera?'图兰朵':'浮士德博士';
+ const chopin=paper==='ch',elegy=paper==='el',bach=paper==='fb',son=['sh','sl','sn'].includes(paper),braut=paper==='b',arl=paper==='a',opera=!!paper,work=liu?'夜曲交响曲 · 浮士德博士':chopin?'肖邦前奏曲主题变奏曲':elegy?'悲歌集':bach?'巴赫幻想曲':son?'六首小奏鸣曲':braut?'选妻记':arl?'阿尔列基诺':opera?'图兰朵':'浮士德博士';
  const doc=chopin||elegy?'林嘉瑋':bach?'柳晗燕':son?'三篇论文':braut?'歌剧与管弦乐组曲':arl?'徐璐凡 · 1954 年实演':opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
  const list=items.map((x,i)=>({...x,i,regions:x.rows.flatMap(([top,end,xs],r)=>xs.slice(1).map((b,j)=>({
   label:son&&x.key==='s49'?'片段 '+(r+1):(x.rows.length>1?'第 '+(r+1)+' 行 · ':'')+'第 '+(j+1)+' 处',
   style:'left:'+xs[j]/x.w*100+'%;width:'+(b-xs[j])/x.w*100+'%;top:'+top/x.h*100+'%;height:'+(end-top)/x.h*100+'%'
  })))}));
- const dialog=h('dialog',{class:'bells408 f-listen'+(opera?' t-opera':'')+(chopin?' chopin-opera':elegy?' elegy-opera':bach?' bach-opera':son?' son-opera':braut?' braut-opera':arl?' a-opera':''),'aria-label':work+' · '+doc+(chopin||elegy||bach?'跟谱与对听':son?'录音跟谱':'实演跟谱')});
+ const dialog=h('dialog',{class:'bells408 f-listen'+(liu?' nc-reader':'')+(opera?' t-opera':'')+(chopin?' chopin-opera':elegy?' elegy-opera':bach?' bach-opera':son?' son-opera':braut?' braut-opera':arl?' a-opera':''),'aria-label':work+' · '+doc+(chopin||elegy||bach?'跟谱与对听':son?'录音跟谱':'实演跟谱')});
  const here=t=>t.paper===paper&&(t.page===page||t.continued===page||(t.key==='x4'&&page===10)||(t.key==='d1c'&&page===165));
  const label=t=>chopin||elegy||bach?t.id:son?t.author+' '+t.id:opera&&!arl&&!braut?({x:'徐刊',d:'徐博',z:'周硕'}[t.paper]+' '+t.id):t.id;
- let cur=(son&&list.filter(here).sort((a,b)=>(b.page===page)-(a.page===page)||+a.key.slice(1)- +b.key.slice(1))[0])||list.find(here)||list.find(t=>t.paper===paper&&!t.steps)||list[0],disposed=false,loaded=false,busy=false,cc=true,wide=false,compare=false;
+ let cur=(son&&list.filter(here).sort((a,b)=>(b.page===page)-(a.page===page)||+a.key.slice(1)- +b.key.slice(1))[0])||list.find(here)||(liu&&list.find(t=>t.id==='3-13'))||list.find(t=>t.paper===paper&&!t.steps)||list[0],disposed=false,loaded=false,busy=false,cc=true,wide=false,compare=false;
  let loop='',rate=1,idx=0,frame=0,run=0,auto=false,playing=false,m=null;
+ let pair=null;
  const title=el('strong','b-title',work),reader=el('span','b-by',doc+' · '+list.length+(braut?' 段':' 例'));
  const caption=el('span','b-subtext'),notice=h('div',{role:'status',class:'b-status'});
  const stage=el('div','b-stage'),panel=el('div','b-panel'),clock=el('span','b-clock','0:00');
@@ -27,16 +29,16 @@ export function mount({h,group,items,page,unlock,paper}){
  previous.setAttribute('aria-label','上一谱例');next.setAttribute('aria-label','下一谱例');
  const counter=el('span','f-count'),rail=el('div','b-tabs',previous,selector,next,counter);
  const zoom=button('放大谱面',()=>{wide=!wide;press(zoom,wide);stage.classList.toggle('b-wide',wide);focusBox()});
- const together=button('并看',()=>{compare=!compare;press(together,compare);draw()});
+ const together=button('并看',()=>{if(pair)endPair();compare=!compare;press(together,compare);draw()});
  const top=el('div','b-top',title,reader,el('div','b-tools',together,zoom),button('关闭 ×',close));
  const toggle=button('解说字幕',()=>{cc=!cc;updateText()},'b-cc');
  const subline=el('div','b-subline',toggle,caption);
  const speed=h('select',{'aria-label':'播放速度',onchange:()=>{rate=+speed.value;if(m)m.playbackRate=rate}},
   ...[.5,.75,1,1.25,1.5].map(v=>h('option',{value:v,selected:v===1},v+'×')));
  const controls=new Map([['bar','循环此处'],['clip','循环本段'],['chain','依次对听']].map(([k,label])=>[k,button(label,()=>mode(k))]));
- const start=button('从头听',()=>{setLoop('');jump(0)},'b-primary');
+ const start=button('从头听',()=>{if(pair){playPair(0);return}setLoop('');jump(0)},'b-primary');
  const action=el('div','b-line',start,...controls.values());
- const source=el('span','b-name',arl?'布索尼《阿尔列基诺》· 1954 年实演':opera?'布索尼《图兰朵》· 歌剧实演':'实演 · T. Hampson / G. Kunde');
+ const source=el('span','b-name',liu?'':arl?'布索尼《阿尔列基诺》· 1954 年实演':opera?'布索尼《图兰朵》· 歌剧实演':'实演 · T. Hampson / G. Kunde');
  const foot=el('div','b-foot',subline,panel,notice);
  dialog.append(top,rail,stage,foot);document.body.append(dialog);
  const picks=new Set();
@@ -97,7 +99,9 @@ export function mount({h,group,items,page,unlock,paper}){
  function focusBox(){
   requestAnimationFrame(()=>{
    if(!dialog.open||!loaded||!cur.hits?.[idx])return;
-   const r=cur.hits[idx].getBoundingClientRect(),s=stage.getBoundingClientRect();
+   if(pair)return;
+   const hit=cur.bands&&!cur.focus.hidden?cur.bandHits[0][idx]:cur.hits[idx];
+   const r=hit.getBoundingClientRect(),s=stage.getBoundingClientRect();
    if(r.left<s.left||r.right>s.right)stage.scrollLeft+=r.left-s.left+(r.width-s.width)/2;
    if(r.top<s.top-2||r.bottom>s.bottom+2)stage.scrollTop+=r.top-s.top+Math.min(0,(r.height-s.height)/2)
   })
@@ -106,6 +110,11 @@ export function mount({h,group,items,page,unlock,paper}){
   idx=Math.max(0,Math.min(cur.regions.length-1,j));
   cur.hits?.forEach((b,i)=>press(b,i===idx));cur.pos.textContent=cur.regions[idx].label;
   if(cur.phrases)Array.from(cur.phrases.children).forEach((b,k)=>press(b,Math.floor(idx/4)===k));
+  if(cur.bands){
+   cur.bandHits.forEach(hits=>hits.forEach((b,k)=>press(b,k===idx)));
+   for(const b of cur.barButtons)press(b,+b.value===Object.values(cur.bars).findLast(j=>j<=idx))
+  }
+  if(pair)markPair();
   updateText();if(follow)focusBox()
  }
  function card(t){
@@ -117,7 +126,7 @@ export function mount({h,group,items,page,unlock,paper}){
   const prev=button('‹',()=>move(t,-1)),next=button('›',()=>move(t,1));
   prev.setAttribute('aria-label','上一处');next.setAttribute('aria-label','下一处');
   const score=el('div','b-score',pic,...(t.steps?[]:t.hits));
-  if(chopin||elegy)t.hits.forEach((b,j)=>{
+  if(chopin||elegy||t.marks)t.hits.forEach((b,j)=>{
    b.title=t.regions[j].label=t.marks[j];b.setAttribute('aria-label',t.marks[j])
   });
   if(t.steps){
@@ -128,13 +137,14 @@ export function mount({h,group,items,page,unlock,paper}){
     b.append(el('small','',time),el('strong','',t.steps[j]))
    })
   }
-  score.style.setProperty('--fw',Math.min(990,Math.max(chopin||elegy||bach||son||braut||arl?640:330,570*t.w/t.h))+'px');
+  score.style.setProperty('--fw',Math.min(990,Math.max(t.bands?850:chopin||elegy||bach||son||braut||arl?640:330,570*t.w/t.h))+'px');
   score.style.aspectRatio=t.w+'/'+t.h;
   const header=el('div','b-line',el('strong','b-work',t.id+' · '+t.name),prev,t.pos,next);
   t.card=el('section','b-card',header,el('div','f-info',(opera?t.volume+' · ':'')+t.where+'　·　PDF '+t.page+(t.steps?'':!son&&review.has(t.id)?'　·　起止位置为估计值':'　·　分区近似跟谱')+(t.hint?'　'+t.hint:'')),score);
   if(t.steps){
    score.before(el('div','cut-steps',...t.hits),el('div','cut-note','论文原谱 · 本段录音中未听到以下乐句'))
   }
+  if(liu&&['3-12','3-13','3-18'].includes(t.id))nightCard(t,score);
   if(t.key==='s53'||(group==='liu'&&t.id==='3-22')){
    const href='#/doc/z-zvhy23uw?v=1&p='+(son?'64&faust=3-22':'63&sonatinas=3-21');
    score.before(h('a',{href,class:'f-info',onclick:()=>close()},son?'对照《浮士德博士》谱例 3-22 · 契约与《信经》 ↗':'对照《第四小奏鸣曲》谱例 3-21 ↗'))
@@ -181,16 +191,117 @@ export function mount({h,group,items,page,unlock,paper}){
   if(t.key==='z7')t.card.append(el('p','f-info','同页的谱例 6 引自管弦乐组曲，待补组曲录音。'))
   stage.append(t.card)
  }
+ // Keep the full page scan as the only image. The instrument views and
+ // comparison windows use its coordinates, without resampling the score.
+ function windowScore(t,[left,top,right,bottom],from,end,fn){
+  const w=right-left,hgt=bottom-top;
+  const img=h('img',{src:t.image,alt:t.name,draggable:false,style:
+   'position:absolute;width:'+100*t.w/w+'%;height:'+100*t.h/hgt+'%;left:'+-100*left/w+'%;top:'+-100*top/hgt+'%;max-width:none'});
+  const panel=el('div','b-score nc-window',img);
+  panel.style.aspectRatio=w+'/'+hgt;
+  const xs=t.rows[0][2],hits=[];
+  for(let k=from;k<end;k++){
+   const desc=t.id+' · '+t.marks[k]+' · 第 '+(k+1)+' 处';
+   const b=h('button',{class:'b-hit',type:'button','aria-label':desc,title:desc,onclick:()=>fn(k),
+    style:'top:0;height:100%;left:'+100*(xs[k]-left)/w+'%;width:'+100*(xs[k+1]-xs[k])/w+'%'});
+   hits.push(b);panel.append(b)
+  }
+  return {panel,hits}
+ }
+ function nightCard(t,score){
+  const nav=el('div','nc-nav',el('strong','','主题对听'),
+   button('第 3 ↔ 27 小节',()=>startPair(0)),button('第 4 ↔ 28 小节',()=>startPair(1)));
+  score.before(nav);
+  if(!t.bands)return;
+  score.hidden=true;
+  t.card.classList.add('nc-nocturne');
+  const focus=t.focus=el('div','nc-focus');
+  t.bandHits=t.bands.map(([top,bottom])=>{
+   const {panel,hits}=windowScore(t,[0,top,t.w,bottom],0,t.marks.length,j=>{if(t!==cur)change(t,false,j);jump(j)});
+   focus.append(panel);return hits
+  });
+  const toggleFull=button('展开总谱',()=>{
+   score.hidden=!score.hidden;focus.hidden=!score.hidden;
+   toggleFull.textContent=score.hidden?'展开总谱':'只看演奏声部';
+   press(toggleFull,!score.hidden);if(t===cur)focusBox()
+  });
+  t.barButtons=Object.entries(t.bars).map(([n,j])=>{
+   const b=button(n,()=>{if(t!==cur)change(t,false,j);jump(j)});
+   b.value=j;b.setAttribute('aria-label','第 '+n+' 小节');return b
+  });
+  const bar=el('div','nc-nav nc-jump',el('span','','小节'),...t.barButtons,toggleFull);
+  score.before(bar,focus);
+  t.card.append(el('div','nc-note','上面是单簧管组，中间是定音鼓，下面是加弱音器的弦乐。请先找第 3 小节第一单簧管的长音，再听弦乐何时离开长音。'))
+ }
+ function startPair(which){
+  halt();if(pair)endPair();
+  setLoop('');playlist.open=false;
+  const t=list.find(x=>x.id==='3-12'),peer=list.find(x=>x.id===(which?'3-13':'3-18'));
+  const steps=which?[
+   {t,from:8,end:14,box:[838,316,1087,404],name:'夜曲交响曲 · 第 4 小节'},
+   {t:peer,from:4,end:10,box:[151,35,248,129],name:'浮士德博士 · 第 28 小节'}
+  ]:[
+   {t,from:4,end:8,box:[591,316,845,404],name:'夜曲交响曲 · 第 3 小节'},
+   {t:peer,from:0,end:4,box:[0,2,280,169],name:'浮士德博士 · 第 27 小节'}
+  ];
+  const repeat=button('循环对听',()=>{pair.repeat=!pair.repeat;press(repeat,pair.repeat);if(pair.repeat&&m.paused)playPair(0)});
+  const nav=el('div','nc-nav nc-compare',button('‹ 完整谱例',()=>{halt();endPair();setLoop('')}),
+   button(which?'对听第 3 ↔ 27 小节':'对听第 4 ↔ 28 小节',()=>startPair(1-which)),repeat);
+  const grid=el('div','nc-grid');
+  const board=el('section','nc-board',grid,el('p','nc-note',which?
+   '先听单簧管向上跳，再听它怎样逐步回落。两幅图的横向间距不同，色框按相同的旋律转折配对。':
+   '看单簧管的记谱音。D 到降 E，降 A 到还原 A，两次半音上行之间隔着一次下跳。歌剧里，大提琴比单簧管先动。'));
+  board.classList.toggle('nc-long',!!which);
+  pair={which,steps,board,nav,repeat:false,side:0};
+  for(const [i,s] of steps.entries()){
+   const {panel,hits}=windowScore(s.t,s.box,s.from,s.end,k=>playPair(i,k));
+   s.hits=hits;
+   s.play=button(s.name+(i?'':' · 第一单簧管'),()=>playPair(i),'nc-side');
+   s.view=el('div','nc-excerpt',s.play,panel);
+   if(i===0){
+    const strings=windowScore(s.t,[s.box[0],1165,s.box[2],1235],s.from,s.end,k=>playPair(0,k));
+    s.strings=strings.hits;
+    s.view.append(el('div','nc-strings',el('small','','第一小提琴 · 加弱音器'),strings.panel))
+   }
+   grid.append(s.view)
+  }
+  start.textContent='从头对听';stage.before(nav);stage.append(board);dialog.classList.add('nc-paired');
+  playPair(0)
+ }
+ function playPair(side,j){
+  pair.side=side;
+  const s=pair.steps[side];
+  change(s.t,true,j??s.from,true);
+  notice.textContent=(side?'2 / 2　':'1 / 2　')+s.name+'　·　实框跟随录音，虚框标出对应位置。'
+ }
+ function jumpInPair(j){
+  const s=pair.steps[pair.side];
+  playPair(pair.side,Math.max(s.from,Math.min(s.end-1,j)))
+ }
+ function markPair(){
+  const n=idx-pair.steps[pair.side].from;
+  for(const [i,s]of pair.steps.entries()){
+   press(s.play,i===pair.side);
+   for(const hits of [s.hits,s.strings])hits?.forEach((b,k)=>{
+    press(b,i===pair.side&&k===n);b.classList.toggle('nc-echo',i!==pair.side&&k===n)
+   })
+  }
+ }
+ function endPair(){
+  start.textContent='从头听';pair.board.remove();pair.nav.remove();pair=null;dialog.classList.remove('nc-paired');draw()
+ }
+
  function move(t,delta){
   if(t!==cur)change(t);
   jump(idx+delta)
  }
  function draw(){
+  if(liu)source.textContent=cur.bands?'柏林广播交响乐团 · 据视频说明':'浮士德博士 · T. Hampson / G. Kunde';
   selector.value=cur.i;counter.textContent=(cur.i+1)+' / '+list.length;
   previous.disabled=!cur.i;next.disabled=cur.i===list.length-1;
   if(!loaded)return;
   for(const t of list){
-   t.card.hidden=t!==cur&&(!compare||(opera&&picks.size&&!picks.has(t)));
+   t.card.hidden=!!pair||t!==cur&&(!compare||(opera&&picks.size&&!picks.has(t)));
    if(t!==cur){t.pos.textContent='';t.hits.forEach(b=>press(b,false))}
   }
   stage.scrollTop=0;stage.scrollLeft=0;select(idx)
@@ -211,12 +322,14 @@ export function mount({h,group,items,page,unlock,paper}){
   seek(from)
  }
  function jump(j){
+  if(pair){jumpInPair(j);return}
   if(sequence.length)setLoop('');
   if(!loaded)return;
   if(loop==='chain'&&!order().includes(cur))setLoop('');
   playlist.open=false;seek(j)
  }
  function mode(k){
+  if(pair)endPair();
   playlist.open=false;
   if(loop===k){setLoop('');return}
   setLoop(k);
@@ -229,6 +342,15 @@ export function mount({h,group,items,page,unlock,paper}){
   const now=m.currentTime,ts=cur.cues;
   clock.textContent=Math.floor(now/60)+':'+String(Math.floor(now%60)).padStart(2,'0');
   if(!m.seeking&&m.readyState>=1){
+   if(pair&&!m.ended&&now+.002<ts[pair.steps[pair.side].from]){
+    m.currentTime=ts[pair.steps[pair.side].from];return
+   }
+   if(pair&&playing&&(m.ended||now>=ts[pair.steps[pair.side].end])){
+    if(!pair.side)playPair(1);
+    else if(pair.repeat)playPair(0);
+    else{halt();notice.textContent='对听结束。点任一处重听，或返回完整谱例。'}
+    return
+   }
    if(playing&&sequence.length&&(m.ended||now>=ts[sequence[chainIndex][1]])){
     if(chainIndex+1<sequence.length){chainIndex++;playStep()}
     else{halt();setLoop('')}
@@ -247,13 +369,16 @@ export function mount({h,group,items,page,unlock,paper}){
     halt();return
    }
    if(loop!=='bar'&&now<ts.at(-1)){
-    const j=ts.findLastIndex(x=>x<=now+.001);if(j!==idx&&j>=0)select(j)
+    const raw=ts.findLastIndex(x=>x<=now+.001);
+    const j=pair?Math.min(raw,pair.steps[pair.side].end-1):raw;
+    if(j!==idx&&j>=0)select(j)
    }
   }
   if(!m.paused&&!m.ended)frame=requestAnimationFrame(tick)
  }
- function change(t,play=false,j=0){
+ function change(t,play=false,j=0,keepPair=false){
   if(!t)return;
+  if(pair&&!keepPair)endPair();
   halt();cur=t;idx=j;auto=play;playlist.open=false;
   if(!play)setLoop('');
   draw();if(!loaded)return;
@@ -271,7 +396,7 @@ export function mount({h,group,items,page,unlock,paper}){
   const runNow=button('载好后播放',()=>{auto=!auto;press(runNow,auto)});
   panel.replaceChildren(el('div','b-line',el('strong','b-work',chopin||elegy||bach||son?'正在读取录音与谱例…':'正在读取实演与原谱…'),runNow));
   try{
-   const res=await fetch(new URL(chopin?'../chopin213/opera.bin?v=1':elegy?'../elegien/opera.bin?v=1':bach?'../bach253/opera.bin?v=1':son?'../sonatinas/opera.bin?v=2':braut?'../brautwahl/opera.bin?v=3':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
+   const res=await fetch(new URL(chopin?'../chopin213/opera.bin?v=1':elegy?'../elegien/opera.bin?v=1':bach?'../bach253/opera.bin?v=1':son?'../sonatinas/opera.bin?v=2':braut?'../brautwahl/opera.bin?v=3':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v='+(liu?'3':'2'),import.meta.url),{credentials:'omit',signal:cancel.signal});
    if(!res.ok)throw Error('fetch');
    const data=await unlock(new Uint8Array(await res.arrayBuffer()));if(disposed)return;
    const view=new DataView(data);let off=0;
@@ -292,7 +417,7 @@ export function mount({h,group,items,page,unlock,paper}){
   }catch(e){if(!disposed){panel.replaceChildren(button('载入失败，点此重试',prepare));console.warn('实演读取失败',e)}}
   finally{busy=false}
  }
- function close(){halt();setLoop('');dialog.close()}
+ function close(){halt();if(pair)endPair();setLoop('');dialog.close()}
  dialog.oncancel=e=>{e.preventDefault();close()};
  dialog.onclick=e=>{if(e.target===dialog)close();else if(!playlist.contains(e.target))playlist.open=false};
  dialog.onkeydown=e=>{

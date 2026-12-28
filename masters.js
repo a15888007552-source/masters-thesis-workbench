@@ -328,9 +328,137 @@ const layouts={
  "m-p472":{"tx":"1ab70923f27c8261","ops":{"171":{"parts":[[6,"o"]],"fac":[[17,0,50.45,100,62.75,"abstract"]]},"172":{"parts":[[0,"o"]]},"173":{"parts":[[0,"o"]]},"174":{"parts":[[0,"o"]]}}},
  "m-p473":{"tx":"086d18cf952d1cc3","ops":{"163":{"parts":[[6,"o"]],"fac":[[16,0,18.55,100,30.86,"abstract"]]}}}
 };
+/* 英文摘要不显示。逐篇核对过的块：a-b 整段去掉，a.n 从第 n 个字起去掉，前面带 n、r、i 的是注释、文献、信息；开头是文字版本 */
+const english={
+ "m-p20":"db0202f9f4212f38 91-104",
+ "m-p21":"957c65386f580f9c 32-46",
+ "m-p26":"dc43af61ab713cb0 62-78",
+ "m-p27":"1af89f9d5c34f6d6 34-37",
+ "m-p28":"5c556e4218126c26 84-98",
+ "m-p29":"12fa06669eb4db7c 22-35",
+ "m-p30":"cb19cdb81f3ed570 30.497 31-69 n16.71",
+ "m-p37":"6bf864667f3d1418 37-39 41-43",
+ "m-p38":"c84fcd05cb2456e2 68-70",
+ "m-p39":"f54df4fe6e4e7e27 59-61",
+ "m-p40":"ed8e2e6b39f36eb1 78-80",
+ "m-p41":"0835607ba0ff1c6e 71-85",
+ "m-p42":"8f707a540237d30b 40-51",
+ "m-p49":"01bc09249b850514 39-48 n17.8",
+ "m-p51":"595929efd411be58 68-70",
+ "m-p53":"a3cd49623228332d 26-29",
+ "m-p58":"c823c487465f3762 24-39",
+ "m-p63":"3243ebaa675d2f59 21-40",
+ "m-p64":"a00890118827cb19 63-65",
+ "m-p65":"5e4a14477fbcb870 43.25 44-45 46-47",
+ "m-p66":"8a062adb31e03c64 25-28",
+ "m-p67":"0d50735f06c4d2c5 49-64",
+ "m-p69":"2ad042419e06e75e 29-45",
+ "m-p72":"7c703d9daeda728f 27-43",
+ "m-p77":"3649d38ba2e1aaf1 39-41 43-45",
+ "m-p83":"1e235cc357ee025f 39.207 40-64",
+ "m-p86":"3f3fb2277a041399 132.46 133-147",
+ "m-p88":"fc3e59bdc51bc3cd 62.881 63-63",
+ "m-p93":"11cf0c585cab50e8 55-58",
+ "m-p95":"f0566afcd3102b79 98-101",
+ "m-p98":"c21ac27ad0fe1846 108-111",
+ "m-p99":"a1c395d854a5edba 57-73",
+ "m-p101":"da4b9e592dd2bfd5 83-84",
+ "m-p102":"e69842ffebd00e45 34-36",
+ "m-p106":"8edcdc4246b284a9 30-38",
+ "m-p110":"fe517b0ebe71a173 123-125",
+ "m-p114":"571828adb9df06c2 93-106",
+ "m-p115":"2114aa18640e88fd 82-98",
+ "m-p116":"ea11c4743bc5b906 46.109 47-79",
+ "m-p118":"01aa8b97574ea7ed 88-104",
+ "m-p119":"67727df3520cbc46 51-70",
+ "m-p123":"a0da074ce2450c60 52-73",
+ "m-p125":"24f1c0eeb49c1068 37-48",
+ "m-p126":"739945e6d29a21d9 70-83",
+ "m-p128":"25c882c7bdd616ef 26-39",
+ "m-p129":"863b36c050ffaf7e 47-62",
+ "m-p135":"3ffb9e5b9f167a24 45-48",
+ "m-p139":"66dfcfe5c6aeeeb4 52-56 58-62",
+ "m-p144":"284434918e382b1b 67-69 71-74",
+ "m-p148":"1c9c4d412470c1da 74-77",
+ "m-p155":"e0ba1402db2a4f22 74-76",
+ "m-p157":"5650721c1256f1ba 30-47 n33.48",
+ "m-p158":"283c5fb0adee0b25 42-44",
+ "m-p161":"5fe1fd81b6ce193b 32-37",
+ "m-p162":"3704d27cf450ff70 42-46",
+ "m-p168":"2efe5250682496e8 21-25",
+ "m-p169":"459ff1da87f8a618 15-21",
+ "m-p170":"29601f8384294d48 50.160 51-51",
+ "m-p178":"49fd42e11abf1bc3 30-49",
+ "m-p190":"bc9ee1ff81166f42 30-48",
+ "m-p194":"8c607f26eb6677d3 13-19",
+ "m-p195":"e0725dcec35586bf 10-16",
+ "m-p200":"bbe888e79ac11c04 52-65",
+ "m-p206":"1d1d27c244ef6ab1 46-47",
+ "m-p210":"1df62055e4bb0409 22-43",
+ "m-p211":"66835b11e3b35eed 28-31",
+ "m-p218":"4850e74548966e4d 50-55",
+ "m-p222":"392fb85089ca2028 26-31",
+ "m-p224":"6bbb610f47094ebd 65-67",
+ "m-p230":"1ca55c636217c453 54-55",
+ "m-p302":"5547bd19de6a7938 39-58",
+ "m-p303":"54307413076341f0 15-16",
+ "m-p311":"47b1311eab0fd990 36-57",
+ "m-p313":"8a0db6592f623985 40-42 44-46",
+ "m-p314":"3fde31f04a2842a9 47-49",
+ "m-p315":"361e8d5d835a946d 49-51",
+ "m-p319":"50e9b061a2c1e266 70-71",
+ "m-p325":"0ed9f38eeb33b843 22-24 26-28",
+ "m-p328":"22018622c044ed23 50-66",
+ "m-p331":"4f0b513f25218cbd 53-70",
+ "m-p332":"203fbf56c8ebe557 31.4 32-49",
+ "m-p333":"6a2fb226f56f3690 49-72",
+ "m-p343":"79d145a5486e6471 50.7 51-86",
+ "m-p347":"8a8fde3cf5b2b55b 79-81",
+ "m-p354":"a0276ba5355e2918 91-112",
+ "m-p358":"324ac3bbb215a24f 30-59",
+ "m-p363":"172f0b6e0c182191 35-52",
+ "m-p367":"a9275d6c6f3cd0ae 0-1",
+ "m-p409":"f4fda9a4b21b3d5a 0-0",
+ "m-p414":"1c7f36f5162cc00c 25-26",
+ "m-p418":"be4d18d75cf7c908 0-0",
+ "m-p442":"ee79342d28326c18 0-0",
+ "m-p455":"2f37514d9f18e282 8-9",
+ "m-p466":"0f5efc4de67fd38d 92-93",
+ "m-p471":"b0f363a30f3025de 148-149",
+ "m-p472":"1ab70923f27c8261 171.6 172-174",
+ "m-p473":"086d18cf952d1cc3 163.6",
+ "m-p400":"62c6d52da08c3d57 r17.45",
+ "m-p474":"a91865d49e791333 r7.26 r8-8",
+ "m-p475":"ab855b5e2ec6fde3 r3.139",
+ "m-p424":"7723683041e9fe46 i6.10",
+ "m-p105":"7e251adff628f055 i3-3",
+ "m-p401":"fac303af8e6ac86a i1-6",
+ "m-p407":"0f7d527e2caaf833 i5-5",
+ "m-p425":"bc5d2f38396ea5a5 i6-9",
+ "m-p447":"a27443c9e59248be i5-16",
+ "m-p428":"ee25c29e223cf480 i7-10"
+};
+const half=t=>t.replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+function chinese(d,m,A){
+ const each=(rows,f)=>(rows||[]).map(r=>typeof r==='string'?f(r):typeof r.t==='string'?{...r,t:f(r.t)}:Array.isArray(r.t)?{...r,t:r.t.map(([p,t])=>[p,f(t)])}:r);
+ const X={...A,blocks:each(A.blocks,half),notes:each(A.notes,half),refs:each(A.refs,half),info:each(A.info,half)};
+ for(const k of ['abs','kw'])if(A[k])X[k]=half(A[k]).replace(/(?<![A-Za-z])Abstract\s*[:：][^\u4e00-\u9fff]*$/i,'').trim();
+ const [tx,...cuts]=(english[d.id]||'').split(' ');
+ if(tx&&m.tx.startsWith(tx))for(const c of cuts){
+  const [,k,i,to,n]=c.match(/^([nri]?)(\d+)(?:-(\d+))?(?:\.(\d+))?$/),rows=X[{n:'notes',r:'refs',i:'info'}[k]||'blocks'];
+  if(to){for(let j=+i;j<=+to;j++)rows[j]=k==='i'?'':{k:'gone',p:0,t:''};continue}
+  const b=rows[i];let left=+n;
+  if(typeof b==='string'){rows[i]=b.slice(0,left);continue}
+  if(typeof b.t==='string'){b.t=b.t.slice(0,left);continue}
+  b.t=b.t.map(([p,t])=>{const s=t.slice(0,Math.max(0,left));left-=t.length;return[p,s]}).filter(r=>r[1])
+ }
+ X.refs=X.refs.filter(r=>r.k!=='gone');
+ if(pageLines.has(A))pageLines.set(X,pageLines.get(A));
+ return X
+}
 function readingOrder(d,m,X){
  const plan=layouts[d.id],pages=pageLines.get(X);
- if(!plan||!m.tx.startsWith(plan.tx)||(!pages&&(plan.restore||plan.addNotes||plan.addRefs)))return {main:X.blocks||[],plan:{}};
+ if(!plan||!m.tx.startsWith(plan.tx)||(!pages&&(plan.restore||plan.addNotes||plan.addRefs)))return {main:(X.blocks||[]).filter(b=>b.k!=='gone'),plan:{}};
  const main=[],other=[],notes=[...X.notes],refs=[...X.refs],extra=[];
  const lines=(pg,ids,sep='')=>ids.map(i=>{
   const [index,start,end]=Array.isArray(i)?i:[i];
@@ -352,6 +480,7 @@ function readingOrder(d,m,X){
  }
  const ordered=d.id==='m-p132'?main.splice(0):[];
  X.blocks.forEach((b,i)=>{
+  if(b.k==='gone')return;
   const op=plan.ops[i];
   if(!op){main.push({...b});return}
   if(plan.swap?.[0]===i){
@@ -386,7 +515,7 @@ function readingOrder(d,m,X){
    else place({...b,k:'p',type,p,t},type)
   });
   if(op.dots)other.push(b);
-  for(const rect of op.fac||[])main.push({k:'fac',p:rect[0],rect})
+  for(const rect of op.fac||[])if(rect[5]!=='abstract')main.push({k:'fac',p:rect[0],rect})
  });
  main.push(...ordered);
  for(const [cut,src] of [[plan.cutNote,notes],[plan.cutRef,refs]])if(cut){
@@ -416,7 +545,7 @@ function readingOrder(d,m,X){
 }
 
 function buildPaper(d,v,A){
- const m=v.master,[main,...rest]=String(d.title||'').split(/——/),sub=rest.join('——').trim(),X=A||{blocks:[],notes:[],refs:[],info:[],by:[]};
+ const m=v.master,[main,...rest]=String(d.title||'').split(/——/),sub=rest.join('——').trim(),X=A?chinese(d,m,A):{blocks:[],notes:[],refs:[],info:[],by:[]};
  const proof=readingOrder(d,m,X),plan=proof.plan;
  const pgs=new Set(),mark=n=>{if(pgs.has(n))return null;pgs.add(n);return h('span',{class:'mp-pg','data-page':String(n),'data-scan-page':String(n),'data-n':String(n),role:'button','aria-label':'第 '+n+' 页'})};
  const run=(t,original=false)=>neat(t).split(/(\x01[^\x02]*\x02)/).filter(Boolean).map(s=>{const k=s.match(/^\x01([nr])(\d+)\|([^\x02]*)\x02$/);if(!k)return s;const i=1+((!original?plan.links?.[k[1]+k[2]]:undefined)??+k[2]);return k[1]==='n'?h('a',{class:'pp-fn',href:'#pp-fn-'+i,'data-fn':String(i)},k[3]):h('a',{class:'pp-fn mp-ref',href:'#pp-rf-'+i,'data-rf':String(i)},k[3])});
@@ -437,8 +566,8 @@ function buildPaper(d,v,A){
  B.forEach((b,i)=>{if(b.k!=='cap')return;const c=[i-1,i+1,i-2,i+2].filter(j=>B[j]?.k==='fig'&&B[j].p===b.p&&!cap.has(j)).map(j=>[j,Math.min(Math.abs(B[j].q[1]-b.q[3]),Math.abs(b.q[1]-B[j].q[3]))]).sort((x,y)=>x[1]-y[1])[0];if(c&&c[1]<190){cap.set(c[0],[b,b.q[1]<B[c[0]].q[1]]);used.add(i)}});
  let first=true;B.forEach((b,i)=>{
   if(b.k==='fac'){
-   const [pg,x,y,r,z,kind]=b.rect,[hash,w,height]=m.pg[pg-1];
-   const title=(kind==='contents'?'目录':'外文摘要')+' · 第 '+pg+' 页';
+   const [pg,x,y,r,z]=b.rect,[hash,w,height]=m.pg[pg-1];
+   const title='目录 · 第 '+pg+' 页';
    const image=h('img',{'data-h':hash,alt:title});
    image.style.cssText='width:'+10000/(r-x)+'%;height:'+10000/(z-y)+'%!important;left:'+(-100*x/(r-x))+'%;top:'+(-100*y/(z-y))+'%';
    const frame=h('button',{type:'button',class:'mp-cut','data-scan-page':String(pg),'aria-label':title+'，查看原页'},image);
@@ -450,7 +579,7 @@ function buildPaper(d,v,A){
   else if(b.k==='cap'){if(!used.has(i))art.append(h('p',{class:'pp-cap','data-page':String(b.p)},mark(b.p),...inline(b.t)))}
   else if(b.k==='fig'){const c=cap.get(i),t=c?h('figcaption',{},...inline(c[0].t)):null,img=h('img',{alt:c?t.textContent:'第 '+b.p+' 页图',width:String(b.w),height:String(b.h),'data-h':b.f});img.style.width=Math.min(100,Math.max(34,Math.round(b.pw*(b.pw<.5?150:112))))+'%';art.append(h('figure',{class:'pp-fig mp-fig'+(b.col?' mp-fig-color':b.ph?' mp-fig-photo':''),'data-page':String(b.p)},mark(b.p),c?.[1]?t:null,img,c?.[1]?null:t))}
  });
- const N=proof.notes||X.notes||[],F=proof.refs||X.refs||[],I=[...lead,...(X.info||[]).filter((_,i)=>!plan.info?.includes(i))];
+ const N=proof.notes||X.notes||[],F=proof.refs||X.refs||[],I=[...lead,...(X.info||[]).filter((t,i)=>t&&!plan.info?.includes(i))];
  const noteText=t=>d.id!=='m-p402'?[neat(t)]:run(t.replace(/［\d+］/g,sym=>{
   const j=F.findIndex(r=>r.t.startsWith(sym));
   return j<0?sym:'\x01r'+j+'|'+sym+'\x02'
