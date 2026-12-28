@@ -6,11 +6,11 @@ function operaPlayer(host,paper,page,at,article){
  const btn=h('button',{type:'button',class:'faust-open '+(bw?'bw-open':chopin?'chopin-open':elegy?'elegy-open':bach?'bach-open':son?'son-open':braut?'braut-open':arl?'arl-open':'tur-open'),title:'《'+name+'》'+(bw||chopin||elegy||bach?'':son?'录音':'实演')+'跟谱、解说与对听'},bw||chopin||elegy||bach||son||braut||arl||paper==='d'?'▶ '+name:'▶ 实演跟谱');
  host.append(btn);
  let disposed=false,api,pending;
- if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=ch213a'}));
+ if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=nc262b'}));
  if(bw&&!document.getElementById('bw-css'))document.head.append(h('link',{id:'bw-css',rel:'stylesheet',href:'listen/bwv903/dual.css?v=1'}));
  async function open(id){
   try{
-   pending??=Promise.all([bw?import('./listen/bwv903/dual.js?v=1'):import('./listen/faust/reader.js?v=ch213a'),import('./listen/'+slug+'/opera.js?v='+(son?'2':braut?'3':'1'))]);
+   pending??=Promise.all([bw?import('./listen/bwv903/dual.js?v=1'):import('./listen/faust/reader.js?v=nc262b'),import('./listen/'+slug+'/opera.js?v='+(son?'2':braut?'3':'1'))]);
    const [player,data]=await pending;
    if(disposed)return;
    api??=player.mount({h,group:'opera',items:data.default,paper,page,unlock:b=>open18(outlineKey19,b,'listen:'+slug)});
@@ -5125,8 +5125,8 @@ function reader(root,r,d,iv,v,a,rev){
    if(opening||disposed)return;
    opening=true;
    try{
-    if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=nc262a'}));
-    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=nc262a'),import('./listen/faust/'+group+'.js?v='+(group==='liu'?'3':'2'))]);
+    if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=nc262b'}));
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=nc262b'),import('./listen/faust/'+group+'.js?v='+(group==='liu'?'3':'2'))]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
     entry.textContent=caption+(here.length&&!turPaper&&!sonPaper?' · '+here.map(t=>t.id).join(' / '):'');
