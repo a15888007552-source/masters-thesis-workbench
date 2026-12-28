@@ -17,3 +17,10 @@
  .turn:has(.tur-open) b{flex:1 0 55px}
  .turn:has(.tur-open + .faust-open) b{flex-basis:calc(100% - 245px)}
 }
+.turn:has(.arl-open){flex-wrap:wrap}
+.turn .arl-open{font-weight:600;color:var(--clay-ink,#964631)}
+@media(max-width:760px){
+ .turn:has(.arl-open) button.faust-open{font-size:12px!important;padding-inline:4px!important}
+ .turn:has(.arl-open) b{flex-basis:calc(100% - 228px)}
+ .a-opera .b-title{white-space:nowrap;font-size:15px}
+}
