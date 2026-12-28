@@ -10,7 +10,7 @@ function operaPlayer(host,paper,page,at,article){
  if(bw&&!document.getElementById('bw-css'))document.head.append(h('link',{id:'bw-css',rel:'stylesheet',href:'listen/bwv903/dual.css?v=1'}));
  async function open(id){
   try{
-   pending??=Promise.all([bw?import('./listen/bwv903/dual.js?v=1'):import('./listen/faust/reader.js?v=tu248a'),import('./listen/'+slug+'/opera.js?v='+(son?'2':braut?'3':slug==='turandot'?'2':'1'))]);
+   pending??=Promise.all([bw?import('./listen/bwv903/dual.js?v=1'):import('./listen/faust/reader.js?v=tu248b'),import('./listen/'+slug+'/opera.js?v='+(son?'2':braut?'3':slug==='turandot'?'3':'1'))]);
    const [player,data]=await pending;
    if(disposed)return;
    api??=player.mount({h,group:'opera',items:data.default,paper,page,unlock:b=>open18(outlineKey19,b,'listen:'+slug)});
@@ -5126,7 +5126,7 @@ function reader(root,r,d,iv,v,a,rev){
    opening=true;
    try{
     if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=tu248a'}));
-    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=tu248a'),import('./listen/faust/'+group+'.js?v='+(group==='liu'?'3':'2'))]);
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=tu248b'),import('./listen/faust/'+group+'.js?v='+(group==='liu'?'3':'2'))]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
     entry.textContent=caption+(here.length&&!turPaper&&!sonPaper?' · '+here.map(t=>t.id).join(' / '):'');
