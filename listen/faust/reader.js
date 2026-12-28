@@ -1,25 +1,28 @@
 // Playback stays inside the authenticated reader. Only the current recording
 // is bound to the audio element, including during multi-example listening.
-export function mount({h,group,items,page,unlock}){
+export function mount({h,group,items,page,unlock,paper}){
  const el=(tag,c,...kids)=>h(tag,{class:c},...kids);
  const button=(text,onclick,c='')=>h('button',{type:'button',class:c,onclick},text);
  const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
  const cancel=new AbortController(),urls=[];
  const review=new Set(['3-13','3-18','4.3b','4.3c']);
- const doc=group==='liu'?'柳晗燕':'徐璐凡';
+ const opera=!!paper,work=opera?'图兰朵':'浮士德博士';
+ const doc=opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
  const list=items.map((x,i)=>({...x,i,regions:x.rows.flatMap(([top,end,xs],r)=>xs.slice(1).map((b,j)=>({
   label:(x.rows.length>1?'第 '+(r+1)+' 行 · ':'')+'第 '+(j+1)+' 处',
   style:'left:'+xs[j]/x.w*100+'%;width:'+(b-xs[j])/x.w*100+'%;top:'+top/x.h*100+'%;height:'+(end-top)/x.h*100+'%'
  })))}));
- const dialog=h('dialog',{class:'bells408 f-listen','aria-label':'浮士德博士 · '+doc+'论文实演跟谱'});
- let cur=list.find(t=>t.page===page)||list[0],disposed=false,loaded=false,busy=false,cc=true,wide=false,compare=false;
+ const dialog=h('dialog',{class:'bells408 f-listen'+(opera?' t-opera':''),'aria-label':work+' · '+doc+'实演跟谱'});
+ const here=t=>t.paper===paper&&(t.page===page||(t.key==='x4'&&page===10)||(t.key==='d1c'&&page===165));
+ const label=t=>opera?({x:'徐刊',d:'徐博',z:'周硕'}[t.paper]+' '+t.id):t.id;
+ let cur=list.find(here)||list.find(t=>t.paper===paper)||list[0],disposed=false,loaded=false,busy=false,cc=true,wide=false,compare=false;
  let loop='',rate=1,idx=0,frame=0,run=0,auto=false,playing=false,m=null;
- const title=el('strong','b-title','浮士德博士'),reader=el('span','b-by',doc+' · '+list.length+' 例');
+ const title=el('strong','b-title',work),reader=el('span','b-by',doc+' · '+list.length+' 例');
  const caption=el('span','b-subtext'),notice=h('div',{role:'status',class:'b-status'});
  const stage=el('div','b-stage'),panel=el('div','b-panel'),clock=el('span','b-clock','0:00');
  const track=el('div','f-track');
  const selector=h('select',{'aria-label':'选择谱例',onchange:()=>change(list[+selector.value])},
-  ...list.map(t=>h('option',{value:t.i},t.id+'　'+t.name+' · PDF '+t.page+(t.page===page?'　当前页':''))));
+  ...list.map(t=>h('option',{value:t.i},label(t)+'　'+t.name+' · PDF '+t.page+(here(t)?'　当前页':''))));
  const previous=button('‹',()=>change(list[cur.i-1])),next=button('›',()=>change(list[cur.i+1]));
  previous.setAttribute('aria-label','上一谱例');next.setAttribute('aria-label','下一谱例');
  const counter=el('span','f-count'),rail=el('div','b-tabs',previous,selector,next,counter);
@@ -33,16 +36,16 @@ export function mount({h,group,items,page,unlock}){
  const controls=new Map([['bar','循环此处'],['clip','循环本段'],['chain','依次对听']].map(([k,label])=>[k,button(label,()=>mode(k))]));
  const start=button('从头听',()=>{setLoop('');jump(0)},'b-primary');
  const action=el('div','b-line',start,...controls.values());
- const source=el('span','b-name','实演 · T. Hampson / G. Kunde');
+ const source=el('span','b-name',opera?'布索尼《图兰朵》· 歌剧实演':'实演 · T. Hampson / G. Kunde');
  const foot=el('div','b-foot',subline,panel,notice);
  dialog.append(top,rail,stage,foot);document.body.append(dialog);
  const picks=new Set();
  const playlist=el('details','f-picks'),summary=el('summary','','选段'),choices=el('div','f-choices');
  playlist.append(summary,choices);
- const order=()=>list.filter(t=>!picks.size||picks.has(t));
+ const order=()=>opera&&picks.size?[...picks]:list.filter(t=>!picks.size||picks.has(t));
  function setLoop(k){
   loop=k;for(const [key,b] of controls)press(b,key===k);
-  notice.textContent=k==='chain'?'对听顺序　'+order().map(t=>t.id).join(' → '):'点谱面定位，左右键逐处听。用「选段」指定对听范围。'
+  notice.textContent=k==='chain'?(order().length>5?'依次对听 · 共 '+order().length+' 例':'对听顺序　'+order().map(label).join(' → ')):'点谱面定位，左右键逐处听。用「选段」指定对听范围。'
  }
  function setPicks(){
   summary.textContent=picks.size?'已选 '+picks.size:'选段';
@@ -51,9 +54,19 @@ export function mount({h,group,items,page,unlock}){
  }
  const checks=list.map(t=>{
   const cb=h('input',{type:'checkbox',onchange:()=>{cb.checked?picks.add(t):picks.delete(t);setPicks()}});
-  choices.append(el('label','',cb,t.id+'　'+t.name));return cb
+  choices.append(el('label','',cb,label(t)+'　'+t.name));return cb
  });
  choices.prepend(el('div','b-line',button('全部恢复',()=>{picks.clear();checks.forEach(x=>x.checked=false);setPicks()}),button('完成',()=>playlist.open=false)));
+ if(opera){
+  const presets=h('select',{'aria-label':'主题对听',onchange:()=>{
+   if(!presets.value)return;
+   picks.clear();
+   for(const key of presets.value.split(' '))picks.add(list.find(t=>t.key===key));
+   checks.forEach((x,i)=>x.checked=picks.has(list[i]));setPicks();
+   presets.value='';playlist.open=false;setLoop('chain');change(order()[0],true);
+  }},...Object.entries({'':'主题对听…','x3 x4':'谁与爱 · 两幕终场','d7 d8':'卡拉夫主题的变形','z4 z15 d2b z14':'图兰朵主题的四次出现','z16 z19 d4c d4d':'从双簧管到合唱','d5c z7 d5d':'同一开场 · 三个谱例','z10 z12 z21':'从报信到入场','z1 z2':'塔尔塔利亚的结巴'}).map(([value,name])=>h('option',{value},name)));
+  source.replaceChildren(presets)
+ }
  function updateText(){
   press(toggle,cc);caption.hidden=!cc;
   if(cc)caption.textContent=cur.cc.findLast(([j])=>j<=idx)[1]
@@ -83,7 +96,12 @@ export function mount({h,group,items,page,unlock}){
   score.style.setProperty('--fw',Math.min(990,Math.max(330,570*t.w/t.h))+'px');
   score.style.aspectRatio=t.w+'/'+t.h;
   const header=el('div','b-line',el('strong','b-work',t.id+' · '+t.name),prev,t.pos,next);
-  t.card=el('section','b-card',header,el('div','f-info',t.where+'　·　PDF '+t.page+(review.has(t.id)?'　·　起止位置为估计值':'　·　分区近似跟谱')+(t.hint?'　'+t.hint:'')),score);
+  t.card=el('section','b-card',header,el('div','f-info',(opera?t.volume+' · ':'')+t.where+'　·　PDF '+t.page+(review.has(t.id)?'　·　起止位置为估计值':'　·　分区近似跟谱')+(t.hint?'　'+t.hint:'')),score);
+  for(const ref of t.refs||[]){
+   const text=ref.type+' · '+ref.id+'　PDF '+ref.page;
+   t.card.append(el('div','t-ref',el('strong','f-info',text),h('img',{src:ref.image,alt:text,loading:'lazy'})))
+  }
+  if(t.key==='z7')t.card.append(el('p','f-info','同页的谱例 6 引自管弦乐组曲，待补组曲录音。'))
   stage.append(t.card)
  }
  function move(t,delta){
@@ -95,7 +113,7 @@ export function mount({h,group,items,page,unlock}){
   previous.disabled=!cur.i;next.disabled=cur.i===list.length-1;
   if(!loaded)return;
   for(const t of list){
-   t.card.hidden=!compare&&t!==cur;
+   t.card.hidden=t!==cur&&(!compare||(opera&&picks.size&&!picks.has(t)));
    if(t!==cur){t.pos.textContent='';t.hits.forEach(b=>press(b,false))}
   }
   stage.scrollTop=0;stage.scrollLeft=0;select(idx)
@@ -162,7 +180,7 @@ export function mount({h,group,items,page,unlock}){
   const runNow=button('载好后播放',()=>{auto=!auto;press(runNow,auto)});
   panel.replaceChildren(el('div','b-line',el('strong','b-work','正在读取实演与原谱…'),runNow));
   try{
-   const res=await fetch(new URL('./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
+   const res=await fetch(new URL(opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
    if(!res.ok)throw Error('fetch');
    const data=await unlock(new Uint8Array(await res.arrayBuffer()));if(disposed)return;
    const view=new DataView(data);let off=0;
@@ -173,7 +191,8 @@ export function mount({h,group,items,page,unlock}){
    }
    for(const t of list){
     if(t.regions.length+1!==t.cues.length)throw Error('marks');
-    t.sound=part('audio/mpeg');t.image=part('image/webp')
+    t.sound=part('audio/mpeg');t.image=part('image/webp');
+    if(t.refs)t.refs=t.refs.map(r=>({...r,image:part('image/webp')}))
    }
    if(off!==data.byteLength)throw Error('bundle');
    list.forEach(card);loaded=true;subline.hidden=false;
@@ -194,7 +213,7 @@ export function mount({h,group,items,page,unlock}){
   open(id){
    if(disposed)return;
    if(!dialog.open)dialog.showModal();
-   change(list.find(t=>t.id===id)||cur);prepare()
+   change(list.find(t=>t.paper===paper&&t.id===id)||cur);prepare()
   },
   dispose(){
    disposed=true;cancel.abort();close();dialog.remove();urls.forEach(url=>URL.revokeObjectURL(url))
