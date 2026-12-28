@@ -6,15 +6,15 @@ export function mount({h,group,items,page,unlock,paper}){
  const press=(b,v)=>b.setAttribute('aria-pressed',String(v));
  const cancel=new AbortController(),urls=[];
  const review=new Set(['3-13','3-18','4.3b','4.3c']);
- const elegy=paper==='el',bach=paper==='fb',son=['sh','sl','sn'].includes(paper),braut=paper==='b',arl=paper==='a',opera=!!paper,work=elegy?'悲歌集':bach?'巴赫幻想曲':son?'六首小奏鸣曲':braut?'选妻记':arl?'阿尔列基诺':opera?'图兰朵':'浮士德博士';
- const doc=elegy?'林嘉瑋':bach?'柳晗燕':son?'三篇论文':braut?'歌剧与管弦乐组曲':arl?'徐璐凡 · 1954 年实演':opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
+ const chopin=paper==='ch',elegy=paper==='el',bach=paper==='fb',son=['sh','sl','sn'].includes(paper),braut=paper==='b',arl=paper==='a',opera=!!paper,work=chopin?'肖邦前奏曲主题变奏曲':elegy?'悲歌集':bach?'巴赫幻想曲':son?'六首小奏鸣曲':braut?'选妻记':arl?'阿尔列基诺':opera?'图兰朵':'浮士德博士';
+ const doc=chopin||elegy?'林嘉瑋':bach?'柳晗燕':son?'三篇论文':braut?'歌剧与管弦乐组曲':arl?'徐璐凡 · 1954 年实演':opera?'三篇论文':group==='liu'?'柳晗燕':'徐璐凡';
  const list=items.map((x,i)=>({...x,i,regions:x.rows.flatMap(([top,end,xs],r)=>xs.slice(1).map((b,j)=>({
   label:son&&x.key==='s49'?'片段 '+(r+1):(x.rows.length>1?'第 '+(r+1)+' 行 · ':'')+'第 '+(j+1)+' 处',
   style:'left:'+xs[j]/x.w*100+'%;width:'+(b-xs[j])/x.w*100+'%;top:'+top/x.h*100+'%;height:'+(end-top)/x.h*100+'%'
  })))}));
- const dialog=h('dialog',{class:'bells408 f-listen'+(opera?' t-opera':'')+(elegy?' elegy-opera':bach?' bach-opera':son?' son-opera':braut?' braut-opera':arl?' a-opera':''),'aria-label':work+' · '+doc+(elegy||bach?'跟谱与对听':son?'录音跟谱':'实演跟谱')});
+ const dialog=h('dialog',{class:'bells408 f-listen'+(opera?' t-opera':'')+(chopin?' chopin-opera':elegy?' elegy-opera':bach?' bach-opera':son?' son-opera':braut?' braut-opera':arl?' a-opera':''),'aria-label':work+' · '+doc+(chopin||elegy||bach?'跟谱与对听':son?'录音跟谱':'实演跟谱')});
  const here=t=>t.paper===paper&&(t.page===page||t.continued===page||(t.key==='x4'&&page===10)||(t.key==='d1c'&&page===165));
- const label=t=>elegy||bach?t.id:son?t.author+' '+t.id:opera&&!arl&&!braut?({x:'徐刊',d:'徐博',z:'周硕'}[t.paper]+' '+t.id):t.id;
+ const label=t=>chopin||elegy||bach?t.id:son?t.author+' '+t.id:opera&&!arl&&!braut?({x:'徐刊',d:'徐博',z:'周硕'}[t.paper]+' '+t.id):t.id;
  let cur=(son&&list.filter(here).sort((a,b)=>(b.page===page)-(a.page===page)||+a.key.slice(1)- +b.key.slice(1))[0])||list.find(here)||list.find(t=>t.paper===paper&&!t.steps)||list[0],disposed=false,loaded=false,busy=false,cc=true,wide=false,compare=false;
  let loop='',rate=1,idx=0,frame=0,run=0,auto=false,playing=false,m=null;
  const title=el('strong','b-title',work),reader=el('span','b-by',doc+' · '+list.length+(braut?' 段':' 例'));
@@ -44,7 +44,12 @@ export function mount({h,group,items,page,unlock,paper}){
  playlist.append(summary,choices);
  const order=()=>opera&&picks.size?[...picks]:list.filter(t=>!picks.size||picks.has(t));
  function setLoop(k){
+  if(chopin){
+   sequence=[];chainIndex=0;
+   for(const b of comparisons)press(b,false)
+  }
   loop=k;for(const [key,b] of controls)press(b,key===k);
+  if(chopin){notice.textContent='点击谱面定位，左右键逐处听。时间标记对应原录音。';return}
   notice.textContent=k==='chain'?(order().length>5?'依次对听 · 共 '+order().length+' 例':'对听顺序　'+order().map(label).join(' → ')):braut?'点谱面或时间按钮定位，用「选段」指定对听范围。':'点谱面定位，左右键逐处听。用「选段」指定对听范围。'
  }
  function setPicks(){
@@ -57,7 +62,23 @@ export function mount({h,group,items,page,unlock,paper}){
   choices.append(el('label','',cb,label(t)+'　'+(t.steps?'版本对照 · ':braut&&t.volume.startsWith('管弦')?'组曲 · ':'')+t.name));return cb
  });
  choices.prepend(el('div','b-line',button('全部恢复',()=>{picks.clear();checks.forEach(x=>x.checked=false);setPicks()}),button('完成',()=>playlist.open=false)));
- if(opera){
+ let sequence=[],chainIndex=0;
+ const comparisons=[];
+ if(chopin){
+  rail.remove();together.remove();controls.get('chain').remove();
+  source.textContent='导奏 · 录音选段';
+  const add=(title,steps)=>{
+   const b=button(title,()=>{
+    if(sequence===steps){halt();setLoop('');return}
+    setLoop('');sequence=steps;press(b,true);playStep()
+   });
+   press(b,false);comparisons.push(b)
+  };
+  add('三声部依次进入',[[0,4,'上声部 · 从 G 听起'],[1,5,'中声部 · 从 C 听起'],[3,7,'低声部 · 从降 E 听起']]);
+  add('半音与全音',[[0,4,'第一句 · G 到降 A'],[8,12,'第三句 · C 到还原 D']]);
+  add('首尾两句对听',[[0,4,'第一句 · G 上行半音'],[12,16,'第四句 · 向上跳到 G']]);
+  setLoop('')
+ }else if(opera){
   const presets=h('select',{'aria-label':'主题对听',onchange:()=>{
    if(!presets.value)return;
    picks.clear();
@@ -84,6 +105,7 @@ export function mount({h,group,items,page,unlock,paper}){
  function select(j,follow=true){
   idx=Math.max(0,Math.min(cur.regions.length-1,j));
   cur.hits?.forEach((b,i)=>press(b,i===idx));cur.pos.textContent=cur.regions[idx].label;
+  if(cur.phrases)Array.from(cur.phrases.children).forEach((b,k)=>press(b,Math.floor(idx/4)===k));
   updateText();if(follow)focusBox()
  }
  function card(t){
@@ -95,7 +117,7 @@ export function mount({h,group,items,page,unlock,paper}){
   const prev=button('‹',()=>move(t,-1)),next=button('›',()=>move(t,1));
   prev.setAttribute('aria-label','上一处');next.setAttribute('aria-label','下一处');
   const score=el('div','b-score',pic,...(t.steps?[]:t.hits));
-  if(elegy)t.hits.forEach((b,j)=>{
+  if(chopin||elegy)t.hits.forEach((b,j)=>{
    b.title=t.regions[j].label=t.marks[j];b.setAttribute('aria-label',t.marks[j])
   });
   if(t.steps){
@@ -106,7 +128,7 @@ export function mount({h,group,items,page,unlock,paper}){
     b.append(el('small','',time),el('strong','',t.steps[j]))
    })
   }
-  score.style.setProperty('--fw',Math.min(990,Math.max(elegy||bach||son||braut||arl?640:330,570*t.w/t.h))+'px');
+  score.style.setProperty('--fw',Math.min(990,Math.max(chopin||elegy||bach||son||braut||arl?640:330,570*t.w/t.h))+'px');
   score.style.aspectRatio=t.w+'/'+t.h;
   const header=el('div','b-line',el('strong','b-work',t.id+' · '+t.name),prev,t.pos,next);
   t.card=el('section','b-card',header,el('div','f-info',(opera?t.volume+' · ':'')+t.where+'　·　PDF '+t.page+(t.steps?'':!son&&review.has(t.id)?'　·　起止位置为估计值':'　·　分区近似跟谱')+(t.hint?'　'+t.hint:'')),score);
@@ -116,6 +138,16 @@ export function mount({h,group,items,page,unlock,paper}){
   if(t.key==='s53'||(group==='liu'&&t.id==='3-22')){
    const href='#/doc/z-zvhy23uw?v=1&p='+(son?'64&faust=3-22':'63&sonatinas=3-21');
    score.before(h('a',{href,class:'f-info',onclick:()=>close()},son?'对照《浮士德博士》谱例 3-22 · 契约与《信经》 ↗':'对照《第四小奏鸣曲》谱例 3-21 ↗'))
+  }
+  if(chopin){
+   const nav=el('div','ch-compare',...comparisons);
+   const phrases=el('div','ch-phrases');
+   ['第一句','第二句','第三句','第四句'].forEach((name,j)=>{
+    phrases.append(button(name,()=>jump(j*4)))
+   });
+   t.phrases=phrases;
+   score.before(phrases);score.after(nav);
+   t.card.append(el('p','ch-note','上声部有四条连线。第一句从 G 上行半音就折返，第三句从 C 上行全音后还往上跳。再听低声部，它在上方第一句快结束时才开始自己的第一句。'))
   }
   if(elegy){
    const nav=el('div','elegy-nav',el('span','', '原录音分秒 · G. D. Madge'));
@@ -173,7 +205,13 @@ export function mount({h,group,items,page,unlock,paper}){
    if(id===run&&e.name!=='AbortError'){playing=false;notice.textContent='请点播放按钮继续。'}
   })
  }
+ function playStep(){
+  const [from,,text]=sequence[chainIndex];
+  notice.textContent=(chainIndex+1)+' / '+sequence.length+'　'+text+'　·　保留全部声部';
+  seek(from)
+ }
  function jump(j){
+  if(sequence.length)setLoop('');
   if(!loaded)return;
   if(loop==='chain'&&!order().includes(cur))setLoop('');
   playlist.open=false;seek(j)
@@ -191,6 +229,11 @@ export function mount({h,group,items,page,unlock,paper}){
   const now=m.currentTime,ts=cur.cues;
   clock.textContent=Math.floor(now/60)+':'+String(Math.floor(now%60)).padStart(2,'0');
   if(!m.seeking&&m.readyState>=1){
+   if(playing&&sequence.length&&(m.ended||now>=ts[sequence[chainIndex][1]])){
+    if(chainIndex+1<sequence.length){chainIndex++;playStep()}
+    else{halt();setLoop('')}
+    return
+   }
    if(playing&&(m.ended||now>=(loop==='bar'?ts[idx+1]:ts.at(-1)))){
     if(loop==='clip'||loop==='bar'){seek(loop==='bar'?idx:0);return}
     if(loop==='chain'){
@@ -226,9 +269,9 @@ export function mount({h,group,items,page,unlock,paper}){
   if(busy||loaded||disposed)return;
   busy=true;subline.hidden=true;
   const runNow=button('载好后播放',()=>{auto=!auto;press(runNow,auto)});
-  panel.replaceChildren(el('div','b-line',el('strong','b-work',elegy||bach||son?'正在读取录音与谱例…':'正在读取实演与原谱…'),runNow));
+  panel.replaceChildren(el('div','b-line',el('strong','b-work',chopin||elegy||bach||son?'正在读取录音与谱例…':'正在读取实演与原谱…'),runNow));
   try{
-   const res=await fetch(new URL(elegy?'../elegien/opera.bin?v=1':bach?'../bach253/opera.bin?v=1':son?'../sonatinas/opera.bin?v=2':braut?'../brautwahl/opera.bin?v=3':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
+   const res=await fetch(new URL(chopin?'../chopin213/opera.bin?v=1':elegy?'../elegien/opera.bin?v=1':bach?'../bach253/opera.bin?v=1':son?'../sonatinas/opera.bin?v=2':braut?'../brautwahl/opera.bin?v=3':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
    if(!res.ok)throw Error('fetch');
    const data=await unlock(new Uint8Array(await res.arrayBuffer()));if(disposed)return;
    const view=new DataView(data);let off=0;
@@ -244,7 +287,7 @@ export function mount({h,group,items,page,unlock,paper}){
    }
    if(off!==data.byteLength)throw Error('bundle');
    list.forEach(card);loaded=true;subline.hidden=false;
-   panel.replaceChildren(el('div','b-line',source,clock,speed,playlist),track,action);
+   panel.replaceChildren(el('div','b-line',source,clock,speed,...(chopin?[]:[playlist])),track,action);
    change(cur,auto&&dialog.open)
   }catch(e){if(!disposed){panel.replaceChildren(button('载入失败，点此重试',prepare));console.warn('实演读取失败',e)}}
   finally{busy=false}
