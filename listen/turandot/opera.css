@@ -1,4 +1,4 @@
-@import url('../faust/reader.css?v=nc262b');
+@import url('../faust/reader.css?v=tu248a');
 .t-opera .t-ref{margin:14px auto 4px;padding-top:10px;width:min(100%,760px);border-top:1px solid var(--bell-line)}
 .t-opera .t-ref img{display:block;width:100%;margin:8px 0}
 .t-opera .b-name select{max-width:100%;font:inherit;color:inherit}
@@ -85,4 +85,35 @@
  .chopin-opera .b-line button:not(.b-hit){min-width:32px}
  .chopin-opera .ch-compare button{padding-inline:7px;font-size:13px}
  .chopin-opera .ch-note{font-size:14px}
+}
+
+.tu-theme .tu-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0}
+.tu-theme .tu-nav button{padding:5px 10px}
+.tu-theme .tu-nav button:first-child{color:var(--bell-ac);font-weight:600}
+.tu-theme .tu-note{font:15px/1.65 var(--db-serif,serif);max-width:48em;margin:10px auto}
+.tu-theme.nc-paired .b-name{display:none}
+.tu-theme .nc-board .nc-grid{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;max-width:min(980px,calc((100cqh - 155px)*2.40));margin:auto}
+.tu-theme .nc-board.tu-detail .nc-grid{max-width:100%}
+.tu-theme .nc-grid .nc-excerpt{width:100%}
+.tu-theme .nc-side{font-family:inherit}
+.tu-theme .nc-grid .nc-window{background:#fff}
+.tu-theme.nc-paired .b-panel>.b-line:first-child{justify-content:flex-end}
+.tu-theme .nc-compare{flex-wrap:wrap}
+@media(max-width:760px){
+ .tu-theme .nc-board .nc-grid,.tu-theme .nc-board.tu-detail .nc-grid{max-width:none}
+ .tu-theme .tu-nav button{font-size:13px;padding:5px 7px}
+ .tu-theme .tu-nav{gap:5px}
+ .tu-theme .tu-note{font-size:14px}
+ .tu-theme .nc-compare button{font-size:13px}
+ .tu-theme .nc-board .nc-note{line-height:1.45}
+}
+.tu-theme .tu-guide{display:none}
+@media(min-width:761px){
+ .tu-theme .nc-board.tu-detail .nc-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:12px}
+ .tu-theme .nc-board.tu-detail .nc-note{margin-top:22px}
+}
+@media(max-width:760px){
+ .tu-theme .tu-guide{display:block;border-top:1px solid var(--bell-line);margin-top:12px;padding-top:9px;font-size:13px}
+ .tu-theme .tu-notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px}
+ .tu-theme .tu-notes button{font:13px var(--db-serif,serif);padding:4px 0;min-height:36px;white-space:nowrap}
 }
