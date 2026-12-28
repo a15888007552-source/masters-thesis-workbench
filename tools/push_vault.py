@@ -86,15 +86,7 @@ def live_local_files(all_local):
                 if len(row)>=2:add('t',row[1])
         for parts in (dec_field('parts92',b'thesis18:parts92') or {}).values():
             if isinstance(parts,list):
-                if len(parts)>=1:add('t',parts[0])
-                if len(parts)>=2:add('t',parts[1])
-                if len(parts)>=4 and isinstance(parts[3],str):
-                    add('t',parts[3])
-                    idx_obj=dec_bin('t',parts[3])
-                    if isinstance(idx_obj,dict):
-                        for h in idx_obj.get('text') or ():add('t',h)
-                        for r in idx_obj.get('pdf') or ():
-                            if isinstance(r,list) and len(r)>=2:add('p',r[1])
+                for h in parts:add('t',h)
         f93_at=(dec_field('find93',b'thesis18:find93') or {}).get('at')
         if f93_at:
             add('f',f93_at)
