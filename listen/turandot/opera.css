@@ -38,3 +38,11 @@
 .braut-opera .cut-steps .cut-step[aria-pressed=true]{color:white;background:#7a392c;border-color:#7a392c}
 .braut-opera .cut-steps .cut-step:hover{outline:1px solid currentColor}
 .braut-opera .cut-proof,.braut-opera .cut-note{display:block;font-size:12px;color:inherit;opacity:.86;margin:9px 0;text-align:center;text-underline-offset:3px}
+
+@media(max-width:760px){
+ .turn:has(.son-open){display:flex!important;max-width:calc(100vw - 12px)!important;flex-wrap:wrap!important;align-items:center;row-gap:3px}
+ .turn:has(.son-open) button.faust-open{max-width:none!important;min-width:max-content!important;flex:none!important;font-size:13px!important;padding-inline:6px!important}
+ .turn:has(.son-open) b{flex:1 0 55px}
+ .turn:has(.son-open + .faust-open) b{flex-basis:calc(100% - 245px)}
+ .son-opera .b-title{white-space:nowrap;font-size:15px}
+}

@@ -2,14 +2,14 @@
 (function(){
 'use strict';
 function operaPlayer(host,paper,page,at,article){
- const braut=paper==='b',arl=paper==='a',slug=braut?'brautwahl':arl?'arlecchino':'turandot',name=braut?'选妻记':arl?'阿尔列基诺':'图兰朵';
- const btn=h('button',{type:'button',class:'faust-open '+(braut?'braut-open':arl?'arl-open':'tur-open'),title:'《'+name+'》实演跟谱、解说与对听'},braut||arl||paper==='d'?'▶ '+name:'▶ 实演跟谱');
+ const son=['sh','sl','sn'].includes(paper),braut=paper==='b',arl=paper==='a',slug=son?'sonatinas':braut?'brautwahl':arl?'arlecchino':'turandot',name=son?'六首小奏鸣曲':braut?'选妻记':arl?'阿尔列基诺':'图兰朵';
+ const btn=h('button',{type:'button',class:'faust-open '+(son?'son-open':braut?'braut-open':arl?'arl-open':'tur-open'),title:'《'+name+'》'+(son?'录音':'实演')+'跟谱、解说与对听'},son||braut||arl||paper==='d'?'▶ '+name:'▶ 实演跟谱');
  host.append(btn);
  let disposed=false,api,pending;
- if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=braut3'}));
+ if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=son1'}));
  async function open(id){
   try{
-   pending??=Promise.all([import('./listen/faust/reader.js?v=braut3'),import('./listen/'+slug+'/opera.js?v='+(braut?'3':'1'))]);
+   pending??=Promise.all([import('./listen/faust/reader.js?v=son1'),import('./listen/'+slug+'/opera.js?v='+(braut?'3':'1'))]);
    const [player,data]=await pending;
    if(disposed)return;
    api??=player.mount({h,group:'opera',items:data.default,paper,page,unlock:b=>open18(outlineKey19,b,'listen:'+slug)});
@@ -24,7 +24,7 @@ function operaPlayer(host,paper,page,at,article){
    if(id)fig.after(h('button',{type:'button',class:'tur-inline',onclick:()=>open(id)},'▶ 听谱 '+id))
   })
  }
- if(!braut&&!arl&&!article&&!at){
+ if(!son&&!braut&&!arl&&!article&&!at){
   const lead={x:{5:'1',6:'2',9:'3',10:'4'},z:{50:'1',52:'3',53:'5',54:'7',55:'8',59:'10',60:'10',61:'12',62:'14',64:'16',65:'17',66:'19',67:'20',71:'21'},d:{164:'3.1c',165:'3.1c',166:'3.2b',167:'3.2b',169:'3.3b',170:'3.3c',172:'3.4c',173:'3.4c',174:'3.4d',175:'3.5c',176:'3.5d',192:'3.6',193:'3.8',197:'3.9'}}[paper][page];
   if(lead)btn.onclick=()=>open(lead)
  }
@@ -5040,13 +5040,15 @@ function reader(root,r,d,iv,v,a,rev){
  const area=h('div',{class:'read-area'},main,grip,side);
  root.replaceChildren(title,area);
  const turPaper=iv===0&&({'xu-2021b':'x','z-zj8hi2kg':'z','xu-2019':'d'})[d.id];
+ const sonPaper=iv===0&&({'z-uf9a84d2':'sh','z-zvhy23uw':'sl','z-zxnka8y3':'sn'})[d.id];
+ const closeSonatinas=sonPaper?operaPlayer(turn,sonPaper,pg,r.P.get('sonatinas')):()=>{};
  const closeBrautwahl=turPaper==='d'?operaPlayer(turn,'b',pg,r.P.get('brautwahl')):()=>{};
  const closeArlecchino=turPaper==='d'?operaPlayer(turn,'a',pg,r.P.get('arlecchino')):()=>{};
  const closeTurandot=turPaper?operaPlayer(turn,turPaper,pg,r.P.get('turandot')):()=>{};
  let closeFaust=()=>{};
  if(iv===0&&(d.id==='z-zvhy23uw'||d.id==='xu-2019')){
   const group=d.id==='xu-2019'?'xu':'liu';
-  const entry=h('button',{type:'button',class:'faust-open',title:'《浮士德博士》实演跟谱与字幕'},turPaper?'▶ 浮士德博士':'▶ 实演跟谱');
+  const entry=h('button',{type:'button',class:'faust-open',title:'《浮士德博士》实演跟谱与字幕'},turPaper||sonPaper?'▶ 浮士德博士':'▶ 实演跟谱');
   turn.append(entry);
   let opening=false,api;
   const init=async(show=false)=>{
@@ -5054,10 +5056,10 @@ function reader(root,r,d,iv,v,a,rev){
    opening=true;
    try{
     if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=1'}));
-    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=braut3'),import('./listen/faust/'+group+'.js?v=2')]);
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=son1'),import('./listen/faust/'+group+'.js?v=2')]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
-    entry.textContent=(turPaper?'▶ 浮士德博士':'▶ 实演跟谱')+(here.length&&!turPaper?' · '+here.map(t=>t.id).join(' / '):'');
+    entry.textContent=(turPaper||sonPaper?'▶ 浮士德博士':'▶ 实演跟谱')+(here.length&&!turPaper&&!sonPaper?' · '+here.map(t=>t.id).join(' / '):'');
     api=player.mount({h,group,items:data.default,page:pg,unlock:b=>open18(outlineKey19,b,'listen:faust-'+group)});
     closeFaust=api.dispose;
     const at=r.P.get('faust');
@@ -6567,7 +6569,7 @@ function reader(root,r,d,iv,v,a,rev){
   setMode(mode);if(!scorePage)scale(zoom);if(onHere57(chosen))showNote([chosen],mode==='text');else paintSide();
  }
  render();
- return {dispose(){closeBrautwahl();closeArlecchino();closeTurandot();closeFaust();clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
+ return {dispose(){closeSonatinas();closeBrautwahl();closeArlecchino();closeTurandot();closeFaust();clearScore();scoreResize?.disconnect();disposeEcho();document.removeEventListener('selectionchange',onSel59);document.removeEventListener('pointerdown',notePointer59,true);clearTimeout(selTimer59);pendingFlushes.delete(flushEditors56);flushEditors56();pruneBlankPageNote();clear41();notice41?.remove();clearTimeout(crispTimer);document.removeEventListener('pointerdown',outside41,true);disposed=true;clearTimeout(autoTimer);task?.cancel?.();disposeLayer();document.removeEventListener('keydown',esc);document.removeEventListener('pointerdown',away);window.removeEventListener('wb:synced',onSynced);window.removeEventListener('resize',onWinResize)}}
 }
 
 
