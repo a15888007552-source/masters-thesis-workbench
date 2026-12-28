@@ -54,3 +54,14 @@
  .turn:has(.bach-open) b{flex-basis:60px}
  .bach-opera .b-title{font-size:15px}
 }
+
+.elegy-opera .elegy-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0 9px;font-size:12px}
+.elegy-opera .elegy-nav button{font-size:12px;padding:4px 7px;line-height:1.45;height:auto;white-space:normal}
+.elegy-opera .b-pos{white-space:nowrap;min-width:0;width:auto}
+.elegy-opera .b-title{white-space:nowrap}
+@media(max-width:760px){
+ .turn:has(.elegy-open) button.faust-open{font-size:12px!important;padding-inline:4px!important}
+ .turn:has(.elegy-open) b{flex-basis:60px}
+ .elegy-opera .b-title{font-size:15px}
+ .elegy-opera .elegy-nav span{flex-basis:100%}
+}
