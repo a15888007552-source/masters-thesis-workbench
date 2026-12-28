@@ -2007,7 +2007,7 @@ function bigNote42(d){
   if(mapBtn)mapBtn.textContent=mapOn?'文字笔记':'研究图';
   if(mapOn){body.replaceChildren(mapView80(mapHtml));return}
   const b=h('div',{class:'read42'+(!text?' blank42':''),role:'button',tabindex:0,'aria-label':'编辑大笔记',onclick:()=>{if(getSelection()?.isCollapsed!==false)edit()},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit()}}},...(text?blocks42(text):['点击写大笔记']));
-  drawer.classList.toggle('wide42',/^\s*\|/m.test(text));
+  drawer.classList.toggle('wide42',/^(?:\{=[lcr]\})?\s*\|/m.test(text));
   body.replaceChildren(b)
  }
  function edit(){
@@ -2021,7 +2021,6 @@ function bigNote42(d){
  function close(){syncLatest42();if(!failed)drawer.close()}
  drawer.oncancel=e=>{e.preventDefault();if(editing)finish();else close()};
  drawer.onclose=()=>{pendingFlushes.delete(syncLatest42);drawer.remove()};
- drawer.onclick=e=>{if(e.target===drawer){const r=drawer.querySelector('.flow42')?.getBoundingClientRect();if(!r||e.clientX<r.left)close()}};
  drawer.onkeydown=e=>{if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'&&editing){e.preventDefault();finish()}};
  pendingFlushes.add(syncLatest42);
  document.body.append(drawer);view();drawer.showModal();
@@ -3770,13 +3769,13 @@ function blocks42(t){const out=[],lines=String(t||'').split('\n');let buf=[],tab
  const cell=(tag,c)=>{const kids=[];c.split(/<br\s*\/?>/i).forEach((x,i)=>{if(i)kids.push(h('br'));kids.push(...rich19(x))});return h(tag,{},...kids)};
  const flushB=()=>{if(buf.length){out.push(h('div',{class:'txt42'},...rich19(buf.join('\n'))));buf=[]}};
  const flushT=()=>{if(!tab.length)return;const rows=tab.filter(l=>!sep(l)).map(cells),hd=tab.length>1&&sep(tab[1]);const tb=h('table',{class:'t42'});rows.forEach((r,i)=>tb.append(h('tr',{},...r.map(c=>cell(hd&&!i?'th':'td',c)))));out.push(h('div',{class:'tw42'},tb));tab=[]};
- for(const l of lines){if(/^\s*\|/.test(l)){flushB();tab.push(l)}else{flushT();buf.push(l)}}
+ let abc=false;for(const l of lines){if(l.includes('{abc}'))abc=true;const row=l.replace(/^\{=[lcr]\}/,'');if(!abc&&/^\s*\|/.test(row)){flushB();tab.push(row)}else{flushT();buf.push(l)}if(l.includes('{/abc}'))abc=false}
  flushT();flushB();return out}
 function abcLoad19(){return window.abcLib19||(window.abcLib19=new Promise((ok,no)=>{if(window.ABCJS)return ok(window.ABCJS);const sc=document.createElement('script');sc.src='abcjs/abcjs-basic-min.js?v=673';sc.onload=()=>ok(window.ABCJS);sc.onerror=no;document.head.appendChild(sc)}))}
 function abcMarks19(pane,src){String(src).split('\n').forEach(l=>{const m=l.match(/^%mark\s+([\d.,\s]+?)\s+([1-4])\s*$/);if(!m)return;const col=NC19[+m[2]-1];m[1].split(/[\s,]+/).filter(Boolean).forEach(id=>{const q=id.split('.'),[a,b]=q.slice(-2);pane.querySelectorAll((q.length>2?'.abcjs-v'+q[0]:'')+'.abcjs-mm'+a+'.abcjs-n'+b).forEach(g=>{g.setAttribute('fill',col);g.style.fill=col;g.querySelectorAll('path').forEach(x=>{x.setAttribute('fill',col);if(x.getAttribute('stroke'))x.setAttribute('stroke',col)})})})})}
 function abcFit19(pane){const sv=pane.querySelector('svg');if(!sv)return;let bb;try{bb=sv.getBBox()}catch(e){return}if(!bb||!bb.width){if(pane.isConnected&&!(pane.dataset.fit>5)){pane.dataset.fit=(+pane.dataset.fit||0)+1;setTimeout(()=>abcFit19(pane),300)}return}const m=6,w=bb.width+2*m,h=bb.height+2*m;sv.setAttribute('viewBox',(bb.x-m)+' '+(bb.y-m)+' '+w+' '+h);sv.style.width='100%';sv.style.height='100%';Object.assign(pane.style,{display:'block',paddingBottom:'0',margin:'0 auto',width:'100%',maxWidth:Math.round(w*.8)+'px',aspectRatio:w+' / '+h})}
 function abcBox19(src){const box=h('div',{class:'abc19',contenteditable:'false','data-abc':src}),pane=h('div',{class:'abc19-svg'});box.appendChild(pane);let tries=0;const go=()=>{if(!box.isConnected){if(++tries<240)requestAnimationFrame(go);return}abcLoad19().then(A=>{if(!A)return;const fg=getComputedStyle(box).color||'#2b2622';try{A.renderAbc(pane,src,{responsive:'resize',add_classes:true,foregroundColor:fg,paddingtop:6,paddingbottom:18,paddingleft:2,paddingright:2});abcMarks19(pane,src);abcFit19(pane)}catch(e){pane.textContent=src}}).catch(()=>{pane.textContent=src})};requestAnimationFrame(go);return box}
-const images148=window.WorkbenchImages148?.({h,db:sessionDB,message});
+const images148=window.WorkbenchImages148?.({h,db:sessionDB,message:t=>{message(t);const s=[...document.querySelectorAll('dialog[open]')].at(-1)?.querySelector('[data-note-sync]');if(s)s.textContent=t}});
 function rich19(t){t=String(t||'');if(/\{(abc|img)\}[\s\S]*?\{\/\1\}/.test(t)){const out=[],re=/\n?\{(abc|img)\}\n?([\s\S]*?)\n?\{\/\1\}\n?/g;let i=0,m;while((m=re.exec(t))){if(m.index>i)out.push(...rich19(t.slice(i,m.index)));out.push(m[1]==='img'?images148?.figure(m[2])||'［图］':abcBox19(m[2].trim()));i=re.lastIndex}if(i<t.length)out.push(...rich19(t.slice(i)));return out}if(/^\{=[lcr]\}/m.test(t))return t.split('\n').map(l=>{const m=l.match(/^\{=([lcr])\}/),b=m?l.slice(4):l;return h('div',{class:'al19',style:'text-align:'+(m?{l:'left',c:'center',r:'right'}[m[1]]:'left')},...(b?rich19(b):[h('br')]))});const out=[],re=/\{([1-4])\|([\s\S]*?)\}|\*\*([\s\S]+?)\*\*/g;let i=0,m;t=String(t||'');while((m=re.exec(t))){if(m.index>i)out.push(t.slice(i,m.index));if(m[1])out.push(h('span',{class:'nc nc-'+m[1],'data-nc':m[1],style:'color:'+NC19[m[1]-1]},...rich19(m[2])));else out.push(h('strong',{},...rich19(m[3])));i=re.lastIndex}if(i<t.length)out.push(t.slice(i));return out}
 function plain19(t){return String(t||'').replace(/\{img\}([\s\S]*?)\{\/img\}/g,(m,x)=>/ p \d/.test(x)?'［谱例］':'［图］').replace(/\{abc\}[\s\S]*?\{\/abc\}/g,'［谱例］').replace(/^\{=[lcr]\}/gm,'').replace(/\{[1-4]\|([\s\S]*?)\}/g,'$1').replace(/\*\*([\s\S]+?)\*\*/g,'$1')}
 function ncIdx19(c){c=String(c||'').toLowerCase().replace(/\s/g,'');if(!c)return -1;return NC19.findIndex(x=>{const r=[1,3,5].map(k=>parseInt(x.slice(k,k+2),16));return c===x||c==='rgb('+r.join(',')+')'})}
