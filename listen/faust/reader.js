@@ -201,7 +201,7 @@ export function mount({h,group,items,page,unlock,paper}){
   const runNow=button('载好后播放',()=>{auto=!auto;press(runNow,auto)});
   panel.replaceChildren(el('div','b-line',el('strong','b-work',son?'正在读取录音与谱例…':'正在读取实演与原谱…'),runNow));
   try{
-   const res=await fetch(new URL(son?'../sonatinas/opera.bin?v=1':braut?'../brautwahl/opera.bin?v=3':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
+   const res=await fetch(new URL(son?'../sonatinas/opera.bin?v=2':braut?'../brautwahl/opera.bin?v=3':arl?'../arlecchino/opera.bin?v=1':opera?'../turandot/opera.bin?v=1':'./'+group+'.bin?v=2',import.meta.url),{credentials:'omit',signal:cancel.signal});
    if(!res.ok)throw Error('fetch');
    const data=await unlock(new Uint8Array(await res.arrayBuffer()));if(disposed)return;
    const view=new DataView(data);let off=0;

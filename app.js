@@ -9,7 +9,7 @@ function operaPlayer(host,paper,page,at,article){
  if(!document.getElementById('turandot-css'))document.head.append(h('link',{id:'turandot-css',rel:'stylesheet',href:'listen/turandot/opera.css?v=son1'}));
  async function open(id){
   try{
-   pending??=Promise.all([import('./listen/faust/reader.js?v=son1'),import('./listen/'+slug+'/opera.js?v='+(braut?'3':'1'))]);
+   pending??=Promise.all([import('./listen/faust/reader.js?v=son2'),import('./listen/'+slug+'/opera.js?v='+(son?'2':braut?'3':'1'))]);
    const [player,data]=await pending;
    if(disposed)return;
    api??=player.mount({h,group:'opera',items:data.default,paper,page,unlock:b=>open18(outlineKey19,b,'listen:'+slug)});
@@ -5056,7 +5056,7 @@ function reader(root,r,d,iv,v,a,rev){
    opening=true;
    try{
     if(!document.getElementById('faust-style'))document.head.append(h('link',{id:'faust-style',rel:'stylesheet',href:'listen/faust/reader.css?v=1'}));
-    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=son1'),import('./listen/faust/'+group+'.js?v=2')]);
+    const [player,data]=await Promise.all([import('./listen/faust/reader.js?v=son2'),import('./listen/faust/'+group+'.js?v=2')]);
     if(disposed)return;
     const here=data.default.filter(t=>t.page===pg);
     entry.textContent=(turPaper||sonPaper?'▶ 浮士德博士':'▶ 实演跟谱')+(here.length&&!turPaper&&!sonPaper?' · '+here.map(t=>t.id).join(' / '):'');
