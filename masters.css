@@ -347,3 +347,6 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
  body.wb.on-master-paper .wb-head .wb-quick kbd{display:none}
  body.wb.on-master-paper .wb-head .wb-nav{gap:18px!important;width:100%!important}
 }
+@media(max-width:610px){
+ body.wb.on-master-paper .wb-head-actions #to-desk{position:static!important;margin:0!important;order:-1}
+}
