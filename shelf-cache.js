@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-ross420a-m154', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=ross420a','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion141','editorial.css?v=image148','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=6','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters154','masters.css?v=masters151','desk/switch.js?v=1','desk/switch.css?v=1'];
+const release='wb-masters-app-invention472a-m154', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=invention472a','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion141','editorial.css?v=image148','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=6','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters154','masters.css?v=masters151','desk/switch.js?v=1','desk/switch.css?v=1'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  const grab=async f=>{
@@ -15,7 +15,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const k of await caches.keys())if((k.startsWith('wb-masters-app-')&&k!==release)||(k.startsWith('wb-grove-index')&&k!=='wb-grove-index-v15'))await caches.delete(k);
+ for(const k of await caches.keys())if((k.startsWith('wb-masters-app-')&&k!==release)||(k.startsWith('wb-grove-index')&&k!=='wb-grove-index-v23'))await caches.delete(k);
  await self.clients.claim()
 })()));
 self.addEventListener('fetch',e=>{
@@ -26,7 +26,7 @@ self.addEventListener('fetch',e=>{
  // Grove index & cards: answer from the cache at once and refresh it for the next visit. Kept across releases.
  if(/^(?:grove(?:\/\w+\.json|-(?:zh|index)\.json\?v=1)|grove-cards\/\w+\.json)$/.test(f)){
   e.respondWith((async()=>{
-   const c=await caches.open('wb-grove-index-v15'),stored=await c.match(r);
+   const c=await caches.open('wb-grove-index-v23'),stored=await c.match(r);
    const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected)await c.put(r,res.clone()).catch(()=>{});return res});
    if(!stored)return fresh;
    e.waitUntil(fresh.catch(()=>{}));return stored
