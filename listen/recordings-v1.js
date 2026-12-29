@@ -3,7 +3,9 @@ export const datasets = Object.freeze({
   'm-p12': Object.freeze({id:'bach12', file:'./bach12/prelude.bin?v=1'}),
   'm-p186': Object.freeze({id:'part186', file:'./part186/listen.bin?v=1'}),
   'm-p314': Object.freeze({id:'temp314', file:'./temp314/listen.bin?v=1'}),
-  'm-p13': Object.freeze({id:'meyer13', file:'./meyer13/listen.bin?v=1'})
+  'm-p13': Object.freeze({id:'meyer13', file:'./meyer13/listen.bin?v=1'}),
+  'm-p15': Object.freeze({id:'reti15', file:'./reti15/listen.bin?v=1'}),
+  'm-p128': Object.freeze({id:'motto128', file:'./motto128/listen.bin?v=1'})
 });
 
 export async function loadListening(doc,{open,signal}={}) {
