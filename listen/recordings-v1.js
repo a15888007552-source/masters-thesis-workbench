@@ -1,6 +1,7 @@
 // Data layer only. The caller supplies the workbench's authenticated open(bytes, label).
 export const datasets = Object.freeze({
-  'm-p12': Object.freeze({id:'bach12', file:'./bach12/prelude.bin?v=1'})
+  'm-p12': Object.freeze({id:'bach12', file:'./bach12/prelude.bin?v=1'}),
+  'm-p186': Object.freeze({id:'part186', file:'./part186/listen.bin?v=1'})
 });
 
 export async function loadListening(doc,{open,signal}={}) {
@@ -53,16 +54,32 @@ export function parseListening(payload,doc) {
     if(!byView.has(r.view))byView.set(r.view,[]);
     byView.get(r.view).push(r);
   }
+  if(recording.clips) {
+    const tracks=recording.clips;
+    check(tracks[0]?.first===1 && tracks.at(-1).last===cues.length);
+    tracks.forEach((clip,i)=>{
+      check(clip.id===i+1 && (!i||clip.first===tracks[i-1].last+1));
+      check(clip.first<=clip.last && clip.t0===cues[clip.first-1]?.t0 && clip.t1===cues[clip.last-1]?.t1);
+      for(const cue of cues.slice(clip.first-1,clip.last)) {
+        check(cue.clip===clip.id && cue.view===clip.view);
+        check(Math.abs(cue.sourceStart-clip.offset-cue.t0+clip.t0)<.001);
+        check(Math.abs(cue.sourceEnd-clip.offset-cue.t1+clip.t0)<.001);
+        const hit=byView.get(cue.view)?.some(r=>r.first<=cue.id&&r.last>=cue.id);
+        check(cue.unscored?!hit:hit);
+      }
+    });
+  }
   for(const t of routes)for(const s of t.steps) {
     check(s.t0===cues[s.first-1]?.t0&&s.t1===cues[s.last-1]?.t1&&s.t0<s.t1);
-    for(let n=s.first;n<=s.last;n++)check(byView.get(s.view)?.some(r=>r.first<=n&&n<=r.last));
+    for(let n=s.first;n<=s.last;n++)check((cues[n-1].unscored && cues[n-1].view===s.view) || byView.get(s.view)?.some(r=>r.first<=n&&n<=r.last));
   }
   for(const e of entries)check(routes[e.route]&&byView.get(e.view)?.some(r=>r.first<=e.cue&&r.last>=e.cue));
   check(entries[m.defaultEntry]);
-  function at(time,view='foreground') {
+  function at(time,view) {
     if(!Number.isFinite(time))throw new TypeError('Time in seconds required');
     const t=Math.min(recording.duration-1e-6,Math.max(0,time));
     const cue=cues.find(c=>t<c.t1);
+    view??=cue.view??'foreground';
     const active=byView.get(view)?.filter(r=>r.t0<=t&&t<r.t1)||[];
     return {cue,quote:m.quotes[cue.quote],active};
   }
