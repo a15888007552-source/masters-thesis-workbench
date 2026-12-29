@@ -1,0 +1,86 @@
+@import url('../bells408.css?v=3');
+.mp-bar-actions .v-open{color:var(--clay-ink,#974737);font-weight:600}
+.duet22 .v-rail{padding:0 24px 10px;border-bottom:1px solid var(--bell-line)}
+.duet22 select{font:inherit;color:inherit;background:transparent;border:1px solid var(--bell-line);padding:5px;border-radius:5px;min-width:0}
+.duet22 select:first-child{flex:1}
+.duet22 .b-pos{min-width:95px}
+.duet22 .b-score{max-width:min(100%,78dvh);margin:10px auto}
+.duet22 .b-cc{flex-shrink:0}
+.duet22 .b-subtext[hidden]{display:none}
+.duet22 .b-status{font-size:12px}
+.duet22 .b-stage .b-card{border:0}
+@media(max-width:680px){
+ .duet22 .v-rail{padding:0 9px 6px;gap:4px}
+ .duet22 .b-pos{min-width:66px;font-size:12px}
+ .duet22 select{font-size:12px;padding:4px 0}
+ .duet22 .b-card{padding:10px}
+ .duet22 .b-foot .b-line{gap:4px}
+ .duet22 .b-foot button{padding:5px}
+ .duet22 .b-status{font-size:11px}
+ .duet22 .b-subtext{min-height:4.5em}
+}
+
+.duet22 .b-stage:not(.b-wide) .b-score{max-width:min(100%,88dvh)}
+.duet22 .b-status{overflow-wrap:anywhere}
+.duet22 .v-rail{flex-wrap:nowrap}
+.duet22 .v-rail .b-pos{font-size:12px;min-width:78px}
+@media(max-width:680px){.duet22 .v-rail .b-pos{min-width:62px}.duet22 .v-rail select{max-width:calc(100% - 157px)}}
+
+.duet22 .v-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 24px;border-bottom:1px solid var(--bell-line)}
+.duet22 .v-rail{border:0;padding-bottom:0}
+.duet22 .v-jump{font-variant-numeric:tabular-nums}
+.duet22 .v-jump[aria-pressed=true]{border-color:var(--bell-ac)}
+.duet22 .b-stage:not(.b-wide) .b-score{max-width:min(100%,102dvh)}
+.duet22 .b-panel>.b-line{flex-wrap:nowrap}
+.duet22 .b-panel button{white-space:nowrap}
+.duet22 .b-panel select:last-child{margin-left:auto}
+.duet22 .b-subtext{min-height:3.1em;display:grid;align-items:center}
+.duet22 .b-hint{margin:10px 0 0;text-align:center}
+.duet22 .b-work{font-size:15px}
+@media(max-width:680px){
+ .duet22 .v-keys{grid-template-columns:1fr 1fr;gap:5px;padding:7px 10px}
+ .duet22 .v-jump{padding:3px;min-height:28px}
+ .duet22 .b-status{line-height:1.45}
+ .duet22 .b-subtext{min-height:4.5em;font-size:14px}
+ .duet22 .b-hint{text-align:left}
+ .duet22 .b-title{font-size:16px}
+ .duet22 .b-work{font-size:14px}
+ .duet22 .v-rail select{max-width:none}
+ .duet22 .v-rail .b-pos{min-width:79px}
+ .duet22 .b-stage .b-card{padding:10px 6px}
+}
+@media(max-height:530px){.duet22 .v-keys{display:none}}
+.duet22 .v-keys{grid-template-columns:repeat(6,1fr)}
+.duet22 .b-stage .b-card{padding-block:10px}
+.duet22 .b-stage:not(.b-wide) .b-card .b-score{max-width:min(100%,clamp(490px,calc(213dvh - 1080px),910px))}
+.duet22 .b-stage:not(.b-wide) .b-card:is([data-track="5"],[data-track="6"]) .b-score{max-width:min(100%,clamp(400px,calc(190dvh - 985px),810px))}
+.duet22 .duet-chart{max-width:740px;margin:10px auto 0;font-size:12px}
+.duet22 .duet-voice{display:grid;grid-template-columns:68px auto;gap:10px;align-items:center;--voice:var(--bell-ac)}
+.duet22 .duet-voice+ .duet-voice{--voice:#338683;margin-top:4px}
+.duet22 .duet-voice span{text-align:right;opacity:.64}
+.duet22 .duet-voice.singing span{color:var(--voice);font-weight:700;opacity:1}
+.duet22 .duet-line{display:flex;height:12px;min-height:0;padding:0;border:0;border-radius:0;cursor:pointer;position:relative;background:color-mix(in srgb,currentColor 6%,transparent)}
+.duet22 .duet-line i{flex-basis:0}
+.duet22 .duet-line .sung{background:color-mix(in srgb,var(--voice) 45%,transparent)}
+.duet22 .duet-line .sung.now{background:var(--voice)}
+.duet22 .duet-line:after{content:'';position:absolute;width:2px;left:var(--elapsed,0%);top:-3px;bottom:-3px;background:currentColor}
+.duet22 .b-hint{margin:7px auto 0}
+.duet22 .f-tail{display:block;margin:6px auto 0;padding:2px 10px;min-height:24px;font-size:12px}
+.duet22 .b-stage .b-work{font-size:15px}
+.duet22 .b-pos{white-space:nowrap}
+@media(min-width:681px) and (max-height:825px){
+ .duet22 .b-foot{padding-block:7px}
+ .duet22 .b-subtext{min-height:2.2em}
+ .duet22 .b-hint{font-size:12px}
+ .duet22 .b-score{margin-block:4px}
+}
+@media(max-width:680px){
+ .duet22 .v-keys{grid-template-columns:repeat(3,1fr)}
+ .duet22 .b-stage .b-work{font-size:14px}
+ .duet22 .b-stage .b-card{padding:12px 9px}
+ .duet22 .v-rail .b-pos{min-width:80px;font-size:11px}
+ .duet22 .b-stage .duet-chart{margin-block:15px}
+ .duet22 .b-hint{line-height:1.65}
+ .duet22 .b-panel select:first-child{min-width:0;font-size:11.5px;width:0}
+ .duet22 .b-subtext{min-height:4.5em}
+}
