@@ -33,3 +33,5 @@ body.wb .ip-list button{display:block;width:100%;text-align:left;border:0;border
 :root[data-theme=dark] .ip{box-shadow:0 14px 36px -10px #000a}:root[data-theme=dark] .ip-list mark{background:#c9a13f}
 @media(prefers-reduced-motion:reduce){.ip,.ip *,.ip *::before,.ip *::after{animation:none!important;transition:none!important}}
 @media print{.ip{display:none}}
+/* 只给 AI 看的结果页 */
+html.ai-view body>*:not(#ai-out){display:none!important}#ai-out{max-width:1000px;margin:0 auto;padding:24px;font:15px/1.6 system-ui,sans-serif;color:var(--ink,#222);overflow-wrap:anywhere}#ai-out pre{white-space:pre-wrap;font:inherit}#ai-out h2{font-size:17px;margin:20px 0 6px}#ai-out p{margin:0 0 8px}

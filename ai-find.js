@@ -52,4 +52,28 @@ window.WorkbenchAI=env=>{
   return{...info(d,v),url:url(id,v,p),pages:rows.filter(r=>r[0]>=p&&r[0]<=q).map(([page,text,zh])=>({page,text,...(zh&&zh!==text&&{zh})}))}
  }
  window.workbenchFind=find;window.workbenchRead=read
+
+ // 只会开网址的 AI：#/ai?q=概念|foreign&q=第二个概念 直接出结果，#/ai?read=ID:页-末页 直接出原文。站内没有任何链接指向这里
+ let turn=0;const line=(tag,text,href)=>{const e=document.createElement(tag);e.textContent=text;if(href)e.href=href;return e};
+ async function page(){
+  const me=++turn,m=location.hash.match(/^#\/ai\?(.*)$/),root=document.documentElement;let out=document.getElementById('ai-out');
+  if(!m){if(out){out.remove();root.classList.remove('ai-view')}return}
+  if(!out){out=document.createElement('main');out.id='ai-out';document.body.append(out)}
+  const P=new URLSearchParams(m[1]),q=P.getAll('q').filter(Boolean),show=(state,...body)=>{if(me!==turn)return false;out.replaceChildren(line('p',state),...body);return true};
+  for(let i=0;i<100&&me===turn;i++){if(env.view()?.has93?.())break;if(i===99)return show('STATUS: locked. Ask the user to unlock the site, then open this address again.');await new Promise(r=>setTimeout(r,200))}
+  if(me!==turn)return;root.classList.add('ai-view');show('STATUS: searching, results appear here within seconds.');
+  try{
+   const r=(P.get('read')||'').match(/^([\w-]+?)(?:@(\d+))?:(\d+)(?:-(\d+))?$/);
+   if(r){const a=await read(r[1],+r[3],+(r[4]||r[3]),+(r[2]||1));return show('STATUS: done. '+[a.author,a.title,a.year].filter(Boolean).join(', '),line('a','Page in the reader',a.url),...a.pages.flatMap(x=>[line('h2','Page '+x.page),line('pre',x.text||''),...(x.zh?[line('h3','Chinese'),line('pre',x.zh)]:[])]))}
+   if(!q.length)return show("STATUS: add ?q=concept|synonym|foreign term (repeat &q= for a second concept) or ?read=ID:page-lastPage");
+   const opt={n:Math.min(40,+P.get('n')||15),in:P.get('in')||'all'},draw=(a,state)=>{const ref=(x,p)=>'#/ai?read='+x.id+(x.v>1?'@'+x.v:'')+':'+p;
+    return show(state,line('h2','Dictionary entries'),...a.entries.map(e=>{const p=line('p','');p.append(line('a',e.title+(e.zh?' / '+e.zh:''),ref(e,e.p)),' New Grove '+e.id+' p.'+e.p);return p}),
+     line('h2','Titles'),...a.works.map(w=>line('p',[w.author,w.title,w.year,w.id].filter(Boolean).join(' · '))),
+     line('h2','Passages'),...a.hits.map(x=>{const p=line('p','');p.append(line('a',[x.author,x.title,x.year].filter(Boolean).join(', ')+', p.'+x.p,ref(x,x.p)),(x.has?' ['+x.has+']':'')+' '+(x.q||'')+(x.zh?' ‖ '+x.zh:'')+' ',line('a','reader',x.url));return p}))};
+   const first=opt.in==='all'||opt.in==='book'?await find(...q,{...opt,in:opt.in,ms:5000}):null;
+   if(first&&!draw(first,first.partial?'STATUS: first results, usable now. The full list replaces them in under 30 seconds.':'STATUS: done.')||first&&!first.partial)return;
+   const a=await find(...q,{...opt,ms:26000});draw(a,'STATUS: done.'+(a.partial?' Time limit reached: reload once for the rest.':'')+(a.unmatched.length?' Nothing found for: '+a.unmatched.join('; '):''))
+  }catch(e){show('STATUS: error. '+e.message)}
+ }
+ addEventListener('hashchange',page);page()
 };
