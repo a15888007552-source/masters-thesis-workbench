@@ -263,35 +263,30 @@ dialog.lr:not(#_){
 @keyframes lr-in{from{opacity:0;transform:translateY(10px)}}
 @keyframes lr-pop{from{opacity:0;transform:scale(.97)}}
 
-/* 论文页里的听谱入口：不进正文，挂在纸页右边的页边上。细线方框里五条声波线，不铺底色；指上去，题目在左侧淡入 */
-.mp-wrap .mp-paper figure.mp-fig:has(>button.bells408-entry){position:relative}
+/* 论文页里的听谱入口：不进正文，挂在纸页右边的页边上。一道竖着的声波，没有框也没有底；指上去声波起伏，题目在左侧淡入 */
 .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_){
- --d:34px;--c:var(--clay-ink,#843124);position:absolute;z-index:3;right:10px;top:auto;margin:0;transform:translateY(calc(-100% - 1.1em));
- display:block;box-sizing:border-box;width:var(--d);height:var(--d);min-height:0;padding:0;
- border:1px solid color-mix(in srgb,var(--c) 42%,transparent);border-radius:3px;box-shadow:none;opacity:1;cursor:pointer;color:var(--c);font-size:0;white-space:nowrap;
- background:transparent;transition:border-color .18s ease
+ --c:var(--clay-ink,#843124);position:absolute;z-index:3;right:16px;top:auto;margin:0;transform:translateY(calc(-100% - .6em));
+ display:block;box-sizing:content-box;width:30px;height:74px;min-height:0;padding:8px 6px;
+ border:0;border-radius:0;outline:0;box-shadow:none;opacity:.82;cursor:pointer;font-size:0;white-space:nowrap;
+ background-color:transparent;background-image:linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c)),linear-gradient(var(--c),var(--c));background-repeat:no-repeat;background-origin:content-box;background-clip:content-box;
+ background-position:center 0px,center 6px,center 12px,center 18px,center 24px,center 30px,center 36px,center 42px,center 48px,center 54px,center 60px,center 66px,center 72px;background-size:5px 2px,11px 2px,19px 2px,9px 2px,25px 2px,14px 2px,28px 2px,12px 2px,22px 2px,9px 2px,17px 2px,7px 2px,4px 2px;
+ transition:opacity .2s ease,background-size .35s cubic-bezier(.2,.7,.2,1)
 }
-.mp-wrap .mp-paper figure.mp-fig>button.bells408-entry:not(#_){right:-44px;top:50%;transform:translateY(-50%)}
-.mp-wrap .mp-paper figure.mp-fig>button.bells408-entry~button.bells408-entry:not(#_){top:calc(50% + 42px)}
-.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_)::before{
- content:"";display:block;width:100%;height:100%;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 10.5v3M8 7.5v9M12 3.5v17M16 7.5v9M20 10.5v3'/%3E%3C/svg%3E") center/20px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 10.5v3M8 7.5v9M12 3.5v17M16 7.5v9M20 10.5v3'/%3E%3C/svg%3E") center/20px no-repeat
-}
+.mp-wrap .mp-paper figure.mp-fig>button.bells408-entry:not(#_){transform:translateY(calc(-100% - 48px))}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_)::before{content:none}
 .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_)::after{
- content:attr(data-label);position:absolute;right:calc(100% + 6px);top:50%;font:500 13px var(--db-sans,system-ui);letter-spacing:.02em;color:var(--c);
- padding:0 12px;height:var(--d);line-height:var(--d);box-sizing:border-box;border-radius:3px;background:#FBF7EE;border:1px solid color-mix(in srgb,var(--c) 22%,transparent);
+ content:attr(data-label);position:absolute;right:calc(100% + 2px);top:50%;font:500 13px/1 var(--db-sans,system-ui);letter-spacing:.03em;color:var(--c);
+ padding:8px 6px 8px 14px;background:linear-gradient(90deg,transparent,#FBF7EE 12px);
  opacity:0;transform:translate(6px,-50%);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
 }
 .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):not([data-label])::after{content:none}
-.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):is(:hover,:focus-visible){
- opacity:1;outline:0;border-color:var(--c)
-}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):is(:hover,:focus-visible){opacity:1;animation:lr-wave 1.5s ease-in-out infinite}
 .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):is(:hover,:focus-visible)::after{opacity:1;transform:translate(0,-50%)}
-.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):active{transform:translateY(calc(-100% - 1.1em + 1px))}
-.mp-wrap .mp-paper figure.mp-fig>button.bells408-entry:not(#_):active{transform:translateY(calc(-50% + 1px))}
-@media (max-width:900px){
- .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_){--d:26px;right:1px}
- .mp-wrap .mp-paper figure.mp-fig>button.bells408-entry:not(#_){right:-28px}
-}
+@keyframes lr-wave{0%,100%{background-size:5px 2px,11px 2px,19px 2px,9px 2px,25px 2px,14px 2px,28px 2px,12px 2px,22px 2px,9px 2px,17px 2px,7px 2px,4px 2px}33%{background-size:9px 2px,20px 2px,10px 2px,24px 2px,12px 2px,28px 2px,16px 2px,24px 2px,10px 2px,20px 2px,8px 2px,14px 2px,6px 2px}66%{background-size:4px 2px,14px 2px,24px 2px,12px 2px,18px 2px,26px 2px,12px 2px,28px 2px,18px 2px,10px 2px,22px 2px,10px 2px,5px 2px}}
+@media (max-width:900px){.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_){right:0;width:20px;padding:6px 4px;scale:.8;transform-origin:right center}}
+@media (prefers-reduced-motion:reduce){.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):is(:hover,:focus-visible){animation:none}}
+:root[data-theme=dark] .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_)::after{background:linear-gradient(90deg,transparent,var(--db-bg,#1c1916) 12px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_)::after{background:linear-gradient(90deg,transparent,var(--db-bg,#1c1916) 12px)}}
 .mp-bar-actions .v-open{color:var(--clay-ink,#974737);font-weight:600}
 .bells408-entry[aria-busy=true]{opacity:.45;transition:opacity .2s}
 .bells408-entry[data-fail]{text-decoration:line-through}
