@@ -1211,6 +1211,7 @@ function remote18(key){
   for(const [k,row]of Object.entries(table))
    if(Array.isArray(row)&&row[0]===book.texts[k]&&row[1]===pairIndex87[k]?.[1]&&row[2]===book.files[k]?.[2]?.[0]&&/^[0-9a-f]{64}$/.test(row[3]))parts92[k]=row[3]
  }
+ const gone92=new Set();
  const plan92=k=>retain(sheets,parts92[k],()=>jsonBlock('t',parts92[k]),42);
  const part92=async(k,i)=>{const id=(await plan92(k)).text[i];return retain(sheets,id,()=>jsonBlock('t',id),42)};
  async function pdf92(k,pg){
@@ -1267,7 +1268,7 @@ function remote18(key){
  // Units that may hold the query: every word, any of its | forms. null means the index cannot tell.
  async function units93(query){
   const {packs}=await directory93(),out=new Map();
-  const words=String(query).trim().split(/\s+/).filter(Boolean).map(w=>w.split('|').filter(Boolean).map(x=>grams93(norm(x))));
+  const words=(Array.isArray(query)?query:String(query).trim().split(/\s+/).filter(Boolean).map(w=>w.split('|').filter(Boolean))).map(forms=>forms.map(x=>grams93(norm(x))));
   const checked=words.filter(forms=>forms.every(g=>g.length));
   if(!checked.length)return null;
   await Promise.all(packs.map(async pack=>{
@@ -1294,7 +1295,8 @@ function remote18(key){
    notes:notes[k]||{},units:Math.ceil(count/unit),
    // Reads for one unit, in page order. The first is small: common words are usually found there.
    reads(u){
-    if(!file)return [async()=>parts92[k]&&(await plan92(k)).step===unit?rows((await part92(k,u)).pages):rows((await textBlock(k))[k].pages.slice(u*unit,(u+1)*unit))];
+    // 分段取不到就读整卷，别让这一卷从结果里消失
+    if(!file)return [async()=>{if(parts92[k]&&!gone92.has(k))try{if((await plan92(k)).step===unit)return rows((await part92(k,u)).pages)}catch{gone92.add(k)}return rows((await textBlock(k))[k].pages.slice(u*unit,(u+1)*unit))}];
     const from=u*each,at=sizes.slice(0,from).reduce((a,b)=>a+b,0),mine=sizes.slice(from,from+each);
     const open=(a,list)=>slice93(file,a,list).then(x=>x.flatMap(b=>JSON.parse(decode18(b))));
     return [()=>open(at,mine.slice(0,1)),...(mine.length>1?[()=>open(at+mine[0],mine.slice(1))]:[])]
@@ -1891,7 +1893,8 @@ function viewPaper(r){
  const fb=(label,fn,at)=>h('button',{type:'button',...at,onmousedown:e=>e.preventDefault(),onclick:fn},label);
  const wFmt=h('div',{class:'rich-bar pp-fmt'},fb('B',()=>fmt('bold'),{class:'rb-bold',title:'加粗（Ctrl+B）','aria-label':'加粗'}),fb('A',()=>fmt('foreColor','#010203'),{class:'rb-col rb-black',title:'改回原字色','aria-label':'原色'}),...NC19.map((c,i)=>fb('A',()=>fmt('foreColor',c),{class:'rb-col rb-col-'+(i+1),style:'color:'+c,title:NCN19[i]+'字','aria-label':NCN19[i]+'字'})));
  const wOut=h('button',{type:'button',class:'pp-tb pp-idle',onclick:()=>desk113.exportPaper(pid,wOut)},'导出 Word'),wCheck=h('a',{class:'pp-tb pp-idle',href:'#/paper/'+encodeURIComponent(pid)+'?check=1'},'核对引文'),wAudit=h('a',{class:'pp-tb pp-idle',href:'#/chapters?tool=audit'},'译名巡检');
- node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,wCheck,wAudit,wOut,wNo,wBtn));
+ const wFind=window.WorkbenchInpage?.button({id:'paper:'+pid,at:'#/paper',root:node,keep:true,text:()=>article},'pp-tb pp-idle');
+ node.append(h('div',{class:'pp-editbar'},wMsg,wFmt,...(wFind?[wFind]:[]),wCheck,wAudit,wOut,wNo,wBtn));
  const writing=()=>node.classList.contains('pp-writing');
  const redraw=(body,from)=>{drop();clearTimeout(draftTimer);delete paperCache88[pid];const y=scrollY,was=spots141(node.querySelectorAll('.pp-rail .pp-note')),nn=again(body,from);node.replaceWith(nn);requestAnimationFrame(()=>{scrollTo(0,y);settle141(nn.querySelectorAll('.pp-rail .pp-note'),was);requestAnimationFrame(()=>scrollTo(0,y))})};
  const clean=()=>{
@@ -2185,10 +2188,29 @@ async function pic113(d,iv,n,w){
  return v.publicText||v.scan||f?.type?.startsWith('image/')?scanImage(v,n,d.title):null
 }
 let stage113=null,clips113=null;
-const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
+// 目录类小文件：连接卡住就断开重试，第二次改走备用地址，三次都不行才报错。原先没有时限，卡住会一直停在“正在打开”。
+async function fetch155(url){
+ const local=location.hostname==='127.0.0.1'||location.hostname==='localhost',spare='https://raw.githubusercontent.com/a15888007552-source/masters-thesis-workbench/main/';
+ for(let i=0;;i++){
+  const ctrl=new AbortController();let timer;
+  const arm=ms=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),ms)};
+  try{
+   arm([12000,15000,25000][i]);
+   const r=await fetch(i===1&&!local?spare+url:url,{credentials:'omit',signal:ctrl.signal,cache:i?'reload':'default'});
+   if(!r.ok||!r.body)throw Error('transfer');
+   const reader=r.body.getReader(),parts=[];let size=0;
+   for(;;){arm(15000);const {value,done}=await reader.read();if(done)break;size+=value.length;parts.push(value)}
+   const data=new Uint8Array(size);let at=0;for(const x of parts){data.set(x,at);at+=x.length}
+   return data
+  }catch(e){if(i===2)throw e;await new Promise(ok=>setTimeout(ok,300*(i+1)))}
+  finally{clearTimeout(timer)}
+ }
+}
+const once113=(url,label)=>fetch155(url).then(data=>open18(outlineKey19,data,label));
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
  index:()=>once113('masters/index.bin?v=mastersLayout149','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
+window.WorkbenchAI?.({view:()=>pack?.online&&pack.view,docs:()=>docs,papers:()=>masters122.all(),papersReady:()=>masters122.known(),paper:d=>masters122.content(d.versions[0]),grove:()=>loadGroveIdx()});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
  docs:()=>docs,papers:()=>paperList88(),mapView:html=>mapView80(html),wrap:(...a)=>paperWrap88(...a),flash:el=>paperFlash88(el),shortName:(d,id)=>shortName19(d,id),hold:x=>{current=x},pic:pic113,near:(...a)=>pack?.online&&pack.view?.has93?.()?pack.view.near113(...a):Promise.reject(Error('offline')),
  text:async(d,iv,n)=>(await partData92(d,iv,d.versions[iv],n)).pages?.find(x=>x.page===n)||null,
@@ -4386,6 +4408,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  );
  const progBar=h('i'),node=h('div',{class:'pp'},h('div',{class:'pp-progress','aria-hidden':'true'},progBar),grid);
  const wrap=h('div',{class:'mp-wrap'},bar,masters122.strip(d.id,bar),node);
+ {const f=window.WorkbenchInpage?.button({id:'flow:'+d.id,at:'#/doc/'+d.id,root:wrap,text:()=>article});if(f)bar.querySelector('.mp-sep').after(f)}
  const svg94=(tag,at)=>{const x=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)x.setAttribute(k,at[k]);return x};
  const wires=svg94('svg',{class:'pp-wires','aria-hidden':'true'});grid.append(wires);
 
@@ -4900,7 +4923,8 @@ function reader(root,r,d,iv,v,a,rev){
  const contextButton34=ctx34?readerNote34(ctx34,d,pg,iv,side,sideTop):null;
  const focusBtn=btn('专注',e=>{root.classList.toggle('focus');e.currentTarget.textContent=root.classList.contains('focus')?'退出专注':'专注'});
   const paperBtn=v.master&&a.flow?link('精排批注',slug(d.id,{v:iv+1,p:pg,...ctx34?.params}),'wb-ghost'):null;
-  title.append(back,titleEl,parts,...(paperBtn?[paperBtn]:[]),bigButton42(d),...(contextButton34?[contextButton34]:[]),btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite,{title:'复制规范引文 / 脚注（GB/T 7714 · 脚注 · BibTeX）'}),focusBtn);
+  const split150=pack?.view?.split92?.(v.content),find150=split150||(a.pages||[]).some(x=>x.text||x.zh)?window.WorkbenchInpage?.button({id:'page:'+d.id+':'+iv,at:'#/doc/'+d.id,root,pages:true,page:pg,min,max,label,load:async()=>split150?readerData87(v):a,go}):null;
+  title.append(back,titleEl,parts,...(paperBtn?[paperBtn]:[]),...(find150?[find150]:[]),bigButton42(d),...(contextButton34?[contextButton34]:[]),btn('归入章节',()=>assignChapter(d,iv,pg)),btn('引用',cite,{title:'复制规范引文 / 脚注（GB/T 7714 · 脚注 · BibTeX）'}),focusBtn);
  try{const hit113=desk113.cited(d,iv,pg);if(hit113)focusBtn.before(hit113)}catch(e){console.error(e)}
  const jumpTo=raw=>{let n=parseInt(String(raw).replace(/[^\d]+/g,''),10);if(!n){input.value=pg;return}if(n<min||n>max){const row=(a.pages||[]).find(x=>x.label!=null&&String(x.label).trim()===String(n));const off=outlineData19?.pageOffset?.[d.id];if(row)n=row.page;else if(off!=null&&n+off>=min&&n+off<=max)n+=off;else n=Math.max(min,Math.min(max,n))}if(n===pg){input.value=pg;return}go(n)};
  const input=h('input',{type:'number',min,max,value:pg,title:'输入 PDF 页序；超出范围时按原书页码跳转','aria-label':'跳至页序',onchange:e=>jumpTo(e.target.value),onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();jumpTo(e.target.value)}}});
