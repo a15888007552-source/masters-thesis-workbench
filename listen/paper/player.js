@@ -1,6 +1,8 @@
 /* 论文听谱 · 通用播放器。数据由 listen/recordings-v1.js 读出（Codex 维护），这里只管页面。
-   每篇的谱图、录音、定位点、对听组都在数据包里；下面这张表只留页内入口要用的题目。 */
-const INDEX={"m-p12":{"t":"巴赫《C 大调前奏曲》BWV 846","by":"杨燕迪《二十世纪西方音乐分析理论述评（二）》","d":3,"e":[[6,"例 2 · 两种罗马数字标记",1,"第二种标记则始终以C为中心"],[7,"申克尔分析图 · 三层对照",24,""],[8,"中景的和声骨架",1,""],[9,"第 22 小节的符干",20,""]]},"m-p186":{"t":"派尔特作品里的三种巴赫","by":"班丽霞《动机·风格·灵魂——阿沃·派尔特早期创作中的“巴赫”》","d":2,"e":[[2,"巴赫的姓氏怎样唱出来",1,"其中有三部都运用了巴赫的姓氏动机B-"],[3,"原形序列与弦乐实奏",38,"他将十二音序列均分为三个四音组"],[4,"主题、答题与对题",1,""],[5,"两次反复去了哪里",33,"部分之间插入由弦乐和钢琴演奏的音块片"],[6,"两个「我信」与四个高音",45,"乐队则以强有力的全奏与合唱队共同爆发"],[6,"合唱之后，钢琴从哪里接上",54,"接下来的钢琴独奏则从原前奏曲的第20"],[7,"例 5 框出的四个高音",41,""]]},"m-p314":{"t":"乐思藏在哪一层？","by":"杨燕迪《音乐理解的途径：论“立意”及其实现（下）——为庆贺钱仁康教授九十华诞而作》","d":1,"e":[[2,"谱例 1 · 乐队与独奏",1,""],[3,"谱例 2 · 像引子的开头",25,""],[3,"谱例 3 · 第 21 小节的低音",43,"谱例3是谱例2的创造性改写"],[3,"谱例 4 · 第 41 小节的副部",60,"主题和调性之间终于达成稳定的协同关系"],[4,"谱例 5 · 五件乐器的分工",133,""],[5,"装饰音之间，谁一直在响？",133,"用第一小提琴演奏装饰（天堂的鸟鸣意象"]]},"m-p13":{"t":"同一个节奏，几种收束？","by":"杨燕迪《二十世纪西方音乐分析理论述评(五)——迈尔的分析理论：心理学的角度》","d":3,"e":[[2,"例 1 · 三个短音之后",1,""],[3,"弱拍节奏怎样成为主题",5,"随后，它构成第一主题的基础"],[3,"小提琴和圆号",12,"在导向第二主题的过程中及在第二主题出"],[4,"例 3 · 节奏与音高的收束",23,"它与原谱配在一起以方便地显示出哪些音"],[5,"第 1 小节留下的空隙",24,"这一“空缺”的填充运动一直被延迟到第"],[5,"末两小节的回声",36,"“实现”的延迟是形成音乐长时段进行中"],[6,"例 4 · 展开反复的十六小节",24,""]]},"m-p15":{"t":"雷蒂画出的动机，耳朵听得见吗？","by":"杨燕迪《二十世纪西方音乐分析理论述评(四)》","d":6,"e":[[4,"雷蒂的主题发展学说",1,"他的着力点主要在第一乐章"],[5,"例 1–5 · 省掉的音",11,"原曲第4-5小节的主要旋律线"],[5,"例 6 · 把括线放回演奏",1,""],[5,"例 7–9 · 三个乐章",2,"组成动机Ⅰ后半部分的小音型被标以a"],[5,"例 10–11 · 问与答",33,""],[6,"例 12 · 回答从哪里来",3,""],[6,"听觉上最难认出的几处",18,"很难将贝多芬弦乐四重奏135的第10"],[6,"对读钱仁康引例",33,"问句与第一个答句分别是这个基本动机的"]]},"m-p128":{"t":"从三个音到十八小节","by":"钱仁康《言简意赅，纵笔成趣——音乐作品中的“警句”》","d":7,"e":[[1,"Op. 135 · 三个字",1,"有些“警句”源于配合成语、格言和诗歌"],[1,"翻页后的海顿引例",7,"有些“警句”是形象鲜明生动的短小乐句"],[2,"连续三次同音",7,""],[2,"《暴风雨》· 四个音和两行谱",13,"第一乐章开头的属和弦琶音动机"],[2,"贝多芬第五 · 长音如何写",21,"第一乐章开头的“命运动机”"],[2,"《未完成》· 两条连线",29,"第一乐章开头的主题蕴含着全曲悲壮的色"],[3,"从短句到三重乐句",39,""],[4,"《悲怆》· 三次开头",39,"由低音提琴奏出半音下行的低音部作为背"],[4,"低声部的半音",39,"由低音提琴奏出半音下行的低音部作为背"],[4,"句子怎样收尾",43,"这个警句的结构是三重乐句（6+6+6"]]}};
+   每篇的题目、谱图、录音、定位点、对听组、页内入口都在数据包里，这里不存论文内容；
+   新增同格式的数据包不用改这个文件，只在下面给「看法」起中文名（不起也能用，退回谱例标题）。 */
+/* 数据里没有题目的入口（m-p12），题目是这里起的 */
+const TITLES={'m-p12':['例 2 · 两种罗马数字标记','申克尔分析图 · 三层对照','中景的和声骨架','第 22 小节的符干']};
 /* 同一张图上的几种看法，数据里只有代号，这里给它们起名。只改「看」，声音不变。 */
 const VIEW={
  'm-p12':{foreground:'前景',layers:'三层',roman:'例 2',stems:'符干',plan:'骨架',tenths:'十度',bach:'班丽霞例 5'},
@@ -8,15 +10,18 @@ const VIEW={
  'm-p314':{bach:'全谱',attack:'进入与延续'},
  'm-p13':{fifth:'例 1',overlap:'先入的长音',pulse:'起步',song:'例 3',melody:'上方分析',rhythm:'节奏',levels:'例 4',layer4:'第 4 层',layer5:'第 5 层'},
  'm-p15':{map:'例 6',unit:'整组括线',themes:'例 7–9',fragment:'例 4',link:'例 12',written:'例 1',reduced:'例 2',contour:'例 5',ask:'例 10–11',parallel:'钱仁康引例'},
- 'm-p128':{word:'原刊',words:'杨燕迪例 10、11',london:'原刊',full:'杨燕迪谱例 2',storm:'四音轮廓',knock:'原刊',bracket:'迈尔例 1A',unfinished:'原刊',slurs:'两条连线',six:'全谱',sentence:'三句'}
+ 'm-p128':{word:'原刊',words:'杨燕迪例 10、11',london:'原刊',full:'杨燕迪谱例 2',storm:'四音轮廓',knock:'原刊',bracket:'迈尔例 1A',unfinished:'原刊',slurs:'两条连线',six:'全谱',sentence:'三句'},
+ 'm-p114':{machaut:'例 4',triplum:'上声部',cantus:'中声部',tenor:'低声部',wu:'伍维曦引谱',forward:'先行声部',inDuet:'在合奏谱里',back:'逆行声部',duet:'例 5',followDux:'跟顺奏',followComes:'跟逆奏',bothPaths:'两条线',minuet:'小步舞曲',menuTop:'小步舞曲 · 上方',menuRest:'小步舞曲 · 下方',trio:'例 6',trioTop:'例 6 · 上方',trioRest:'例 6 · 下方'},
+ 'm-p118':{waltz:'例 1',waltzNotes:'音',waltzText:'字',waltzLine:'四字一句',waltzLong:'一行',chopin:'例 2',lineText:'字',lineNotes:'音',four:'一句',verse:'一解',couplet:'两解',minuet:'例 34',menuTop:'例 34 · 上方',menuRest:'例 34 · 下方',trio:'三声中部',trioTop:'三声中部 · 上方',trioRest:'三声中部 · 下方',palindrome:'回文词',poemPair:'跨两行'},
+ 'm-p82':{ballade:'原刊',balladeTop:'上声部',balladeMiddle:'中声部',balladeBottom:'低声部',extended:'2024 年长谱',extendedTop:'长谱上行',extendedBottom:'长谱下行',talea:'节奏型',axis:'对称轴',cycle:'六轮',machaut:'原刊',triplum:'上声部',cantus:'中声部',tenor:'低声部',qian:'钱仁康例 4',credo:'四行谱',credoHigh:'上两行',credoLow:'下两行',credoBar:'按小节'},
+ 'm-p110':{b32:'谱例 1',voice32:'歌唱声部',contra32:'对应声部',tenor32:'低声部',verse32:'换词',old:'2005 年引谱',poemA:'A 本',poemF:'F 本',cantusG:'G 本 · 歌唱声部',tenorG:'G 本 · 低声部',contraG:'G 本 · 对应声部',verseFr:'原文',verseZh:'中译',end32:'末句',endG:'G 本 · 末句',b34:'谱例 2',poet1:'第一首诗',poet2:'第二首诗',contra34:'对应声部',tenor34:'低声部',both34:'两首诗',upperG:'G 本 · 上两声部',answerG:'G 本 · 和作',tenor34G:'G 本 · 低声部',contra34G:'G 本 · 对应声部',paien:'佩恩',twoPoems:'两首诗并看',machautPoem:'马肖',same:'共用的末句',refrainG:'G 本 · 叠句'}
 };
 /* 谱与声音不是同一首时，标明听到的是什么 */
 const heardAs=(doc,view,clip)=>doc==='m-p186'&&(view==='choir'||view==='model'||(view==='graph'&&/信经/.test(clip.title)))?'听派尔特 · 看巴赫':doc==='m-p12'&&view==='bach'?'声音 · 巴赫原曲':'';
 
-export function mount({node,article,h,doc,open:unlock,at,cue:startCue}){
- const info=INDEX[doc];if(!info)return()=>{};
+export function mount({node,article,h,doc,load,at,cue:startCue,page:startPage}){
  const el=(tag,c,...kids)=>h(tag,{class:c},...kids),btn=(v,f,c='')=>h('button',{class:c,type:'button',onclick:f},v),press=(b,x)=>b.setAttribute('aria-pressed',String(!!x));
- const dlg=h('dialog',{class:'bells408 paper-listen','aria-label':info.by});
+ const dlg=h('dialog',{class:'bells408 paper-listen'});
  const request=new AbortController(),audio=h('audio',{preload:'auto'}),urls=[];
  let L,m,clips=[],groups=[],clip,cue,hold,view=null,seq=null,repeat=false,loopMode='',rate=1,wide=false,cc=true,reading=false,frame=0,dead=false,ready=null,serial=0,built=false,shown='',lit='',prev=0,lastFig={};
  const byView=new Map(),figs=new Map(),seen=new Map(),lastCrop={};let hits=new Map();
@@ -45,12 +50,26 @@ export function mount({node,article,h,doc,open:unlock,at,cue:startCue}){
   seen.set(n,out);return out
  }
  const curView=()=>{if(seq)return seq.steps[seq.i].view;const vs=viewsAt(cue.id);return view&&vs.includes(view)?view:cue.view||(vs.includes('foreground')?'foreground':vs[0])||'foreground'};
+ const names=new Map();
  function vlabel(v){
-  const t=VIEW[doc]?.[v];if(t)return t;const rs=byView.get(v)||[],voice=rs[0]?.voice;
-  if(voice&&rs.every(r=>r.voice===voice))return voice;
-  return (figs.get(rs[0]?.figure)?.title||v).split(' · ')[0]
+  if(names.has(v))return names.get(v);
+  const rs=byView.get(v)||[],voice=rs[0]?.voice;
+  let t=VIEW[doc]?.[v];
+  if(!t){t=voice&&rs.every(r=>r.voice===voice)?voice:(figs.get(rs[0]?.figure)?.title||v).split(' · ')[0];const used=[...names.values()];if(used.includes(t)){let n=2;while(used.includes(t+' · '+n))n++;t+=' · '+n}}
+  names.set(v,t);return t
  }
- const tlabel=(c,o)=>{const a=clipOf(c),b=clipOf(o);if(a!==b&&c.take&&o.take&&c.take!==o.take)return c.take===1?'第一遍':'反复';const x=loc(c);return x===loc(o)?a.title.split(' · ').at(-1):x};
+ /* 同一处的另一次、另一遍、对称位置：数据里连到哪几个定位点，就列哪几个 */
+ const KIND={mirror:'镜像',repriseCue:'再现',soloForward:'顺奏独奏',soloReverse:'逆奏独奏'};
+ function others(){
+  const list=new Map(),add=(n,k)=>{const c=m.cues[n-1];if(c&&c!==cue&&!list.has(c.id))list.set(c.id,{c,k})};
+  add(cue.pair,'');(cue.compare||[]).forEach(n=>add(n,''));for(const k in KIND)add(cue[k],k);
+  if(!list.size)return[];
+  const all=[{c:cue,k:''},...list.values()].sort((a,b)=>a.c.id-b.c.id),[a,b]=all;
+  const two=all.length===2&&a.c.take&&b.c.take&&a.c.take!==b.c.take&&clipOf(a.c)!==clipOf(b.c),same=all.every(x=>clipOf(x.c)===clip);
+  const join=(...p)=>p.filter(Boolean).join(' · ');
+  const labels=all.map(x=>x.k?join(KIND[x.k],loc(x.c)):two?(x.c.take===1?'第一遍':'反复'):same?join(loc(x.c)||x.c.title,x.c.take>1&&all.some(y=>y.c.take===1)?'反复':''):clipOf(x.c).title.split(' · ').at(-1));
+  return all.map((x,i)=>({label:labels.indexOf(labels[i])!==labels.lastIndexOf(labels[i])?join(labels[i],loc(x.c)||x.c.title):labels[i],on:x.c===cue,go:x.c===cue?()=>{}:()=>swap(x.c)}))
+ }
  /* 每段录音在时间带上分成几格：定位点少就一点一格，多就按小节并格 */
  function mk(c){
   const cs=m.cues.slice(c.first-1,c.last),key=x=>x.bar??x.referenceBar??(m.recording.clips?null:x.id);let g=[];
@@ -143,10 +162,10 @@ export function mount({node,article,h,doc,open:unlock,at,cue:startCue}){
  function close(){audio.pause();cancelAnimationFrame(frame);if(dlg.open)dlg.close()}
 
  async function prepare(){
-  const {loadListening}=await import('../recordings-v1.js?v=6');
-  L=await loadListening(doc,{open:unlock,signal:request.signal});m=L.manifest;if(dead)return;
+  L=await load(request.signal);m=L.manifest;if(dead)return;
   for(const f of m.figures){const u=URL.createObjectURL(L.images.get(f.id));urls.push(u);figs.set(f.id,{...f,url:u})}
   for(const r of m.regions){if(!byView.has(r.view))byView.set(r.view,[]);byView.get(r.view).push(r)}
+  for(const v of byView.keys())vlabel(v);
   clips=m.recording.clips||[{id:1,first:1,last:m.cues.length,t0:0,t1:m.recording.duration,title:'全曲 · '+m.cues.length+' 小节'}];
   sel.replaceChildren(...clips.map(c=>h('option',{},c.title)));menu.replaceChildren(...m.routes.map(r=>h('option',{},r.title)));
   groups=clips.flatMap(mk);for(const g of groups)g.btn=btn(g.label,()=>{stop();seek(g.t,true)},'v-jump');keys.replaceChildren(...groups.map(g=>g.btn));
@@ -154,8 +173,8 @@ export function mount({node,article,h,doc,open:unlock,at,cue:startCue}){
   await new Promise(done=>{audio.onloadedmetadata=audio.onerror=done})
  }
  function build(){
-  if(built)return;built=true;
-  dlg.append(el('div','b-top',el('strong','b-title',info.t),el('span','b-by',info.by),el('div','b-tools',quote,zoom,btn('关闭 ×',close))),
+  if(built)return;built=true;const by=m.source.slice(0,m.source.indexOf('》')+1)||m.source;dlg.setAttribute('aria-label',by);
+  dlg.append(el('div','b-top',el('strong','b-title',m.title),el('span','b-by',by),el('div','b-tools',quote,zoom,btn('关闭 ×',close))),
    el('div','b-line v-rail',sel,btn('‹',()=>jump(-1)),btn('›',()=>jump(1))),keys,stage,
    el('div','b-foot',el('div','b-subline',caption,sub),el('div','b-panel',el('div','b-line',menu,btn('开始对听',chain,'b-primary'),again),audio,el('div','b-line',btn('从头听',()=>{stop();seek(clip.t0,true)}),one,all,speed)),msg));
   stage.append(el('div','q-heading',page,note),el('div','q-grid',pane,el('div','q-side',ask)));
@@ -167,8 +186,7 @@ export function mount({node,article,h,doc,open:unlock,at,cue:startCue}){
    axes:()=>{
     if(!cue)return[];const out=[],v=curView(),vs=viewsAt(cue.id);
     if(vs.length>1)out.push({name:'看',side:'see',items:vs.map(x=>({label:vlabel(x),on:x===v,go:()=>{stop();view=x;draw()}}))});
-    const alts=[cue.pair,...(cue.compare||[])].filter(Boolean).map(n=>m.cues[n-1]).filter(Boolean);
-    if(alts.length)out.push({name:'听',side:'hear',items:[cue,...alts].sort((a,b)=>a.id-b.id).map(a=>a===cue?{label:tlabel(cue,alts[0]),on:true,go(){}}:{label:tlabel(a,cue),on:false,go:()=>swap(a)})});
+    const alts=others();if(alts.length)out.push({name:'听',side:'hear',items:alts});
     return out
    }
   };
@@ -176,10 +194,11 @@ export function mount({node,article,h,doc,open:unlock,at,cue:startCue}){
   dlg.onkeydown=e=>{e.stopPropagation();if(!e.target.closest('select,[role=slider]')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();jump(e.key==='ArrowRight'?1:-1)}}
  }
  /* 数据读完才开对话框；读的时候入口自己变淡 */
- async function open(i,play,from,cueId){
+ async function open(i,play,from,cueId,pg){
   const n=++serial;from?.setAttribute('aria-busy','true');
   try{
-   await(ready??=prepare());if(dead||n!==serial)return;build();
+   await(ready??=prepare());if(dead||n!==serial)return;hang();build();
+   if(cueId){const k=m.entries.findIndex(e=>e.cue===cueId&&e.page===pg);i=k>=0?k:m.entries.findIndex(e=>e.cue===cueId)}
    const e=m.entries[i]??m.entries[m.defaultEntry],c=m.cues[cueId-1]||m.cues[e.cue-1];
    if(!dlg.open)dlg.showModal();
    seq=null;repeat=false;press(again,false);loopMode='';press(one,false);press(all,false);reading=false;quote.textContent='论文原句';press(quote,false);
@@ -187,17 +206,24 @@ export function mount({node,article,h,doc,open:unlock,at,cue:startCue}){
   }catch{ready=null;if(from&&!dead){from.dataset.fail='1';setTimeout(()=>delete from.dataset.fail,2400)}}
   finally{from?.removeAttribute('aria-busy')}
  }
- const marks=[...article.querySelectorAll('p[data-page],figure.mp-fig')],paras=marks.filter(x=>x.tagName==='P');
- const pageOf=x=>{if(x.dataset.page)return +x.dataset.page;for(let i=marks.indexOf(x)-1;i>=0;i--)if(marks[i].dataset.page)return +marks[i].dataset.page;return 0};
- const taken=new Set();
- const links=info.e.map(([pg,name,,key],i)=>{
-  const link=btn('▶ '+name,e=>{e.stopPropagation();open(i,true,link)},'bells408-entry paper-in');
-  const para=key&&paras.find(p=>+p.dataset.page===pg&&p.textContent.replace(/\s/g,'').includes(key.replace(/\s/g,'')));
-  const fig=!para&&marks.find(x=>x.tagName==='FIGURE'&&pageOf(x)===pg&&!taken.has(x));
-  if(para)para.after(link);else if(fig){taken.add(fig);fig.append(link)}else paras.find(p=>+p.dataset.page===pg)?.after(link);
-  return link
- });
- const tool=btn('▶ '+info.t,()=>open(info.d,false,tool),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
- if(Number.isInteger(at)){const i=info.e.findIndex(e=>e[2]===startCue);open(i<0?(info.e[at-1]?at-1:info.d):i,false,tool,startCue)}
+ /* 页内入口：挂在引文所在的段落后面，找不到就挂在该页的图下 */
+ const links=[],tool=btn('▶ 听谱',()=>open(-1,false,tool),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
+ function hang(){
+  if(dead||links.length)return;tool.textContent='▶ '+m.title;
+  const marks=[...article.querySelectorAll('p[data-page],figure.mp-fig')],paras=marks.filter(x=>x.tagName==='P'),flat=x=>x.replace(/\s/g,'');
+  const pageOf=x=>{if(x.dataset.page)return +x.dataset.page;for(let i=marks.indexOf(x)-1;i>=0;i--)if(marks[i].dataset.page)return +marks[i].dataset.page;return 0};
+  const taken=new Set();
+  m.entries.forEach((e,i)=>{
+   const name=e.title||TITLES[doc]?.[i]||figs.get(byView.get(e.view)?.[0]?.figure)?.title||m.title,q=m.quotes[m.cues[e.cue-1].quote];
+   const link=btn('▶ '+name,ev=>{ev.stopPropagation();open(i,true,link)},'bells408-entry paper-in');
+   const para=q&&q.page===e.page&&paras.find(p=>+p.dataset.page===e.page&&flat(p.textContent).includes(flat(q.text)));
+   const fig=!para&&marks.find(x=>x.tagName==='FIGURE'&&pageOf(x)===e.page&&!taken.has(x));
+   if(para)para.after(link);else if(fig){taken.add(fig);fig.append(link)}else paras.find(p=>+p.dataset.page===e.page)?.after(link);
+   links.push(link)
+  })
+ }
+ const first=()=>(ready??=prepare()).then(hang).catch(()=>{ready=null});
+ if(Number.isInteger(at))open(-1,false,tool,startCue,startPage);
+ else{const go=()=>{if(!dead)first()};if(window.requestIdleCallback)window.requestIdleCallback(go,{timeout:2500});else setTimeout(go,900)}
  return()=>{dead=true;request.abort();close();dlg.remove();tool.remove();links.forEach(x=>x.remove());urls.forEach(u=>URL.revokeObjectURL(u))}
 }

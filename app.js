@@ -4776,14 +4776,16 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
- if(['m-p12','m-p13','m-p15','m-p128','m-p186','m-p314'].includes(d.id)){
-  import('./listen/paper/player.js?v=1').then(api=>{
+ /* 论文听谱：数据包清单在 recordings-v1.js，清单里有这篇就挂通用播放器 */
+ import('./listen/recordings-v1.js?v=6').then(rec=>{
+  if(retiredBells||!node.isConnected||!Object.hasOwn(rec.datasets,d.id))return;
+  return import('./listen/paper/player.js?v=2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    const key=['listen','bach','part','intent'].find(k=>r.P.has(k));
-   closeBells=api.mount({node:bar,article,h,doc:d.id,open:(b,label)=>open18(outlineKey19,b,label),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue'))});
+   closeBells=api.mount({node:bar,article,h,doc:d.id,load:signal=>rec.loadListening(d.id,{open:(b,label)=>open18(outlineKey19,b,label),signal}),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue')),page:Number(r.P.get('p'))});
    place()
   })
- }
+ }).catch(()=>{});
  if(d.id==='m-p20'){
   if(!document.getElementById('key20-css'))document.head.append(h('link',{rel:'stylesheet',id:'key20-css',href:'listen/key20/tonal.css?v=1'}));
   import('./listen/key20/tonal.js?v=room1').then(api=>{
