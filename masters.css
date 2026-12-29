@@ -354,3 +354,34 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
 .mp-paper .mp-genre{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--c)}
 .mp-paper .mp-genre span{padding-left:.42em}
 .mp-paper .mp-genre .ms-g{width:34px;height:34px;fill:currentColor;overflow:visible}
+/* 图表笔记：放在左右笔记栏里的关系图和对照 */
+.pp-has-chart .pp-tools{opacity:1}
+.pp-chart{--l:color-mix(in srgb,var(--db-ink) 17%,transparent);font:15px/1.7 var(--db-serif);color:var(--db-ink-2);text-align:left}
+.pp-chart[hidden]{display:none}
+.pp-chart .cx-say{margin-bottom:12px}
+.pp-chart svg{display:block;width:100%;max-width:360px;height:auto;margin:4px auto 6px}
+.pp-chart svg text{fill:var(--db-ink);font-family:var(--db-serif)}
+.pp-chart .cx-l path{stroke:var(--pp-i);stroke-width:1.1;opacity:.6}
+.pp-chart .cx-w{fill:none;stroke:var(--db-ink);stroke-width:1.2}
+.pp-chart svg .cx-t{font-size:18px;font-weight:700;letter-spacing:.06em}
+.pp-chart circle{fill:none;stroke:var(--pp-i);stroke-width:1.4}
+.pp-chart svg .cx-no{font:600 13px var(--db-sans);fill:var(--pp-i)}
+.pp-chart svg .cx-b{font-size:17px;font-weight:700}
+.pp-chart svg .cx-b2{font-size:15px;font-weight:600}
+.pp-chart svg .cx-s{font:13px var(--db-sans);fill:var(--db-ink-3)}
+.pp-chart .cx-p{fill:color-mix(in srgb,var(--db-ink) 15%,transparent)}
+.pp-chart .cx-f{fill:none;stroke:var(--db-ink-3)}
+.pp-chart .cx-a{fill:none;stroke:var(--db-ink-2);stroke-width:1.1}
+.pp-chart .cx-i{position:relative;padding:8px 0 8px 30px;border-top:1px solid var(--l)}
+.pp-chart .cx-i:first-child{border-top:0;padding-top:2px}
+.pp-chart .cx-i:first-child>i{top:5px}
+.pp-chart .cx-i>i{position:absolute;left:0;top:11px;width:20px;height:20px;box-sizing:border-box;border:1.3px solid var(--pp-i);border-radius:50%;font:600 12px/18px var(--db-sans);text-align:center;color:var(--pp-i)}
+.pp-chart b{display:block;font-weight:700;color:var(--db-ink)}
+.pp-chart .cx-i span{display:block;font-size:14px;color:var(--db-ink-3)}
+.pp-chart a{font-size:13px;color:var(--db-ink-3);text-decoration:underline;text-decoration-color:var(--l);text-underline-offset:3px;margin-left:.3em;white-space:nowrap}
+.pp-chart a:hover{color:var(--pp-i)}
+.pp-chart .cx-st>div{position:relative;padding:0 0 14px 24px}
+.pp-chart .cx-st>div::before{content:'';position:absolute;left:3px;top:8px;width:9px;height:9px;box-sizing:border-box;border:1.5px solid var(--pp-i);border-radius:50%}
+.pp-chart .cx-st>div:not(:last-child)::after{content:'';position:absolute;left:7px;top:20px;bottom:-5px;width:1px;background:var(--pp-i);opacity:.5}
+.pp-chart .cx-sub{margin:4px 0 8px;color:var(--db-ink)}
+.pp-chart .cx-foot{margin-top:8px;padding-top:9px;border-top:1px solid var(--l);font-size:13px;color:var(--db-ink-3)}

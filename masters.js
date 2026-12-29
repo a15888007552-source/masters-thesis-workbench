@@ -831,7 +831,7 @@ function buildPaper(d,v,A){
   art.addEventListener('click',e=>{const a=e.target.closest('a.pp-fn');if(a&&source.querySelector(a.getAttribute('href')))source.open=true},true)
  }
  if(back.children.length)art.append(back);
- return{article:art}}
+ return{article:art,charts:charts?.[d.id]||[]}}
 
 /* 论文交给书库阅读页：返回同一种条目，图和文字取自加密文件 */
 const docs=new Map();
@@ -865,7 +865,10 @@ function strip(id,bar){
   if(!calm())grid?.animate([{opacity:0,transform:`translateX(${from.dir*56}px)`},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'})});
  document.fonts?.ready.then(()=>{if(nav.isConnected)under(cur)});
  return nav}
-const content=v=>bring(v.master.tx).then(x=>{const all=x.L||x;const data={notes:[],flow:x.A||null,pages:all.map((L,i)=>{const H=v.master.pg[i][2]/v.master.pg[i][1]*1000;return{page:i+1,text:L.map(l=>l[4]).join('\n'),ocr53:L.map(([x,y,w,b,t])=>[x/10,y/H*100,w/10,b/H*100,t]),words87:true}})};if(x.A)pageLines.set(x.A,data.pages);return data});
+/* 图表笔记：加密存放，只有这里列出的论文才去取；取不到或太慢时照常打开论文 */
+const charted=new Set(['p198']);let charts=null,chartWait=null;
+const chartsOf=id=>!charted.has(id)||charts?null:Promise.race([chartWait||=env.charts().then(x=>{charts=x}).catch(()=>{chartWait=null}),new Promise(ok=>setTimeout(ok,6000))]);
+const content=v=>Promise.all([bring(v.master.tx),chartsOf(v.master.id)]).then(([x])=>{const all=x.L||x;const data={notes:[],flow:x.A||null,pages:all.map((L,i)=>{const H=v.master.pg[i][2]/v.master.pg[i][1]*1000;return{page:i+1,text:L.map(l=>l[4]).join('\n'),ocr53:L.map(([x,y,w,b,t])=>[x/10,y/H*100,w/10,b/H*100,t]),words87:true}})};if(x.A)pageLines.set(x.A,data.pages);return data});
 const used=()=>Object.keys(localStorage).some(k=>/^thesis:v1:(booknote:)?m-p\d/.test(k)||k.startsWith('thesis:v1:chapter')&&/"m-p\d+"/.test(localStorage[k]));
 const warm=()=>{if(!D&&env.ready()&&used())load().then(()=>{if(/^#\/(chapters|nav)/.test(location.hash)&&!document.activeElement?.matches('input,textarea,select,[contenteditable]'))env.again()}).catch(()=>{})};
 
