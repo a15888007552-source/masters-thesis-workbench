@@ -6,7 +6,8 @@
      cues():  [t,…]         逐拍（或逐小节）时间点，画成刻度
      grain:   'beat'|'bar'  时间精度；bar 不画逐拍游标
      axes():  [{name,items:[{label,on,go}]}]  成组的对照开关，side:'see'|'hear'
-     heard(): string        此刻听到的是哪一版（看与听不一致时标明） */
+     heard(): string        此刻听到的是哪一版（看与听不一致时标明）
+     span():  [t0,t1]       一条录音里装了几段时，时间带只画当前这一段 */
 const SVG={
  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.6.6 0 0 0 .92.5l10.6-6.8a.6.6 0 0 0 0-1L8.92 4.7A.6.6 0 0 0 8 5.2z"/></svg>',
  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>',
@@ -127,7 +128,7 @@ export function dress(dlg){
   if(sel){figDesc=E('span','lr-fig-d');figs.append(figDesc)}
  }else if(sel&&sel.options.length>1){
   const opts=[...sel.options];
-  if(opts.length<=8&&opts.every(o=>split(o.textContent)[0].length<=9)){
+  if(sel.dataset.lr!=='list'&&opts.length<=8&&opts.every(o=>split(o.textContent)[0].length<=9)){
    const tabs=E('div','lr-tabs');
    opts.forEach((o,i)=>{const [k]=split(o.textContent),b=E('button','lr-tab',E('strong','',k));b.type='button';b.title=o.textContent;b.onclick=()=>{pick(sel,i);refresh()};tabs.append(b)});
    tabs.sync=()=>[...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===sel.selectedIndex)));
@@ -223,22 +224,22 @@ export function dress(dlg){
  if(slug)sheet.dataset.piece=slug;
 
  /* —— 时间带的刻度与分段 —— */
- let sig='',dur=0,fine=true;
+ let sig='',dur=0,fine=true,w0=0,w1=0;const wide=()=>w1-w0>0?w1-w0:dur;
  function layout(){
   dur=isFinite(audio.duration)&&audio.duration>0?audio.duration:0;
   const ms=(call('marks',null)||[]).filter(m=>isFinite(m.t)),cs=call('cues',null)||[];
-  const shown=jumpBtns.filter(b=>!b.hidden);
-  const s=[audio.currentSrc,dur.toFixed(2),ms.map(m=>m.t).join(),cs.length,shown.length].join('|');
+  const shown=jumpBtns.filter(b=>!b.hidden),sp=call('span',null),cut=!!(sp&&sp[1]>sp[0]);w0=cut?sp[0]:0;w1=cut?sp[1]:dur;
+  const s=[audio.currentSrc,dur.toFixed(2),w0,w1,ms.map(m=>m.t).join(),cs.length,shown.length].join('|');
   if(s===sig)return;sig=s;fine=dur<90;
-  const end=dur||cs.at?.(-1)||ms.at?.(-1)?.t||0;
+  const end=cut?w1:dur||cs.at?.(-1)||ms.at?.(-1)?.t||0;
   if(ms.length&&ms.length===shown.length&&end>0){
    ribbon.classList.add('lr-true');
-   shown.forEach((b,i)=>{const a=i?ms[i].t:0,z=i+1<ms.length?ms[i+1].t:end;b.style.flex=Math.max(.001,z-a)+' 1 0'})
+   shown.forEach((b,i)=>{const a=i?ms[i].t:w0,z=i+1<ms.length?ms[i+1].t:end;b.style.flex=Math.max(.001,z-a)+' 1 0'})
   }else{ribbon.classList.remove('lr-true');shown.forEach(b=>b.style.flex='')}
   ticks.replaceChildren();
   if(end>0){
    const bar=call('grain','beat')==='bar';
-      for(const m of ms){if(m.t<=0)continue;const i=E('i','lr-cut');i.style.left=m.t/end*100+'%';ticks.append(i)}
+      for(const m of ms){if(m.t<=w0)continue;const i=E('i','lr-cut');i.style.left=(m.t-w0)/(end-w0)*100+'%';ticks.append(i)}
    ticks.dataset.grain=bar?'bar':'beat'
   }
  }
@@ -270,7 +271,7 @@ export function dress(dlg){
  function refresh(){
   if(!dlg.isConnected)return;
   layout();axes();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth){im._cap=1;cap(im)}
-  const t=audio.currentTime||0,end=dur||0,p=end?Math.min(1,t/end):0;
+  const end=wide()||0,t=Math.min(end||1e9,Math.max(0,(audio.currentTime||0)-w0)),p=end?Math.min(1,t/end):0;
   fill.style.transform='scaleX('+p+')';if(veil)veil.style.left=p*100+'%';thumb.style.left=p*100+'%';
   const a=clock(t,false),b=end?clock(end,false):'';
   if(now._v!==a){now._v=a;now.textContent=a}if(total._v!==b){total._v=b;total.textContent=b?' / '+b:''}
@@ -300,10 +301,10 @@ export function dress(dlg){
  /* —— 拖动时间带 —— */
  const at=e=>{const r=track.getBoundingClientRect();return Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))};
  let drag=false;
- on(track,'pointerdown',e=>{if(!dur)return;drag=true;track.setPointerCapture(e.pointerId);audio.currentTime=at(e)*dur;refresh()});
- on(track,'pointermove',e=>{const p=at(e);ghost.style.left=p*100+'%';if(drag&&dur){audio.currentTime=p*dur;refresh()}});
+ on(track,'pointerdown',e=>{if(!dur)return;drag=true;track.setPointerCapture(e.pointerId);audio.currentTime=w0+at(e)*wide();refresh()});
+ on(track,'pointermove',e=>{const p=at(e);ghost.style.left=p*100+'%';if(drag&&dur){audio.currentTime=w0+p*wide();refresh()}});
  on(track,'pointerup',()=>{drag=false});on(track,'pointercancel',()=>{drag=false});
- on(track,'keydown',e=>{if(!dur)return;const d={ArrowLeft:-1,ArrowRight:1,Home:-1e9,End:1e9}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();audio.currentTime=Math.min(dur-.05,Math.max(0,audio.currentTime+d*(e.shiftKey?5:1)));refresh()});
+ on(track,'keydown',e=>{if(!dur)return;const d={ArrowLeft:-1,ArrowRight:1,Home:-1e9,End:1e9}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();audio.currentTime=Math.min(w0+wide()-.05,Math.max(w0,audio.currentTime+d*(e.shiftKey?5:1)));refresh()});
 
  /* —— 键盘与静默 —— */
  on(dlg,'keydown',e=>{

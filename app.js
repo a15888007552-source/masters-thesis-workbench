@@ -4776,6 +4776,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(['m-p12','m-p13','m-p15','m-p128','m-p186','m-p314'].includes(d.id)){
+  import('./listen/paper/player.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   const key=['listen','bach','part','intent'].find(k=>r.P.has(k));
+   closeBells=api.mount({node:bar,article,h,doc:d.id,open:(b,label)=>open18(outlineKey19,b,label),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
  if(d.id==='m-p20'){
   if(!document.getElementById('key20-css'))document.head.append(h('link',{rel:'stylesheet',id:'key20-css',href:'listen/key20/tonal.css?v=1'}));
   import('./listen/key20/tonal.js?v=room1').then(api=>{
@@ -7312,4 +7320,4 @@ initRT();
   }).observe(root,{childList:true,subtree:true});
 })();
 /* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
-import('./listen/room.js?v=room2').then(m=>m.watch()).catch(()=>{});
+import('./listen/room.js?v=room3').then(m=>m.watch()).catch(()=>{});
