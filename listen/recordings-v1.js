@@ -1,0 +1,70 @@
+// Data layer only. The caller supplies the workbench's authenticated open(bytes, label).
+export const datasets = Object.freeze({
+  'm-p12': Object.freeze({id:'bach12', file:'bach12/prelude.bin?v=1'})
+});
+
+export async function loadListening(doc,{open,signal}={}) {
+  if(!Object.hasOwn(datasets,doc)) throw new RangeError('Unknown listening paper');
+  if(typeof open!=='function') throw new TypeError('Workbench open required');
+  const {id,file}=datasets[doc];
+  const res=await fetch(new URL(file,import.meta.url),{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!res.ok) throw Error('Listening data HTTP '+res.status);
+  const bytes=await open(new Uint8Array(await res.arrayBuffer()),'listen:'+id);
+  signal?.throwIfAborted();
+  return parseListening(bytes,doc);
+}
+
+export function parseListening(payload,doc) {
+  const data=payload instanceof Uint8Array?payload:new Uint8Array(payload);
+  const dv=new DataView(data.buffer,data.byteOffset,data.byteLength);
+  const check=x=>{if(!x)throw Error('Invalid listening data for '+doc)};
+  let offset=0;
+  function part() {
+    check(offset+4<=data.length);
+    const size=dv.getUint32(offset,true);
+    offset+=4;
+    check(size>0 && offset+size<=data.length);
+    const slice=data.subarray(offset,offset+size);
+    offset+=size;
+    return slice;
+  }
+  const m=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(part()));
+  check(m.version===1 && m.paper===doc && m.id===datasets[doc]?.id);
+  const {figures,recording,cues,regions,routes,entries}=m;
+  const images=new Map();
+  figures.forEach((f,i)=>{
+    const v=part();
+    check(f.asset===i&&!images.has(f.id)&&f.width>0&&f.height>0&&v[0]===137&&v[1]===80);
+    images.set(f.id,new Blob([v],{type:'image/png'}));
+  });
+  const audio=new Blob([part()],{type:'audio/mpeg'});
+  check(offset===data.length && recording.asset===images.size && cues.length>0);
+  cues.forEach((c,i)=>check(c.id===i+1 && c.t0===(i?cues[i-1].t1:0) && c.t1>c.t0 && m.quotes[c.quote]));
+  check(cues.at(-1).t1===recording.duration);
+  const byView=new Map();
+  for(const r of regions) {
+    const f=figures.find(f=>f.id===r.figure),[x,y,x2,y2]=r.box;
+    check(f&&x>=0&&y>=0&&x<x2&&y<y2&&x2<=f.width&&y2<=f.height);
+    const first=cues[r.first-1],last=cues[r.last-1];
+    check(first&&last);
+    r.t0??=first.t0;
+    r.t1??=last.t1;
+    check(r.t0>=first.t0&&r.t1<=last.t1&&r.t0<r.t1);
+    if(!byView.has(r.view))byView.set(r.view,[]);
+    byView.get(r.view).push(r);
+  }
+  for(const t of routes)for(const s of t.steps) {
+    check(s.t0===cues[s.first-1]?.t0&&s.t1===cues[s.last-1]?.t1&&s.t0<s.t1);
+    for(let n=s.first;n<=s.last;n++)check(byView.get(s.view)?.some(r=>r.first<=n&&n<=r.last));
+  }
+  for(const e of entries)check(routes[e.route]&&byView.get(e.view)?.some(r=>r.first<=e.cue&&r.last>=e.cue));
+  check(entries[m.defaultEntry]);
+  function at(time,view='foreground') {
+    if(!Number.isFinite(time))throw new TypeError('Time in seconds required');
+    const t=Math.min(recording.duration-1e-6,Math.max(0,time));
+    const cue=cues.find(c=>t<c.t1);
+    const active=byView.get(view)?.filter(r=>r.t0<=t&&t<r.t1)||[];
+    return {cue,quote:m.quotes[cue.quote],active};
+  }
+  return {manifest:m,audio,images,at};
+}
