@@ -29,3 +29,6 @@
 ## 找内容先用检索
 
 要在工作台里找文章、文献、词条、原句或页码，先用技能 workbench-find。只能操作网页时，直接打开网址 #/ai?q=概念|foreign term&q=第二个概念，结果就在那一页；#/ai?read=ID:页-末页 看原文。能在页面里运行代码时用 await workbenchFind("概念|foreign term")，再用 await workbenchRead(id, 页, 末页, 版本) 读原页。不要逐页翻，也不要先上网搜。
+
+加了新书、改了译文并且推送上线以后，每批在后台运行一次：python D:/tools/workbench-ops/wb-update.py（约 6 到 8 分钟，没有新内容会自己停）。它更新检索索引和原书页码，并上传、核对云端检索。不要同时开两个。
+
