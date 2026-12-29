@@ -15,7 +15,7 @@ window.WorkbenchAI=env=>{
   const words=args.map(q=>String(q).split('|').map(x=>x.trim()).filter(Boolean)).filter(x=>x.length),C=words.map(fs=>fs.map(f=>[fold(f),pattern(f)]));
   if(!C.length)throw Error("workbenchFind('concept|synonym', 'second concept')");
   await env.papersReady();
-  const N=C.length,all=[...env.docs(),...env.papers()].filter((d,i,a)=>a.findIndex(x=>x.id===d.id)===i),own=new Map(),cover=s=>C.map(fs=>strict(s,fs));
+  const N=C.length,all=[...env.docs().filter(d=>d.level!=='工作区'),...env.papers()].filter((d,i,a)=>a.findIndex(x=>x.id===d.id)===i),own=new Map(),cover=s=>C.map(fs=>strict(s,fs));
   for(const d of all)d.versions.forEach((v,i)=>{if(!own.has(v.content))own.set(v.content,[d,i])});
   const out={entries:[],works:[],hits:[],errors:0};
   if(/all|grove/.test(src)){const g=await env.grove().catch(()=>null);
