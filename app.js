@@ -4729,6 +4729,38 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(d.id==='m-p19'){
+  if(!document.getElementById('finale19-css'))document.head.append(h('link',{rel:'stylesheet',id:'finale19-css',href:'listen/finale19/finale.css?v=1'}));
+  import('./listen/finale19/finale.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:finale19'),at:Number(r.P.get('finale')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
+ if(d.id==='m-p471'){
+  if(!document.getElementById('voices471-css'))document.head.append(h('link',{rel:'stylesheet',id:'voices471-css',href:'listen/voices471/voices.css?v=1'}));
+  import('./listen/voices471/voices.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:voices471'),at:Number(r.P.get('voices')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
+ if(d.id==='m-p470'){
+  if(!document.getElementById('echo470-css'))document.head.append(h('link',{rel:'stylesheet',id:'echo470-css',href:'listen/echo470/echo.css?v=1'}));
+  import('./listen/echo470/echo.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:echo470'),at:Number(r.P.get('echo')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
+ if(d.id==='m-p211'){
+  if(!document.getElementById('dance211-css'))document.head.append(h('link',{rel:'stylesheet',id:'dance211-css',href:'listen/dance211/dance.css?v=1'}));
+  import('./listen/dance211/dance.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:dance211'),at:Number(r.P.get('dance')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
  if(d.id==='m-p22'){
   if(!document.getElementById('duet22-css'))document.head.append(h('link',{rel:'stylesheet',id:'duet22-css',href:'listen/duet22/duet.css?v=1'}));
   import('./listen/duet22/duet.js?v=1').then(api=>{

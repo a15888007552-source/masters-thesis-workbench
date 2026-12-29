@@ -5,7 +5,8 @@
 .ip-bar{display:flex;align-items:center;gap:2px;padding:7px 7px 7px 12px;position:relative;flex:none}
 .ip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .ip-bar>svg{opacity:.55}
-body.wb .ip input{flex:1;min-width:0;border:0;background:none;box-shadow:none;outline:0;color:inherit;font-size:15px;line-height:1.5;padding:4px 8px;margin:0;min-height:0}
+body.wb .ip.paged{max-height:min(44vh,340px)}
+body.wb .ip input[type=search],body.wb .ip input[type=search]:focus{flex:1;border:0;background:none;box-shadow:none;outline:0}body.wb .ip input{flex:1;min-width:0;border:0;background:none;box-shadow:none;outline:0;color:inherit;font-size:15px;line-height:1.5;padding:4px 8px;margin:0;min-height:0}
 .ip input::-webkit-search-cancel-button{display:none}
 .ip-n{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--db-ink-2,#524a3e);padding:0 6px;white-space:nowrap}
 .ip.none .ip-n{color:var(--db-clay-ink,#9e3d2f)}
@@ -32,3 +33,5 @@ body.wb .ip-list button{display:block;width:100%;text-align:left;border:0;border
 :root[data-theme=dark] .ip{box-shadow:0 14px 36px -10px #000a}:root[data-theme=dark] .ip-list mark{background:#c9a13f}
 @media(prefers-reduced-motion:reduce){.ip,.ip *,.ip *::before,.ip *::after{animation:none!important;transition:none!important}}
 @media print{.ip{display:none}}
+/* 只给 AI 看的结果页 */
+html.ai-view body>*:not(#ai-out){display:none!important}#ai-out{max-width:1000px;margin:0 auto;padding:24px;font:15px/1.6 system-ui,sans-serif;color:var(--ink,#222);overflow-wrap:anywhere}#ai-out pre{white-space:pre-wrap;font:inherit}#ai-out h2{font-size:17px;margin:20px 0 6px}#ai-out p{margin:0 0 8px}

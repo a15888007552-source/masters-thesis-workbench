@@ -350,3 +350,7 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
 @media(max-width:610px){
  body.wb.on-master-paper .wb-head-actions #to-desk{position:static!important;margin:0!important;order:-1}
 }
+/* 标题上方的体裁标记：符号和颜色与名师目录一致 */
+.mp-paper .mp-genre{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--c)}
+.mp-paper .mp-genre span{padding-left:.42em}
+.mp-paper .mp-genre .ms-g{width:34px;height:34px;fill:currentColor;overflow:visible}
