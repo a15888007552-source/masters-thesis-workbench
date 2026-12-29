@@ -11,16 +11,74 @@ export const datasets = Object.freeze({
   'm-p82': Object.freeze({id:'ars82', file:'./ars82/listen.bin?v=1'}),
   'm-p110': Object.freeze({id:'voir110', file:'./voir110/listen.bin?v=1'}),
   'm-p86': Object.freeze({id:'maria86', file:'./maria86/listen.bin?v=1'}),
-  'm-p87': Object.freeze({id:'mass87', file:'./mass87/listen.bin?v=1'})
+  'm-p87': Object.freeze({id:'mass87', file:'./mass87/listen.bin?v=1'}),
+  'm-p106': Object.freeze({id:'thesis106', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', size:24860230})
 });
 
+// New packs share the reader's access rules. Each address points to the same sealed bytes.
+async function downloadPack(file, size, signal) {
+  signal?.throwIfAborted();
+  if(!size){
+    const res=await fetch(new URL(file,import.meta.url),{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!res.ok)throw Error('Listening data HTTP '+res.status);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+  const ctrl=new AbortController();
+  const stop=()=>ctrl.abort(signal.reason);
+  signal?.addEventListener('abort',stop,{once:true});
+  let timer,reader;
+  const active=()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>ctrl.abort(new Error('Listening data timeout')),45000);
+  };
+  try {
+    active();
+    const res=await fetch(new URL(file,import.meta.url),{
+      signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'
+    });
+    if(!res.ok)throw Error('Listening data HTTP '+res.status);
+    if(!res.body){
+      const buf=new Uint8Array(await res.arrayBuffer());
+      if(buf.length!==size)throw Error('Listening data size');
+      return buf;
+    }
+    const buf=new Uint8Array(size);
+    reader=res.body.getReader();
+    let pos=0;
+    while(true){
+      active();
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(pos+value.length>size)throw Error('Listening data size');
+      buf.set(value,pos);
+      pos+=value.length;
+    }
+    if(pos!==size)throw Error('Listening data size');
+    return buf;
+  } catch(e) {
+    ctrl.abort();
+    throw e;
+  } finally {
+    reader?.releaseLock();
+    clearTimeout(timer);
+    signal?.removeEventListener('abort',stop);
+  }
+}
+
 export async function loadListening(doc,{open,signal}={}) {
-  if(!Object.hasOwn(datasets,doc)) throw new RangeError('Unknown listening paper');
-  if(typeof open!=='function') throw new TypeError('Workbench open required');
-  const {id,file}=datasets[doc];
-  const res=await fetch(new URL(file,import.meta.url),{signal,credentials:'omit',referrerPolicy:'no-referrer'});
-  if(!res.ok) throw Error('Listening data HTTP '+res.status);
-  const bytes=await open(new Uint8Array(await res.arrayBuffer()),'listen:'+id);
+  if(!Object.hasOwn(datasets,doc))throw new RangeError('Unknown listening paper');
+  if(typeof open!=='function')throw new TypeError('Workbench open required');
+  const {id,file,mirror,size}=datasets[doc];
+  let sealed;
+  try {
+    sealed=await downloadPack(file,size,signal);
+  } catch (error) {
+    signal?.throwIfAborted();
+    if(!mirror)throw error;
+    sealed=await downloadPack(mirror,size,signal);
+  }
+  signal?.throwIfAborted();
+  const bytes=await open(sealed,'listen:'+id);
   signal?.throwIfAborted();
   return parseListening(bytes,doc);
 }
