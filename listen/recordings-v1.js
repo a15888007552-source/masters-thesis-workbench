@@ -9,7 +9,8 @@ export const datasets = Object.freeze({
   'm-p114': Object.freeze({id:'reverse114', file:'./reverse114/listen.bin?v=1'}),
   'm-p118': Object.freeze({id:'verse118', file:'./verse118/listen.bin?v=1'}),
   'm-p82': Object.freeze({id:'ars82', file:'./ars82/listen.bin?v=1'}),
-  'm-p110': Object.freeze({id:'voir110', file:'./voir110/listen.bin?v=1'})
+  'm-p110': Object.freeze({id:'voir110', file:'./voir110/listen.bin?v=1'}),
+  'm-p86': Object.freeze({id:'maria86', file:'./maria86/listen.bin?v=1'})
 });
 
 export async function loadListening(doc,{open,signal}={}) {
