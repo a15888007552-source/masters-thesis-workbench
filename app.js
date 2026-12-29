@@ -4744,6 +4744,22 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(d.id==='m-p26'){
+  if(!document.getElementById('drama26-css'))document.head.append(h('link',{rel:'stylesheet',id:'drama26-css',href:'listen/drama26/drama.css?v=1'}));
+  import('./listen/drama26/drama.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:drama26'),at:Number(r.P.get('drama')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
+ if(d.id==='m-p468'||d.id==='m-p467'){
+  if(!document.getElementById('mimi468-css'))document.head.append(h('link',{rel:'stylesheet',id:'mimi468-css',href:'listen/mimi468/mimi.css?v=1'}));
+  import('./listen/mimi468/mimi.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({reply:d.id==='m-p467',node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:mimi468'),at:Number(r.P.get('mimi')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
  if(d.id==='m-p52'){
   if(!document.getElementById('tosca52-css'))document.head.append(h('link',{rel:'stylesheet',id:'tosca52-css',href:'listen/tosca52/tosca.css?v=1'}));
   import('./listen/tosca52/tosca.js?v=1').then(api=>{
