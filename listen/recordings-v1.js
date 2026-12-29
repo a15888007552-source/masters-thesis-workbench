@@ -1,6 +1,6 @@
 // Data layer only. The caller supplies the workbench's authenticated open(bytes, label).
 export const datasets = Object.freeze({
-  'm-p12': Object.freeze({id:'bach12', file:'bach12/prelude.bin?v=1'})
+  'm-p12': Object.freeze({id:'bach12', file:'./bach12/prelude.bin?v=1'})
 });
 
 export async function loadListening(doc,{open,signal}={}) {
