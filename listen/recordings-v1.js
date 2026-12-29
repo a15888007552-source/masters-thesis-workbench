@@ -12,7 +12,8 @@ export const datasets = Object.freeze({
   'm-p110': Object.freeze({id:'voir110', file:'./voir110/listen.bin?v=1'}),
   'm-p86': Object.freeze({id:'maria86', file:'./maria86/listen.bin?v=1'}),
   'm-p87': Object.freeze({id:'mass87', file:'./mass87/listen.bin?v=1'}),
-  'm-p106': Object.freeze({id:'thesis106', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', size:24860230})
+  'm-p106': Object.freeze({id:'thesis106', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', size:24860230}),
+  'm-p99': Object.freeze({id:'chantilly99', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/3c/3c5df6eabf3b406e77e93ddf8928aec58b2f8828f580187691a7a70e241208a7.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/3c/3c5df6eabf3b406e77e93ddf8928aec58b2f8828f580187691a7a70e241208a7.bin', size:24629602})
 });
 
 // New packs share the reader's access rules. Each address points to the same sealed bytes.
