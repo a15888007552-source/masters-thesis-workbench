@@ -354,3 +354,46 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
 .mp-paper .mp-genre{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--c)}
 .mp-paper .mp-genre span{padding-left:.42em}
 .mp-paper .mp-genre .ms-g{width:34px;height:34px;fill:currentColor;overflow:visible}
+/* 图表笔记：插在正文里的关系图和对照表，与原文分开 */
+.mp-paper .mp-chart{--l:color-mix(in srgb,var(--db-ink) 20%,transparent);--a:var(--k6);margin:3em 0 3.4em;padding:30px 0 22px;border-block:1px solid var(--a);font:14.5px/1.75 var(--db-sans);letter-spacing:0;text-align:left;color:var(--db-ink)}
+.mp-chart a{color:var(--db-ink-3);font-size:12.5px;text-decoration:underline;text-decoration-color:var(--l);text-underline-offset:3px;margin-left:.35em;white-space:nowrap}
+.mp-chart a:hover{color:var(--a)}
+.mp-chart .cx-h{text-align:center}
+.mp-chart .cx-h span{display:block;font-size:12.5px;color:var(--a)}
+.mp-chart .cx-h b{display:block;font:700 25px/1.6 var(--db-serif);letter-spacing:.03em;margin-top:4px}
+.mp-chart .cx-h small{display:block;font-size:14.5px;color:var(--db-ink-2)}
+.mp-chart .cx-d{overflow-x:auto;margin:14px 0 20px}
+.mp-chart svg{display:block;width:100%;min-width:520px;max-width:760px;height:auto;margin:auto}
+.mp-chart svg text{fill:var(--db-ink);font-family:var(--db-sans)}
+.mp-chart .cx-l path{stroke:var(--a);stroke-width:1.2;opacity:.55}
+.mp-chart .cx-w{fill:none;stroke:var(--db-ink);stroke-width:1.3}
+.mp-chart svg .cx-t{font:700 19px var(--db-serif);letter-spacing:.06em}
+.mp-chart .cx-n circle{fill:var(--db-sheet,#fbf7ee);stroke:var(--a);stroke-width:1.6}
+.mp-chart svg .cx-no{font-size:14px;font-weight:600;fill:var(--a)}
+.mp-chart svg .cx-b{font:700 18px var(--db-serif)}
+.mp-chart svg .cx-b2{font:600 15px var(--db-serif)}
+.mp-chart svg .cx-s{font-size:12.5px;fill:var(--db-ink-3)}
+.mp-chart .cx-p{fill:color-mix(in srgb,var(--db-ink) 14%,transparent);stroke:none}
+.mp-chart .cx-f{fill:none;stroke:var(--db-ink-3);stroke-width:1}
+.mp-chart .cx-a{fill:none;stroke:var(--db-ink-2);stroke-width:1.2}
+.mp-chart .cx-r{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr) minmax(0,1.75fr);gap:0 24px;padding:15px 0;border-top:1px solid var(--l);transition:background .25s}
+.mp-chart .cx-th{padding:0 0 8px;border:0;font-size:12.5px;color:var(--db-ink-3)}
+.mp-chart .cx-c1{position:relative;padding-left:32px}
+.mp-chart .cx-c1 i{position:absolute;left:0;top:2px;width:21px;height:21px;border:1.4px solid var(--a);border-radius:50%;font:600 12px/19px var(--db-sans);text-align:center;color:var(--a);box-sizing:border-box}
+.mp-chart .cx-r:is([data-n="1"],[data-n="2"]) i{border-color:var(--db-ink-3);color:var(--db-ink-2)}
+.mp-chart .cx-c1 b{display:block;font:700 16px/1.55 var(--db-serif)}
+.mp-chart .cx-c1 span{display:block;font-size:13.5px;line-height:1.6;color:var(--db-ink-2)}
+.mp-chart .cx-c3>div+div{margin-top:7px}
+.mp-paper .mp-chart em{display:block;font-style:normal;font-size:12.5px;line-height:1.6;color:var(--db-ink-3)}
+.mp-paper .mp-chart em.cx-ar{color:var(--clay);margin-left:-.5em}
+.mp-chart .cx-m{border-top:1px solid var(--l);padding-top:24px}
+.mp-chart .cx-m>b{display:block;font:700 19px/1.6 var(--db-serif);margin-bottom:12px}
+.mp-chart .cx-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}
+.mp-chart .cx-st>div{position:relative;padding-top:20px}
+.mp-chart .cx-st>div::before{content:'';position:absolute;left:0;top:3px;width:9px;height:9px;border:1.5px solid var(--a);border-radius:50%;box-sizing:border-box}
+.mp-chart .cx-st>div:not(:last-child)::after{content:'';position:absolute;left:14px;right:-19px;top:7px;height:1px;background:var(--a);opacity:.5}
+.mp-chart .cx-st i{display:block;font:700 16px/1.7 var(--db-serif)}
+.mp-chart .cx-e{margin-top:16px}
+.mp-chart .cx-f2{margin-top:18px;font-size:12.5px;line-height:1.75;color:var(--db-ink-3)}
+.mp-chart:has(svg [data-n="1"]:hover) .cx-r[data-n="1"],.mp-chart:has(svg [data-n="2"]:hover) .cx-r[data-n="2"],.mp-chart:has(svg [data-n="3"]:hover) .cx-r[data-n="3"],.mp-chart:has(svg [data-n="4"]:hover) .cx-r[data-n="4"],.mp-chart:has(svg [data-n="5"]:hover) .cx-r[data-n="5"],.mp-chart:has(svg [data-n="6"]:hover) .cx-r[data-n="6"],.mp-chart:has(svg [data-n="7"]:hover) .cx-r[data-n="7"]{background:color-mix(in srgb,var(--a) 9%,transparent)}
+@media(max-width:700px){.mp-chart .cx-r,.mp-chart .cx-st{grid-template-columns:minmax(0,1fr);gap:8px}.mp-chart .cx-th,.mp-chart .cx-st>div::after{display:none}}

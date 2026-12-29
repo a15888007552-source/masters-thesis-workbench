@@ -2209,6 +2209,7 @@ async function fetch155(url){
 const once113=(url,label)=>fetch155(url).then(data=>open18(outlineKey19,data,label));
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
  index:()=>once113('masters/index.bin?v=mastersLayout149','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
+ charts:()=>once113('masters/charts.bin?v=1','masters-charts').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
 window.WorkbenchAI?.({view:()=>pack?.online&&pack.view,docs:()=>docs,papers:()=>masters122.all(),papersReady:()=>masters122.known(),paper:d=>masters122.content(d.versions[0]),grove:()=>loadGroveIdx()});
 const desk113=window.WorkbenchDesk113({h,btn,link,slug,read,save:(k,x)=>k.startsWith('thesis:v1:')?save(k,x):saveDevice(k,x),message,byId,route,norm,desk107,marked,plain19:t=>plain19(t),rich:t=>rich19(t),
