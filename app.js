@@ -2185,7 +2185,25 @@ async function pic113(d,iv,n,w){
  return v.publicText||v.scan||f?.type?.startsWith('image/')?scanImage(v,n,d.title):null
 }
 let stage113=null,clips113=null;
-const once113=(url,label)=>fetch(url,{credentials:'omit'}).then(async r=>{if(!r.ok)throw Error('transfer');return open18(outlineKey19,new Uint8Array(await r.arrayBuffer()),label)});
+// 目录类小文件：连接卡住就断开重试，第二次改走备用地址，三次都不行才报错。原先没有时限，卡住会一直停在“正在打开”。
+async function fetch155(url){
+ const local=location.hostname==='127.0.0.1'||location.hostname==='localhost',spare='https://raw.githubusercontent.com/a15888007552-source/masters-thesis-workbench/main/';
+ for(let i=0;;i++){
+  const ctrl=new AbortController();let timer;
+  const arm=ms=>{clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),ms)};
+  try{
+   arm([12000,15000,25000][i]);
+   const r=await fetch(i===1&&!local?spare+url:url,{credentials:'omit',signal:ctrl.signal,cache:i?'reload':'default'});
+   if(!r.ok||!r.body)throw Error('transfer');
+   const reader=r.body.getReader(),parts=[];let size=0;
+   for(;;){arm(15000);const {value,done}=await reader.read();if(done)break;size+=value.length;parts.push(value)}
+   const data=new Uint8Array(size);let at=0;for(const x of parts){data.set(x,at);at+=x.length}
+   return data
+  }catch(e){if(i===2)throw e;await new Promise(ok=>setTimeout(ok,300*(i+1)))}
+  finally{clearTimeout(timer)}
+ }
+}
+const once113=(url,label)=>fetch155(url).then(data=>open18(outlineKey19,data,label));
 masters122=window.WorkbenchMasters({h,btn,read,save,rich:t=>rich19(t),code,color:i=>colors[i]||colors[0],shelf:x=>{lastShelf=x},ready:()=>online18&&!!outlineKey19,unlock:()=>prompt18(),again:()=>route(),
  index:()=>once113('masters/index.bin?v=mastersLayout149','masters').then(async b=>JSON.parse(decode18(await unpack(b)))),
  page:async(k,priority)=>open18(outlineKey19,await encrypted24('i',k,priority)),text:async k=>JSON.parse(decode18(await unpack(new Uint8Array(await open18(outlineKey19,await encrypted24('t',k))))))});
