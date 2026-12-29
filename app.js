@@ -4698,6 +4698,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(d.id==='m-p472'){
+  if(!document.getElementById('invention472-css'))document.head.append(h('link',{rel:'stylesheet',id:'invention472-css',href:'listen/invention472/invention.css?v=1'}));
+  import('./listen/invention472/invention.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:invention472'),at:Number(r.P.get('act3')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
  if(d.id==='m-p434'){
   if(!document.getElementById('berg434-css'))document.head.append(h('link',{rel:'stylesheet',id:'berg434-css',href:'listen/berg434/berg.css?v=1'}));
   import('./listen/berg434/berg.js?v=1').then(api=>{
