@@ -263,9 +263,36 @@ dialog.lr:not(#_){
 @keyframes lr-in{from{opacity:0;transform:translateY(10px)}}
 @keyframes lr-pop{from{opacity:0;transform:scale(.97)}}
 
-/* 论文页里的听谱入口（通用播放器） */
-.mp-paper button.paper-in{display:block;border:0;border-bottom:1px solid currentColor;padding:4px 0;margin:8px auto 18px;background:transparent;cursor:pointer;color:var(--clay-ink,#974737);font:500 14px/1.5 var(--db-sans,system-ui)}
-.mp-paper .mp-fig button.paper-in{margin:10px auto 4px}
+/* 论文页里的听谱入口：不进正文，挂在纸页右边的页边上。一枚浅色圆点里五条声波线；指上去，题目在左侧淡入 */
+.mp-wrap .mp-paper figure.mp-fig:has(>button.bells408-entry){position:relative}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_){
+ --d:38px;--c:var(--clay-ink,#843124);position:absolute;z-index:3;right:10px;top:auto;margin:0;transform:translateY(calc(-100% - 1.1em));
+ display:block;box-sizing:border-box;width:var(--d);height:var(--d);min-height:0;padding:0;
+ border:0;border-radius:0;box-shadow:none;opacity:1;cursor:pointer;color:var(--c);font-size:0;white-space:nowrap;
+ background:radial-gradient(circle closest-side,color-mix(in srgb,var(--c) 13%,transparent) 98%,transparent) right center/var(--d) var(--d) no-repeat;
+ transition:background-size .2s ease
+}
+.mp-wrap .mp-paper figure.mp-fig>button.bells408-entry:not(#_){right:-46px;top:50%;transform:translateY(-50%)}
+.mp-wrap .mp-paper figure.mp-fig>button.bells408-entry~button.bells408-entry:not(#_){top:calc(50% + 42px)}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_)::before{
+ content:"";display:block;width:var(--d);height:var(--d);background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 10.5v3M8 7.5v9M12 3.5v17M16 7.5v9M20 10.5v3'/%3E%3C/svg%3E") center/20px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 10.5v3M8 7.5v9M12 3.5v17M16 7.5v9M20 10.5v3'/%3E%3C/svg%3E") center/20px no-repeat
+}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_)::after{
+ content:attr(data-label);position:absolute;right:calc(100% + 6px);top:50%;font:500 13px/1 var(--db-sans,system-ui);letter-spacing:.02em;color:var(--db-ink,#211D18);
+ padding:9px 13px;border-radius:999px;background:color-mix(in srgb,var(--db-bg,#F5F0E5) 82%,transparent);
+ -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+ opacity:0;transform:translate(6px,-50%);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
+}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):not([data-label])::after{content:none}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):is(:hover,:focus-visible){
+ opacity:1;outline:0;background-image:radial-gradient(circle closest-side,color-mix(in srgb,var(--c) 20%,transparent) 98%,transparent)
+}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):is(:hover,:focus-visible)::after{opacity:1;transform:translate(0,-50%)}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_):active{background-size:calc(var(--d) - 4px) calc(var(--d) - 4px)}
+@media (max-width:900px){
+ .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_){--d:26px;right:1px}
+ .mp-wrap .mp-paper figure.mp-fig>button.bells408-entry:not(#_){right:-28px}
+}
 .mp-bar-actions .v-open{color:var(--clay-ink,#974737);font-weight:600}
 .bells408-entry[aria-busy=true]{opacity:.45;transition:opacity .2s}
 .bells408-entry[data-fail]{text-decoration:line-through}

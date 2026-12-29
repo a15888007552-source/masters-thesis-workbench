@@ -329,5 +329,11 @@ export function watch(root=document.body,match='dialog.bells408'){
  root.querySelectorAll(match).forEach(dress);
  const mo=new MutationObserver(list=>{for(const m of list)for(const n of m.addedNodes)scan(n)});
  mo.observe(root,{childList:true});
- return ()=>mo.disconnect()
+ /* 论文页里的入口：题目记到 data-label，供页边的圆点指上去时显示 */
+ const IN='button.bells408-entry,button.tur-inline',name=b=>{const t=b.textContent.replace(/^[▶\s]+/,'').trim();if(t&&b.dataset.label!==t){b.dataset.label=t;b.setAttribute('aria-label',t)}};
+ const tag=n=>{if(n.nodeType===3)n=n.parentElement;if(!n||n.nodeType!==1)return;if(n.matches(IN))name(n);else if(n.firstElementChild)n.querySelectorAll(IN).forEach(name)};
+ root.querySelectorAll(IN).forEach(name);
+ const mi=new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')tag(m.target);else for(const n of m.addedNodes)tag(n)}});
+ mi.observe(root,{childList:true,subtree:true,characterData:true});
+ return ()=>{mo.disconnect();mi.disconnect()}
 }

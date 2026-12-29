@@ -7322,4 +7322,4 @@ initRT();
   }).observe(root,{childList:true,subtree:true});
 })();
 /* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
-import('./listen/room.js?v=room3').then(m=>m.watch()).catch(()=>{});
+import('./listen/room.js?v=room4').then(m=>m.watch()).catch(()=>{});
