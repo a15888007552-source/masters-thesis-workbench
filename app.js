@@ -4744,6 +4744,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(d.id==='m-p52'){
+  if(!document.getElementById('tosca52-css'))document.head.append(h('link',{rel:'stylesheet',id:'tosca52-css',href:'listen/tosca52/tosca.css?v=1'}));
+  import('./listen/tosca52/tosca.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:tosca52'),at:Number(r.P.get('tosca')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
  if(d.id==='m-p445'){
   if(!document.getElementById('liu445-css'))document.head.append(h('link',{rel:'stylesheet',id:'liu445-css',href:'listen/liu445/liu.css?v=1'}));
   import('./listen/liu445/liu.js?v=1').then(api=>{
