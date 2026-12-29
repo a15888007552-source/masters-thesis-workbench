@@ -181,6 +181,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  dlg.append(el('div','b-top',el('strong','b-title','和弦从哪里来？'),el('span','b-by','于润洋《歌剧〈特里斯坦与伊索尔德〉前奏曲与终曲的音乐学分析（上）》'),el('div','b-tools',quote,zoom,btn('关闭 ×',close))),
  el('div','b-line v-rail',sel,btn('‹',()=>jump(-1)),pos,btn('›',()=>jump(1))),el('div','v-keys',...jumps),stage,
  el('div','b-foot',el('div','b-subline',caption,sub),el('div','b-panel',el('div','b-line',menu,btn('开始对听',chain,'b-primary'),again),audio,el('div','b-line',btn('从头听',()=>{if(cur){reset();show(cur.id,cur.loc[0],true)}}),bar,clip,speed)),msg));
+ if(!dlg.room)dlg.room={cues:()=>cur?cur.cues:[],marks:()=>cur?passages.filter(([n])=>cur.loc.includes(n)).map(([n,v])=>({t:cur.cues[cur.loc.indexOf(n)],label:v})):[]};
  document.body.append(dlg);dlg.oncancel=e=>{e.preventDefault();close()};dlg.onclick=e=>{if(e.target===dlg)close()};
  dlg.onkeydown=e=>{e.stopPropagation();if(!e.target.closest('audio,select')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();jump(e.key==='ArrowRight'?1:-1)}};
  const paras=Array.from(article.querySelectorAll('p[data-page]'));

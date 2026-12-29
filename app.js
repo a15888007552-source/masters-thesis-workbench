@@ -4745,8 +4745,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  if(d.id==='m-p227'){
-  if(!document.getElementById('fifths227-css'))document.head.append(h('link',{rel:'stylesheet',id:'fifths227-css',href:'listen/fifths227/fifths.css?v=1'}));
-  import('./listen/fifths227/fifths.js?v=1').then(api=>{
+  if(!document.getElementById('fifths227-css'))document.head.append(h('link',{rel:'stylesheet',id:'fifths227-css',href:'listen/fifths227/fifths.css?v=room1'}));
+  import('./listen/fifths227/fifths.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:fifths227'),at:Number(r.P.get('fifths')),cue:Number(r.P.get('cue'))});
    place()
@@ -4754,7 +4754,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p28'){
   if(!document.getElementById('imp28-css'))document.head.append(h('link',{rel:'stylesheet',id:'imp28-css',href:'listen/imp28/impromptu.css?v=real2'}));
-  import('./listen/imp28/impromptu.js?v=real2').then(api=>{
+  import('./listen/imp28/impromptu.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:imp28'),at:Number(r.P.get('impromptu')),cue:Number(r.P.get('cue'))});
    place()
@@ -4762,7 +4762,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p6'){
   if(!document.getElementById('tristan6-css'))document.head.append(h('link',{rel:'stylesheet',id:'tristan6-css',href:'listen/tristan6/tristan.css?v=real2'}));
-  import('./listen/tristan6/tristan.js?v=real2').then(api=>{
+  import('./listen/tristan6/tristan.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:tristan6'),at:Number(r.P.get('tristan')),cue:Number(r.P.get('cue'))});
    place()
@@ -4770,7 +4770,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p424'){
   if(!document.getElementById('fuggi424-css'))document.head.append(h('link',{rel:'stylesheet',id:'fuggi424-css',href:'listen/fuggi424/fuggi.css?v=1'}));
-  import('./listen/fuggi424/fuggi.js?v=1').then(api=>{
+  import('./listen/fuggi424/fuggi.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:fuggi424'),at:Number(r.P.get('fuggi')),cue:Number(r.P.get('cue'))});
    place()
@@ -4778,7 +4778,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p20'){
   if(!document.getElementById('key20-css'))document.head.append(h('link',{rel:'stylesheet',id:'key20-css',href:'listen/key20/tonal.css?v=1'}));
-  import('./listen/key20/tonal.js?v=1').then(api=>{
+  import('./listen/key20/tonal.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:key20'),at:Number(r.P.get('tonal')),cue:Number(r.P.get('cue'))});
    place()
@@ -4786,7 +4786,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p452'){
   if(!document.getElementById('father452-css'))document.head.append(h('link',{rel:'stylesheet',id:'father452-css',href:'listen/father452/father.css?v=real2'}));
-  import('./listen/father452/father.js?v=real2').then(api=>{
+  import('./listen/father452/father.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:father452'),at:Number(r.P.get('father')),cue:Number(r.P.get('cue'))});
    place()
@@ -4794,7 +4794,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p435'){
   if(!document.getElementById('voice435-css'))document.head.append(h('link',{rel:'stylesheet',id:'voice435-css',href:'listen/voice435/voice.css?v=1'}));
-  import('./listen/voice435/voice.js?v=1').then(api=>{
+  import('./listen/voice435/voice.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:voice435'),at:Number(r.P.get('voice')),cue:Number(r.P.get('cue'))});
    place()
@@ -4802,7 +4802,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p26'){
   if(!document.getElementById('drama26-css'))document.head.append(h('link',{rel:'stylesheet',id:'drama26-css',href:'listen/drama26/drama.css?v=1'}));
-  import('./listen/drama26/drama.js?v=1').then(api=>{
+  import('./listen/drama26/drama.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:drama26'),at:Number(r.P.get('drama')),cue:Number(r.P.get('cue'))});
    place()
@@ -4810,7 +4810,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p468'||d.id==='m-p467'){
   if(!document.getElementById('mimi468-css'))document.head.append(h('link',{rel:'stylesheet',id:'mimi468-css',href:'listen/mimi468/mimi.css?v=1'}));
-  import('./listen/mimi468/mimi.js?v=1').then(api=>{
+  import('./listen/mimi468/mimi.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({reply:d.id==='m-p467',node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:mimi468'),at:Number(r.P.get('mimi')),cue:Number(r.P.get('cue'))});
    place()
@@ -4818,7 +4818,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p52'){
   if(!document.getElementById('tosca52-css'))document.head.append(h('link',{rel:'stylesheet',id:'tosca52-css',href:'listen/tosca52/tosca.css?v=1'}));
-  import('./listen/tosca52/tosca.js?v=1').then(api=>{
+  import('./listen/tosca52/tosca.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:tosca52'),at:Number(r.P.get('tosca')),cue:Number(r.P.get('cue'))});
    place()
@@ -4826,7 +4826,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p445'){
   if(!document.getElementById('liu445-css'))document.head.append(h('link',{rel:'stylesheet',id:'liu445-css',href:'listen/liu445/liu.css?v=1'}));
-  import('./listen/liu445/liu.js?v=1').then(api=>{
+  import('./listen/liu445/liu.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:liu445'),at:Number(r.P.get('liu')),cue:Number(r.P.get('cue'))});
    place()
@@ -4834,7 +4834,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p221'){
   if(!document.getElementById('ballad221-css'))document.head.append(h('link',{rel:'stylesheet',id:'ballad221-css',href:'listen/ballad221/ballad.css?v=1'}));
-  import('./listen/ballad221/ballad.js?v=1').then(api=>{
+  import('./listen/ballad221/ballad.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:ballad221'),at:Number(r.P.get('ballad')),cue:Number(r.P.get('cue'))});
    place()
@@ -4842,7 +4842,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p19'){
   if(!document.getElementById('finale19-css'))document.head.append(h('link',{rel:'stylesheet',id:'finale19-css',href:'listen/finale19/finale.css?v=1'}));
-  import('./listen/finale19/finale.js?v=1').then(api=>{
+  import('./listen/finale19/finale.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:finale19'),at:Number(r.P.get('finale')),cue:Number(r.P.get('cue'))});
    place()
@@ -4850,7 +4850,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p471'){
   if(!document.getElementById('voices471-css'))document.head.append(h('link',{rel:'stylesheet',id:'voices471-css',href:'listen/voices471/voices.css?v=1'}));
-  import('./listen/voices471/voices.js?v=1').then(api=>{
+  import('./listen/voices471/voices.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:voices471'),at:Number(r.P.get('voices')),cue:Number(r.P.get('cue'))});
    place()
@@ -7311,3 +7311,5 @@ initRT();
     }
   }).observe(root,{childList:true,subtree:true});
 })();
+/* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
+import('./listen/room.js?v=room1').then(m=>m.watch()).catch(()=>{});

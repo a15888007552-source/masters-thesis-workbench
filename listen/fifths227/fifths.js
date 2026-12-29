@@ -136,7 +136,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
    r.box.querySelectorAll('.b-hit').forEach((b,i)=>{b.style.left=m.x[i]+'%';b.style.width=m.x[i+1]-m.x[i]+'%'})
   }
   const alt=other(q);duet.textContent=pair?(cur.id===2?'听反复同拍':'听初奏同拍'):'听「'+titles[alt-1]+'」';duet.title='跳至对照处 · '+titles[alt-1];
-  if(!seq.length)msg.textContent=preview?'2b 只对照谱面 · 声音为 2a '+(cur.id===2?'初奏':'反复'):(pair?'原谱 2a · '+(cur.id===2?'初奏':'反复')+' · 点延音看同一拍的另一种写法':'科雷利《室内奏鸣曲》Op. 2 No. 3 · 阿拉曼德');
+  if(!seq.length)msg.textContent=preview?'2b 只对照谱面 · 声音为 2a '+(cur.id===2?'初奏':'反复'):(pair?'原谱 2a · '+(cur.id===2?'初奏':'反复'):'科雷利《室内奏鸣曲》Op. 2 No. 3 · 阿拉曼德');
   clock(cur.cues[j]);focus()
  }
  function seek(j,play=true){
@@ -192,6 +192,21 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  dlg.append(el('div','b-top',el('strong','b-title','低音晚了半拍'),el('span','b-by','沈伟《科雷利“五度音事件”及其内涵解析》'),el('div','b-tools',quote,zoom,btn('关闭 ×',close))),
  el('div','b-line v-rail',sel,btn('‹',()=>jump(-1)),pos,btn('›',()=>jump(1))),el('div','v-keys',...jumps),stage,
  el('div','b-foot',el('div','b-subline',caption,sub),el('div','b-panel',el('div','b-line',menu,btn('开始对听',chain,'b-primary'),again),audio,el('div','b-line',btn('从头听',()=>{if(cur){reset();show(cur.id,cur.loc[0],true)}}),bar,clip,speed)),msg));
+  dlg.room={
+  cues:()=>cur?cur.cues:[],
+  marks:()=>cur?passages.filter(([n])=>cur.loc.includes(n)).map(([n,v])=>({t:cur.cues[cur.loc.indexOf(n)],label:v})):[],
+  heard:()=>cur&&[2,3].includes(cur.id)&&viewMode==='all'?'声音 · 2a '+(cur.id===2?'初奏':'反复'):'',
+  axes:()=>{
+   if(!cur)return [];const pair=cur.id===2||cur.id===3,tied=viewMode==='all';
+   if(pair)return [
+    {name:'谱',side:'see',items:[{label:'2a 原谱',on:!tied,go:()=>{if(tied)full.click()}},{label:'2b 延音',on:tied,go:()=>{if(!tied)full.click()}}]},
+    {name:'听',side:'hear',items:[{label:'初奏',on:cur.id===2,go:()=>{if(cur.id!==2)duet.click()}},{label:'反复',on:cur.id===3,go:()=>{if(cur.id!==3)duet.click()}}]}];
+   const out=[];
+   if(!full.hidden)out.push({name:'谱',side:'see',items:[{label:'局部',on:!tied,go:()=>{if(tied)full.click()}},{label:'整行',on:tied,go:()=>{if(!tied)full.click()}}]});
+   out.push({name:'对照',side:'hear',items:[{label:duet.textContent,on:false,go:()=>duet.click()}]});
+   return out
+  }
+ };
  document.body.append(dlg);dlg.oncancel=e=>{e.preventDefault();close()};dlg.onclick=e=>{if(e.target===dlg)close()};
  dlg.onkeydown=e=>{e.stopPropagation();if(!e.target.closest('audio,select')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();jump(e.key==='ArrowRight'?1:-1)}};
  const paras=Array.from(article.querySelectorAll('p[data-page]'));

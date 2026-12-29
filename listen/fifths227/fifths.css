@@ -225,3 +225,15 @@
 .fifths227 .g-band button{white-space:nowrap}
 @media(max-width:700px){.fifths227 .b-stage:not(.b-wide) .q-pane .b-score[data-pair]{width:min(185cqw,calc(95cqh * var(--ar)))}}
 @media(max-width:650px){.fifths227 .t-ask{font-size:12px}.fifths227 .q-heading{font-size:11px}.fifths227 .g-band button{font-size:11px;padding:4px}.fifths227 .b-subtext{font-size:12px}.fifths227 .v-jump{font-size:11px}}
+
+/* —— 听谱室版面下的专有图形 —— */
+dialog.lr:not(#_).fifths227{
+ & .q-pane .b-score[data-hand]::after{background:color-mix(in srgb,var(--veil) 82%,transparent);transition:opacity .25s}
+ /* 休止处：整列只留淡染，低音谱表那一格染深一层；看 2b 时换成褐色，表示这是谱上的另一种写法 */
+ & .b-score[data-rest] .b-hit[aria-pressed=true]{background:var(--wash2);box-shadow:inset 2px 0 0 var(--now);border:0;overflow:visible}
+ & .b-score[data-rest] .b-hit[aria-pressed=true]::after{content:"";position:absolute;left:0;right:-55%;top:64%;height:26%;background:color-mix(in srgb,var(--now) 20%,transparent);mix-blend-mode:multiply;animation:lr-band .3s ease-out}
+ & .b-score[data-tied] .b-hit[aria-pressed=true]{box-shadow:inset 2px 0 0 var(--other);background:color-mix(in srgb,var(--other) 7%,transparent)}
+ & .b-score[data-tied][data-rest] .b-hit[aria-pressed=true]::after{background:color-mix(in srgb,var(--other) 22%,transparent)}
+ &:has(.b-score[data-tied]) .lr-page,&:has(.b-score[data-tied]) .lr-loc{color:var(--other)}
+}
+@keyframes lr-band{from{opacity:0}}
