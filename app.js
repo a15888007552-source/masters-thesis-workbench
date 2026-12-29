@@ -22,7 +22,7 @@ function operaPlayer(host,paper,page,at,article){
   const figs=[...article.querySelectorAll('figure')];
   figs.forEach((fig,i)=>{
    const id=fig.querySelector('figcaption')?.textContent.match(/谱(?:例)?\s*([1-4])/u)?.[1];
-   if(id)fig.after(h('button',{type:'button',class:'tur-inline',onclick:()=>open(id)},'▶ 听谱 '+id))
+   if(id)fig.append(h('button',{type:'button',class:'tur-inline',onclick:()=>open(id)},'▶ 听谱 '+id))
   })
  }
  if(!bw&&!chopin&&!elegy&&!bach&&!son&&!braut&&!arl&&!article&&!at){
@@ -1942,7 +1942,7 @@ function viewPaper(r){
  node._place=place;
  if(pid==='shuogeishuiting'&&online18&&outlineKey19&&!r?.body){
   const key=outlineKey19;
-  const listen=()=>import('./listen/player.js?v=6').then(m=>m.mount({
+  const listen=()=>import('./listen/player.js?v=7').then(m=>m.mount({
    node,article,h,place,open:(bytes,label)=>open18(key,bytes,label),
    decodeStage:async b=>JSON.parse(decode18(await unpack(await open18(key,b,'stage-index76'))))
   })).catch(()=>{
