@@ -37,7 +37,8 @@ function show(range){
  let r=range.getBoundingClientRect();if(!r.width&&!r.height)return;
  let p=range.startContainer.parentElement;while(p&&p!==document.body&&!(p.scrollHeight>p.clientHeight+4&&/auto|scroll/.test(getComputedStyle(p).overflowY)))p=p.parentElement;
  const page=!p||p===document.body||p===document.documentElement,b=page?{top:0,bottom:innerHeight}:p.getBoundingClientRect(),far=r.top<b.top+90||r.bottom>b.bottom-60;
- if(far)(page?window:p).scrollBy({top:r.top-(b.top+(b.bottom-b.top)*.38),behavior:calm()?'auto':'smooth'});
+ const z=box.getBoundingClientRect(),under=r.right>z.left&&r.left<z.right;let goal=b.top+(b.bottom-b.top)*.38;if(under&&z.bottom+110<b.bottom)goal=Math.max(goal,z.bottom+36);
+ if(far||under&&r.top<z.bottom&&r.bottom>z.top)(page?window:p).scrollBy({top:r.top-goal,behavior:calm()?'auto':'smooth'});
 }
 const place=()=>{const v=ctx?.root;if(!v)return;const bar=v.querySelector('.mp-bar,.rd-title')?.getBoundingClientRect(),head=document.querySelector('.wb-head')?.getBoundingClientRect();box.style.top=Math.max(12,Math.min(170,Math.max(bar?.bottom||0,head?.bottom||0)+10))+'px'};
 const tally=()=>{count.textContent=input.value.trim()?list.length?(cur<0?'':cur+1+' / ')+list.length+(list.length>=2000?'+':''):'无':'';box.classList.toggle('none',!!input.value.trim()&&!list.length);up.disabled=down.disabled=!list.length};
@@ -94,7 +95,7 @@ function open(v){
  const same=ctx?.id===v.id;if(!same){list=[];cur=-1;rows.replaceChildren();input.value='';paint()}
  adopt(v);if(!box.isConnected)document.body.append(box);
  const sel=String(getSelection?.()||'').trim();if(sel&&sel.length<=40&&!/\n/.test(sel))input.value=sel;
- box.classList.remove('out');box.hidden=false;place();input.focus({preventScroll:true});input.select();if(input.value)find(same&&!sel)
+ box.classList.remove('out');box.classList.toggle('paged',!!v.pages);box.hidden=false;place();input.focus({preventScroll:true});input.select();if(input.value)find(same&&!sel)
  else tally()
 }
 function close(){if(box.hidden)return;run++;watch?.disconnect();paint();box.classList.add('out');const end=()=>{if(box.classList.contains('out')){box.hidden=true;box.classList.remove('out','busy')}};calm()?end():setTimeout(end,150)}
@@ -103,13 +104,13 @@ input.addEventListener('compositionend',()=>{clearTimeout(timer);timer=setTimeou
 box.addEventListener('keydown',e=>{e.stopPropagation();if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();close()}else if(e.key==='Enter'&&e.target===input){e.preventDefault();clearTimeout(timer);const go=()=>step(e.shiftKey?-1:1);cur<0?Promise.resolve(find()).then(go):go()}});
 const live=()=>{for(const[root,v]of views){if(!root.isConnected)continue;if(root.getClientRects().length)return v}return null};
 addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='f'||document.querySelector('dialog[open]')||document.activeElement===input)return;const v=live();if(v){e.preventDefault();open(v)}});
-addEventListener('hashchange',()=>setTimeout(()=>{if(!box.hidden&&!(ctx?.root.isConnected&&ctx.root.getClientRects().length)&&!(live()?.id===ctx?.id)&&!location.hash.startsWith(ctx?.at||'#'))close()},60));
+addEventListener('hashchange',()=>{if(!box.hidden&&location.hash.split('?')[0].replace(/^#\/paper\/.*/,'#/paper')!==ctx?.at)close()});
 addEventListener('resize',place,{passive:true});addEventListener('scroll',()=>{if(!box.hidden)place()},{passive:true});
 window.WorkbenchInpage={
  // v：root 阅读页；整篇的给 text()，分页的给 pages、page、load、label、go、min、max；at 是这篇的地址开头
  button(v,cls=''){for(const k of views.keys())if(!k.isConnected&&k!==v.root&&!v.keep)views.delete(k);views.set(v.root,v);
   if(!box.hidden&&ctx?.id===v.id&&v.pages){if(ctx.data)v.data=ctx.data;adopt(v);setTimeout(()=>ctx===v&&here(),120)}
-  return h('button',{type:'button',class:('ip-btn '+cls).trim(),title:'检索本篇（Ctrl+F）',onclick:()=>{views.set(v.root,v);!box.hidden&&ctx===v?close():open(v)}},'检索')},
+  return h('button',{type:'button',class:'ip-btn '+(cls||'wb-ghost'),title:'检索本篇（Ctrl+F）',onclick:()=>{views.set(v.root,v);!box.hidden&&ctx===v?close():open(v)}},'检索')},
  pattern,fold,hits,scan
 }
 })();

@@ -5,7 +5,8 @@
 .ip-bar{display:flex;align-items:center;gap:2px;padding:7px 7px 7px 12px;position:relative;flex:none}
 .ip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .ip-bar>svg{opacity:.55}
-body.wb .ip input{flex:1;min-width:0;border:0;background:none;box-shadow:none;outline:0;color:inherit;font-size:15px;line-height:1.5;padding:4px 8px;margin:0;min-height:0}
+body.wb .ip.paged{max-height:min(44vh,340px)}
+body.wb .ip input[type=search],body.wb .ip input[type=search]:focus{flex:1;border:0;background:none;box-shadow:none;outline:0}body.wb .ip input{flex:1;min-width:0;border:0;background:none;box-shadow:none;outline:0;color:inherit;font-size:15px;line-height:1.5;padding:4px 8px;margin:0;min-height:0}
 .ip input::-webkit-search-cancel-button{display:none}
 .ip-n{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--db-ink-2,#524a3e);padding:0 6px;white-space:nowrap}
 .ip.none .ip-n{color:var(--db-clay-ink,#9e3d2f)}
