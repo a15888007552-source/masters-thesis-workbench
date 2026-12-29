@@ -4744,6 +4744,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(d.id==='m-p435'){
+  if(!document.getElementById('voice435-css'))document.head.append(h('link',{rel:'stylesheet',id:'voice435-css',href:'listen/voice435/voice.css?v=1'}));
+  import('./listen/voice435/voice.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:voice435'),at:Number(r.P.get('voice')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
  if(d.id==='m-p26'){
   if(!document.getElementById('drama26-css'))document.head.append(h('link',{rel:'stylesheet',id:'drama26-css',href:'listen/drama26/drama.css?v=1'}));
   import('./listen/drama26/drama.js?v=1').then(api=>{
