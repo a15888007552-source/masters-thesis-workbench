@@ -197,6 +197,9 @@ dialog.lr:not(#_){
  & .b-stage :is(.b-line,.b-work,.b-pos,p,figcaption,strong,span,small,a):not(.lr-t){font-family:var(--serif);font-weight:400;letter-spacing:.04em}
  & .b-stage .b-work{font-weight:500;color:var(--ink)}
  & .b-stage a{color:var(--now);margin-left:.8em}
+ /* 《弄臣》里女儿的色条和看屋内的谱行原是青绿，并入褐色 */
+ & .f-words{background:var(--other)}
+ & [data-group=out] .r-out,& [data-group=in] .r-in{background:color-mix(in srgb,var(--other) 10%,transparent);box-shadow:inset 3px 0 var(--other)}
  /* 论文听谱：小格画圈，半高的框描边，整列仍是朱线加淡染 */
  & .b-hit.p-dot{border-radius:50%;overflow:visible}
  & .b-hit.p-dot[aria-pressed=true]{background:color-mix(in srgb,var(--now) 9%,transparent);box-shadow:0 0 0 1.5px var(--now),0 0 0 5px color-mix(in srgb,var(--now) 9%,transparent)}
