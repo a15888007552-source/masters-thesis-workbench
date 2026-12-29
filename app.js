@@ -4745,16 +4745,16 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  if(d.id==='m-p28'){
-  if(!document.getElementById('imp28-css'))document.head.append(h('link',{rel:'stylesheet',id:'imp28-css',href:'listen/imp28/impromptu.css?v=1'}));
-  import('./listen/imp28/impromptu.js?v=1').then(api=>{
+  if(!document.getElementById('imp28-css'))document.head.append(h('link',{rel:'stylesheet',id:'imp28-css',href:'listen/imp28/impromptu.css?v=real2'}));
+  import('./listen/imp28/impromptu.js?v=real2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:imp28'),at:Number(r.P.get('impromptu')),cue:Number(r.P.get('cue'))});
    place()
   })
  }
  if(d.id==='m-p6'){
-  if(!document.getElementById('tristan6-css'))document.head.append(h('link',{rel:'stylesheet',id:'tristan6-css',href:'listen/tristan6/tristan.css?v=1'}));
-  import('./listen/tristan6/tristan.js?v=1').then(api=>{
+  if(!document.getElementById('tristan6-css'))document.head.append(h('link',{rel:'stylesheet',id:'tristan6-css',href:'listen/tristan6/tristan.css?v=real2'}));
+  import('./listen/tristan6/tristan.js?v=real2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:tristan6'),at:Number(r.P.get('tristan')),cue:Number(r.P.get('cue'))});
    place()
@@ -4777,8 +4777,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  if(d.id==='m-p452'){
-  if(!document.getElementById('father452-css'))document.head.append(h('link',{rel:'stylesheet',id:'father452-css',href:'listen/father452/father.css?v=1'}));
-  import('./listen/father452/father.js?v=1').then(api=>{
+  if(!document.getElementById('father452-css'))document.head.append(h('link',{rel:'stylesheet',id:'father452-css',href:'listen/father452/father.css?v=real2'}));
+  import('./listen/father452/father.js?v=real2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:father452'),at:Number(r.P.get('father')),cue:Number(r.P.get('cue'))});
    place()
