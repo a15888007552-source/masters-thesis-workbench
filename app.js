@@ -4729,6 +4729,14 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
    place()
   })
  }
+ if(d.id==='m-p471'){
+  if(!document.getElementById('voices471-css'))document.head.append(h('link',{rel:'stylesheet',id:'voices471-css',href:'listen/voices471/voices.css?v=1'}));
+  import('./listen/voices471/voices.js?v=1').then(api=>{
+   if(retiredBells||!node.isConnected)return;
+   closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:voices471'),at:Number(r.P.get('voices')),cue:Number(r.P.get('cue'))});
+   place()
+  })
+ }
  if(d.id==='m-p470'){
   if(!document.getElementById('echo470-css'))document.head.append(h('link',{rel:'stylesheet',id:'echo470-css',href:'listen/echo470/echo.css?v=1'}));
   import('./listen/echo470/echo.js?v=1').then(api=>{
