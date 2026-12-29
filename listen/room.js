@@ -199,7 +199,12 @@ export function dress(dlg){
  }
  if(legend)adopt(legend,'lr-legend');
  const study=E('div','lr-study lr-quiet',stepG,hearAxes,twinG,trialG,legend,E('span','lr-gap'),heard,tail);
- if(msg)adopt(msg,'lr-status');
+ /* 状态行只留录音与来源，旧文案里的操作指引不上版面 */
+ const HOW=/点谱面|点击谱面|点角色|点图中|点任一|左右键|用「|时间按钮|^点/;
+ const tidy=()=>{if(!msg||msg.querySelector('button'))return;const t=msg.textContent;
+  const c=t.split(/(?<=[｜。，])/).filter(x=>!HOW.test(x.trim())).join('').replace(/[\s　｜，·／]+$/,'').replace(/^[\s　｜，·／]+/,'').replace(/｜(?=\S)/g,'｜　');
+  if(c!==t)msg.textContent=c};
+ if(msg){adopt(msg,'lr-status');tidy();new MutationObserver(tidy).observe(msg,{childList:true,characterData:true,subtree:true})}
  const dock=E('footer','lr-dock',transport,study);
 
  /* —— 组装 —— */

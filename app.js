@@ -4745,7 +4745,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  if(d.id==='m-p227'){
-  if(!document.getElementById('fifths227-css'))document.head.append(h('link',{rel:'stylesheet',id:'fifths227-css',href:'listen/fifths227/fifths.css?v=room1'}));
+  if(!document.getElementById('fifths227-css'))document.head.append(h('link',{rel:'stylesheet',id:'fifths227-css',href:'listen/fifths227/fifths.css?v=room2'}));
   import('./listen/fifths227/fifths.js?v=room1').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:fifths227'),at:Number(r.P.get('fifths')),cue:Number(r.P.get('cue'))});
@@ -7312,4 +7312,4 @@ initRT();
   }).observe(root,{childList:true,subtree:true});
 })();
 /* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
-import('./listen/room.js?v=room1').then(m=>m.watch()).catch(()=>{});
+import('./listen/room.js?v=room2').then(m=>m.watch()).catch(()=>{});

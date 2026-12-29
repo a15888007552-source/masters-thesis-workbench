@@ -197,8 +197,8 @@ dialog.lr:not(#_){
  & .b-stage :is(.b-line,.b-work,.b-pos,p,figcaption,strong,span,small,a):not(.lr-t){font-family:var(--serif);font-weight:400;letter-spacing:.04em}
  & .b-stage .b-work{font-weight:500;color:var(--ink)}
  & .b-stage a{color:var(--now);margin-left:.8em}
- /* 正在响的那个音：一小团朱色的晕，不画圈 */
- & .t-sounding{border:0;border-radius:50%;width:9%;aspect-ratio:1;background:radial-gradient(closest-side,color-mix(in srgb,var(--now) 34%,transparent),color-mix(in srgb,var(--now) 14%,transparent) 60%,transparent);mix-blend-mode:multiply}
+ /* 正在响的那个音：朱色细圈 */
+ & .t-sounding{border:1.5px solid var(--now);border-radius:50%;background:color-mix(in srgb,var(--now) 7%,transparent)}
  & .r-band{background:color-mix(in srgb,var(--other) 13%,transparent);box-shadow:inset 2px 0 0 var(--other),inset -2px 0 0 var(--other);mix-blend-mode:multiply}
  /* —— 窄屏：音符读得清为先，长谱横向跟着走 —— */
  @media(max-width:760px){
