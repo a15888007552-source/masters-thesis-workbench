@@ -25,3 +25,7 @@
     git config core.hooksPath tools/hooks
 
 推上去以后，GitHub 上的「版本号检查」还会再查一遍。
+
+## 找内容先用检索
+
+要在工作台里找文章、文献、词条、原句或页码，先用技能 workbench-find。在浏览器里打开网站时运行 await workbenchFind("概念|foreign term")，再用 await workbenchRead(id, 页, 末页, 版本) 读原页。不要逐页翻，也不要先上网搜。
