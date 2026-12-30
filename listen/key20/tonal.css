@@ -159,9 +159,9 @@
 .key20 .v-keys{display:flex;flex-wrap:nowrap}
 .key20 .v-jump{flex:1 1 0}
 .key20 .q-pane .b-score{display:flex;flex-direction:column}
-.key20 .strip{position:relative;width:100%;overflow:hidden;flex:none}
-.key20 .strip img{display:block;position:absolute;left:0;width:100%;height:auto;max-width:none}
-.key20 .strip+ .strip{box-shadow:inset 0 1px 0 var(--bell-line)}
+.key20 .score-strip{position:relative;width:100%;overflow:hidden;flex:none}
+.key20 .score-strip img{display:block;position:absolute;left:0;width:100%;height:auto;max-width:none}
+.key20 .score-strip+ .score-strip{box-shadow:inset 0 1px 0 var(--bell-line)}
 .key20 .b-score button.b-hit{z-index:1}
 .key20 .q-pane .b-score img{object-fit:fill}
 .key20 .q-grid{min-height:274px}
