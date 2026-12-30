@@ -815,23 +815,55 @@ function thesisFront(art,m){
   c.replaceChildren(...(pg?[pg]:[]),...hits.map(k=>h('span',{class:'mp-tr'},h('span',{},k[1].replace(/[.…·\s]+$/,'')),h('i',{}),h('span',{},k[2]))),...(rest?[h('span',{class:'mp-tr'},h('span',{},rest))]:[]))
  };
  const open=head.findIndex(c=>(isH(c)&&(START.test(txt(c))||TOC.test(txt(c))))||/mp-abstract|mp-keywords|pp-abs/.test(c.className));
- let mode='',last=null;
+ /* 识别错字、扫进来的印章、作者本人的电话：不照排 */
+ const scrub=c=>{
+  if(c.tagName==='FIGURE')return;
+  const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);
+  for(let x;x=w.nextNode();){
+   const v=x.data.replace(/上海言樂学院/g,'上海音乐学院').replace(/照母楼上音研究生部/g,'').replace(/导师签名([:：])极燕迪/,'导师签名$1杨燕迪').replace(/学位论文作者毕业后去向[:：].*$/,'').replace(/(电话|手机)?[:：]?\s*1[3-9]\d{9}/g,'');
+   if(v!==x.data)x.data=v
+  }
+  if(!txt(c))c.style.display='none'
+ };
+ /* 西文目录：标题常被拆在几段里，按页合起来再分行 */
+ const latin=list=>{
+  const by=new Map();for(const c of list){const k=c.dataset.page;by.has(k)||by.set(k,[]);by.get(k).push(c)}
+  for(const cs of by.values()){
+   if(cs.some(c=>c.querySelector('a')))continue;
+   const t=cs.map(txt).join(' ').replace(/([A-Za-z”"])\.(\d{1,3})(?=\s+\d+[.\s])/g,'$1……$2'),out=[];let end=0;
+   for(const k of t.matchAll(/(.+?)\s*[.…·]{2,}\s*((?:\d+|[IVXivx]+)(?![A-Za-z]|\.\d))?\s*/g)){out.push([k[1].trim(),k[2]||'']);end=k.index+k[0].length}
+   if(out.length<3)continue;
+   const rest=t.slice(end).trim();if(rest)out.push([rest,'']);
+   const pg=cs[0].querySelector(':scope>.mp-pg');
+   cs[0].replaceChildren(...(pg?[pg]:[]),...out.map(([a,b])=>h('span',{class:'mp-tr'},h('span',{},a),...(b?[h('i',{}),h('span',{},b)]:[]))));
+   cs.slice(1).forEach(c=>{c.replaceChildren();c.style.display='none'})
+  }
+ };
+ let mode='',last=null,west=false;const lat=[];
  for(const [n,c] of head.entries()){
   const t=txt(c),pg=c.dataset.page;
-  if(isH(c))mode=DECL.test(t)?'decl':TOC.test(t)?'toc':'';
+  if(isH(c)){mode=DECL.test(t)?'decl':TOC.test(t)?'toc':'';west=/^contents$/i.test(t)}
   const front=mode==='decl'||(cover&&pg===first)||(mode===''&&size[pg]<(n<open?400:24)&&!START.test(t)&&!/^谨以/.test(t)&&(n<open||c.tagName!=='FIGURE'));
-  if(front){c.classList.add('mp-front');if(mode==='decl'&&!isH(c))c.classList.add('mp-decl');rows(c);last=c}
-  else if(mode==='toc'){c.classList.add('mp-toc');if(!isH(c))toc(c)}
+  if(front){c.classList.add('mp-front');if(mode==='decl'&&!isH(c))c.classList.add('mp-decl');scrub(c);rows(c);last=c}
+  else if(mode==='toc'){c.classList.add('mp-toc');if(!isH(c))west?lat.push(c):toc(c)}
  }
+ latin(lat);
+ if(last&&last.style.display==='none')last=[...head].reverse().find(c=>c.classList.contains('mp-front')&&c.style.display!=='none');
  last?.classList.add('mp-front-end')
 }
 /* 期刊文章开头夹带的分类号、刊名、作者简介：收成小字 */
-function journalHead(art){
- const kids=[...art.children].filter(c=>c.dataset.page).slice(0,4);
+function journalHead(art,m){
+ const kids=[...art.children].filter(c=>c.dataset.page).slice(0,4),au=(m.au||'').trim();
+ const HEAD=[/^\s*中图分类[号法]\s*[:：]\s*[A-Z][\w.\-—–]*(\s*文献标识码\s*[:：]\s*[A-Z])?(\s*文章编号\s*[:：]\s*[\d\-()（）]+)?/,/^[·\s]*DOI\s*[:：]\s*10[.．]\d+\s*[\/／]\s*[\w.\-\/／．]+/i,/^\s*栏目策划\s*[:：]\s*陈瑜/];
  for(const c of kids){
   if(c.tagName!=='P'||c.className)continue;
   const t=c.textContent.replace(/\s+/g,' ').trim();
-  if(t.length<200&&/^(中图分类[号法]|文献标识码|文章编号|栏目策划|[·\s]*DOI\s*[:：])|JOURNAL OF|(作者|译者)简介[:：]/i.test(t))c.classList.add('mp-imprint')
+  if(t.length<200&&/^(中图分类[号法]|文献标识码|文章编号|栏目策划|[·\s]*DOI\s*[:：])|JOURNAL OF|(作者|译者)简介[:：]/i.test(t)){c.classList.add('mp-imprint');continue}
+  /* 刊头和正文粘在同一段：刊头拆出去排小字；段首的作者署名页眉已有，去掉 */
+  const x=[...c.childNodes].find(n=>n.nodeType===3&&n.data.trim());if(!x)continue;
+  const hit=HEAD.map(r=>x.data.match(r)).find(Boolean);
+  if(hit&&x.data.length-hit[0].length>20){c.before(h('p',{class:'mp-imprint'},hit[0].replace(/^[·\s]+/,'').trim()));x.data=x.data.slice(hit[0].length).trimStart()}
+  else if(/^[\u4e00-\u9fff]{2,4}$/.test(au)&&x.data.trimStart().startsWith(au)&&x.data.length>80&&!/^(先生|教授|老师|同志|的|在|是|曾|认为|指出|提出|说|与|和)/.test(x.data.trimStart().slice(au.length)))x.data=x.data.trimStart().slice(au.length)
  }
 }
 function buildPaper(d,v,A){
@@ -911,7 +943,7 @@ function buildPaper(d,v,A){
   obs.observe(source,{childList:true,subtree:true});
   art.addEventListener('click',e=>{const a=e.target.closest('a.pp-fn');if(a&&source.querySelector(a.getAttribute('href')))source.open=true},true)
  }
- thesisFront(art,m);journalHead(art);
+ thesisFront(art,m);journalHead(art,m);
  if(back.children.length)art.append(back);
  return{article:art,charts:charts?.[d.id]||[]}}
 
