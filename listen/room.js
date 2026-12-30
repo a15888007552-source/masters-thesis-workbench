@@ -171,7 +171,13 @@ export function dress(dlg){
  const time=E('span','lr-time'),now=E('b',''),total=E('span','');time.append(now,total);
  const heard=E('span','lr-heard');
  const transport=E('div','lr-transport',toStart,play,replay,ribbon,time);
- play.onclick=()=>{audio.paused?audio.play().catch(()=>{}):audio.pause()};
+ /* 一段放完停在段尾时，各篇播放器会马上再停一次；这时点播放就从这一段的开头重来 */
+ let tap=0;
+ play.onclick=()=>{
+  const n=++tap,t=audio.currentTime;if(!audio.paused){audio.pause();return}
+  const stuck=()=>{if(n===tap&&audio.paused&&t>.3&&Math.abs(audio.currentTime-t)<.35)toStart.click()};
+  audio.play().then(()=>setTimeout(stuck,260),e=>{if(e?.name==='AbortError')stuck()})
+ };
  toStart.onclick=()=>{if(restart)restart.click();else{audio.currentTime=0;audio.play().catch(()=>{})}};
  replay.onclick=()=>{const b=markBtns().find(x=>x.getAttribute('aria-pressed')==='true'&&!x.hidden);if(b)b.click();else if(restart)restart.click();else{audio.currentTime=0;audio.play().catch(()=>{})}};
 
@@ -224,12 +230,24 @@ export function dress(dlg){
  if(slug)sheet.dataset.piece=slug;
 
  /* —— 时间带的刻度与分段 —— */
+ /* 段落按真实时长分宽窄，窄得写不下名字的记下来，由样式决定怎么露出全名 */
+ function fit(){
+  const list=jumpBtns.filter(b=>!b.hidden);if(!list.length||!marks.clientWidth)return;
+  for(const b of list){delete b.dataset.cut;delete b.dataset.flip}
+  const wideAll=marks.clientWidth,x0=marks.getBoundingClientRect().left;
+  const got=list.map(b=>{const c=getComputedStyle(b),pad=parseFloat(c.paddingLeft)+parseFloat(c.paddingRight);return [b,b.scrollWidth,b.clientWidth,b.getBoundingClientRect().left-x0,pad]});
+  for(const [b,need,has,x,pad] of got){
+   b.dataset.name=text(b);if(!b.title)b.title=text(b);
+   if(need<=has+1)continue;
+   b.dataset.cut=has-pad<40?'thin':'part';if(x+need+6>wideAll)b.dataset.flip='1'
+  }
+ }
  let sig='',dur=0,fine=true,w0=0,w1=0;const wide=()=>w1-w0>0?w1-w0:dur;
  function layout(){
   dur=isFinite(audio.duration)&&audio.duration>0?audio.duration:0;
   const ms=(call('marks',null)||[]).filter(m=>isFinite(m.t)),cs=call('cues',null)||[];
   const shown=jumpBtns.filter(b=>!b.hidden),sp=call('span',null),cut=!!(sp&&sp[1]>sp[0]);w0=cut?sp[0]:0;w1=cut?sp[1]:dur;
-  const s=[audio.currentSrc,dur.toFixed(2),w0,w1,ms.map(m=>m.t).join(),cs.length,shown.length].join('|');
+  const s=[audio.currentSrc,dur.toFixed(2),w0,w1,ms.map(m=>m.t).join(),cs.length,shown.map(text).join('/')].join('|');
   if(s===sig)return;sig=s;fine=dur<90;
   const end=cut?w1:dur||cs.at?.(-1)||ms.at?.(-1)?.t||0;
   if(ms.length&&ms.length===shown.length&&end>0){
@@ -242,6 +260,7 @@ export function dress(dlg){
       for(const m of ms){if(m.t<=w0)continue;const i=E('i','lr-cut');i.style.left=(m.t-w0)/(end-w0)*100+'%';ticks.append(i)}
    ticks.dataset.grain=bar?'bar':'beat'
   }
+  fit()
  }
  /* —— 状态同步 —— */
  let axSig='';
@@ -254,7 +273,9 @@ export function dress(dlg){
    (a.side==='hear'?hearAxes:seeAxes).append(g)
   }
  }
- const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth)b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px')};
+ const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth){b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px');
+  /* 卡片里的谱（可能分几张）合起来的宽高比，用来让整张卡片尽量一眼看全 */
+  const card=b.parentElement;if(card.classList.contains('b-card')){let sum=0;for(const x of card.children)if(x.classList.contains('b-score')&&x.offsetWidth)sum+=x.offsetHeight/x.offsetWidth;if(sum)card.style.setProperty('--lr-ar',(1/sum).toFixed(4))}}};
  let laneSig=null;
  function paintLane(){
   if(!lane)return;const src=rows.find(r=>r.getAttribute('aria-pressed')==='true')?.querySelector('.f-track');
@@ -270,7 +291,7 @@ export function dress(dlg){
  }
  function refresh(){
   if(!dlg.isConnected)return;
-  layout();axes();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth){im._cap=1;cap(im)}
+  layout();axes();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth&&im.offsetWidth){im._cap=1;cap(im)}
   const end=wide()||0,t=Math.min(end||1e9,Math.max(0,(audio.currentTime||0)-w0)),p=end?Math.min(1,t/end):0;
   fill.style.transform='scaleX('+p+')';if(veil)veil.style.left=p*100+'%';thumb.style.left=p*100+'%';
   const a=clock(t,false),b=end?clock(end,false):'';
@@ -319,6 +340,7 @@ export function dress(dlg){
  on(dlg,'close',()=>{shut();cancelAnimationFrame(raf);raf=0;delete dlg.dataset.state});
  const gone=new MutationObserver(()=>{if(!dlg.isConnected){off.abort();mo.disconnect();pm.disconnect();gone.disconnect();cancelAnimationFrame(raf)}});
  gone.observe(dlg.parentNode||document.body,{childList:true});
+ if(jumpBtns.length&&typeof ResizeObserver==='function'){let w=0;const ro=new ResizeObserver(()=>{if(marks.clientWidth!==w){w=marks.clientWidth;fit()}});ro.observe(marks);off.signal.addEventListener('abort',()=>ro.disconnect())}
  refresh();
  return {refresh}
 }
