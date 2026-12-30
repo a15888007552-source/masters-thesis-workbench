@@ -170,8 +170,14 @@ export function parseListening(payload,doc) {
   check(entries[m.defaultEntry]);
   function at(time,view) {
     if(!Number.isFinite(time))throw new TypeError('Time in seconds required');
-    const t=Math.min(recording.duration-1e-6,Math.max(0,time));
-    const cue=cues.find(c=>t<c.t1);
+    let t=Math.min(recording.duration-1e-6,Math.max(0,time));
+    let cue=cues.find(c=>t<c.t1);
+    // A media seek can land a few microseconds before the requested cue.
+    // Resolve the cue and its score rectangles at the same boundary.
+    if (cue.id<cues.length && cue.t1-t<=0.000006) {
+      t=cue.t1;
+      cue=cues[cue.id];
+    }
     view??=cue.view??'foreground';
     const active=byView.get(view)?.filter(r=>r.t0<=t&&t<r.t1)||[];
     return {cue,quote:m.quotes[cue.quote],active};
