@@ -44,6 +44,7 @@ async function drive(){const out=[],d=D(),q=s=>[...d.querySelectorAll(s)].filter
  const hits=q('.b-hit');if(hits.length>2){const t=T();hits.at(-1).click();await sleep(300);ok(hits.at(-1).getAttribute('aria-pressed')==='true','点谱面最后一格没有亮')}
  for(const b of q('.lr-loops .lr-t,.lr-twins .lr-t,.lr-layer')){b.click();await sleep(140);b.isConnected&&b.click();await sleep(100)}
  const zb=q('.lr-tools .lr-t').find(b=>/放大|还原/.test(b.textContent)),sw=()=>Math.round(q('.b-score')[0]?.offsetWidth||0);if(zb&&sw()){const w=sw();zb.click();await sleep(350);const z=sw();ok(z>w*1.02,'放大谱面没有变大 '+w+' → '+z);let p=q('.b-score')[0];while(p&&p!==d&&!(p.scrollWidth>p.clientWidth+2&&/auto|scroll/.test(getComputedStyle(p).overflowX)))p=p.parentElement;if(z>innerWidth)ok(p&&p!==d,'放大后不能左右滚');zb.click();await sleep(300);ok(Math.abs(sw()-w)<w*.03,'还原后大小不对 '+w+' → '+sw())}
+ {const c=d.room?.cues?.()||[],e=c.at(-1);if(e>2&&e<690&&!d.querySelector('.lr-loops [aria-pressed=true]')){if(A().paused){pb.click();await sleep(300)}A().currentTime=e-.4;await sleep(1500);if(A().paused){const t=T();pb.click();await sleep(1100);ok(!A().paused&&T()<e-1,'放完再点播放没有重来 '+t.toFixed(1)+' → '+T().toFixed(1)+' 段尾 '+e)}else out.push('段尾没有停 '+e)}}
  A().pause();await sleep(120);ok(pb.getAttribute('aria-label')==='播放','暂停后按钮没变回播放');
  return out}
 // 把每一段都点一遍，只记谱面太小、看不到、卡片被裁而滚不动

@@ -153,10 +153,10 @@ def cache(b):
     t.locator('.mp-col-add').first.click();t.locator('.pp-editing input.pp-in').fill('写到一半的标题');t.keyboard.press('Tab');t.keyboard.type('正文也写了一半');t.wait_for_timeout(200)
     t.evaluate("()=>{window.__same=1}");t.locator('[data-nav="masters"]').first.click();t.wait_for_timeout(4000)
     say('   批注存下了吗','写到一半的标题' in (t.evaluate("()=>localStorage.getItem('thesis:v1:m-p1:0')||''")),'；刷新过吗',not t.evaluate("()=>!!window.__same"),'；还在登录里吗',t.evaluate(shut),'；到名师页了吗',t.title(),'；新版',t.evaluate("()=>!!window.__B"));flush(t,'');c.close()
-    say('== 3 网站更新到一半就断网：新网页存进来了，新的缓存脚本还没装');state['ver']='A';c,t=new(b,sw='allow');first(c,t);state['ver']='B';state['block']={'shelf-cache.js'};t.goto(SITE+'?z=1',wait_until='load');t.wait_for_timeout(3000);c.set_offline(True)
+    say('== 3 网站更新到一半就断网：新网页存进来了，新的缓存脚本还没装');state['ver']='A';c,t=new(b,sw='allow');first(c,t);state['ver']='B';state['block']={'shelf-cache.js'};t.goto('about:blank');t.goto(SITE,wait_until='load');t.wait_for_timeout(3000);say('   本机存的网页是新版吗',t.evaluate("async()=>{const o=[];for(const k of await caches.keys())if(k.startsWith('wb-masters')){const r=await(await caches.open(k)).match('./');o.push(k.slice(-8)+' '+/-b\"/.test(await r.text()))}return o.join('；')}"));c.set_offline(True)
     for u in(SITE,SITE+'#/nav'):
         try:
-            t.goto(u,wait_until='load',timeout=20000);guest(t);t.wait_for_timeout(1500);say('   断网打开',u[len(SITE):] or '首页','：门关了吗',t.evaluate(shut),'标题',t.title())
+            t.goto('about:blank');t.goto(u,wait_until='load',timeout=20000);guest(t);t.wait_for_timeout(1500);say('   断网打开',u[len(SITE):] or '首页','：门关了吗',t.evaluate(shut),'标题',t.title())
         except Exception as e:say('   断网打开',u[len(SITE):] or '首页','：打不开',str(e).splitlines()[0][:120])
         flush(t,'')
     state['block']=set();c.close()

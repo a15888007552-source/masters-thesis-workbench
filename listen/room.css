@@ -67,6 +67,7 @@ dialog.lr:not(#_){
  & .lr-choose{display:inline-flex;align-items:baseline;gap:7px;font:500 13px/1.4 var(--sans);color:var(--ink2);padding:4px 0;max-width:100%}
  & .lr-choose::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:translateY(-3px) rotate(45deg);opacity:.6;flex:none}
  & .lr-choose:hover,& .lr-choose[aria-expanded=true]{color:var(--ink)}
+ & .lr-figs>.lr-choose{min-width:0}
  & .lr-choose-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  & .lr-fig-c{font:500 15px/1.4 var(--serif);color:var(--ink);letter-spacing:.03em}
 
@@ -93,6 +94,7 @@ dialog.lr:not(#_){
  & .q-side{flex:none;padding:0;border:0}
  & .b-score{position:relative;margin:auto;max-width:none;background:var(--leaf);box-shadow:0 0 0 6px var(--leaf);--db-bg:var(--veil);--ink:var(--leaf-ink);--now:var(--leaf-now);--other:var(--leaf-other);--wash:var(--leaf-wash);--wash2:var(--leaf-wash2)}
  & .q-pane .b-score{box-shadow:0 0 0 14px var(--leaf),0 30px 80px -20px var(--leaf-drop,transparent)}
+ & .b-stage>.b-score{min-width:min(100%,420px)}
  & .b-card>.b-score{margin:14px auto}
  & .b-stage:not(.b-wide) .b-card>.b-score{max-width:min(100%,max(620px,calc((100cqh - 84px)*var(--lr-ar,99))))}
  & .b-wide .b-card>.b-score{width:max(135%,900px)}
@@ -135,14 +137,14 @@ dialog.lr:not(#_){
  & .lr-mark[data-cut=thin]{font-size:0}
  & .lr-mark[data-cut]:is([aria-pressed=true],:hover,:focus-visible){overflow:visible;font-size:0;z-index:2}
  & .lr-mark[data-cut]:hover{z-index:3}
- & .lr-mark[data-cut]:is([aria-pressed=true],:hover,:focus-visible)::after{content:attr(data-name);position:absolute;top:0;left:0;padding:0 9px 0 7px;font-size:var(--mf);background:var(--paper);white-space:nowrap}
+ & .lr-mark[data-cut]:is([aria-pressed=true],:hover,:focus-visible)::after{content:attr(data-name);position:absolute;top:0;left:0;padding:0 9px 0 7px;font-size:var(--mf);background:var(--db-sheet,var(--paper));white-space:nowrap}
  & .lr-mark[data-cut][data-flip]:is([aria-pressed=true],:hover,:focus-visible)::after{left:auto;right:0;padding:0 7px 0 9px}
  & .lr-beats{gap:0;padding:0;justify-content:flex-start}
  & .lr-beats>button{flex:1 1 0;min-width:0;min-height:0;padding:0;text-align:center;border-left:1px solid var(--rule);font:400 13px/26px var(--num);color:var(--ink3)}
  & .lr-beats>button:hover{color:var(--ink)}
  & .lr-beats>button[aria-pressed=true]{color:var(--now);background:none;border-left-color:var(--now)}
  & .lr-extra button,& .b-stage button:not(.b-hit,[class*=hit]):not(:where(.duet-line,.e-slice,.f-target,.f-bars button,.q-role,.q-window,.q-pair,.d-cell,.d-name,.w-beat,.cut-step,.nc-side)){font:400 14px/1.4 var(--serif);letter-spacing:.06em;color:var(--ink2);padding:4px 0}
- & .lr-extra button[aria-pressed=true],& .b-stage button:not(.b-hit):not([class*=hit])[aria-pressed=true]{color:var(--now)}
+ & .lr-extra button[aria-pressed=true],& .b-stage button:not(.b-hit,[class*=hit]):not(:where(.duet-line,.e-slice,.f-target,.f-bars button,.q-role,.q-window,.q-pair,.d-cell,.d-name,.w-beat,.cut-step,.nc-side))[aria-pressed=true]{color:var(--now)}
  & .lr-extra{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}
  & .lr-extra>:is(.e-rail,.i-rail){flex:1 0 100%;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 22px;padding:0;border:0}
  & .lr-extra :is(.e-key,.i-key){flex:none;max-width:none}
@@ -235,6 +237,7 @@ dialog.lr:not(#_){
  @media(min-width:781px){
   &.voices471 .q-grid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:0 32px}
   &.voices471 .q-side{align-self:center;height:min(100%,300px)}
+  &.voices471 .q-role{grid-template-columns:80px minmax(0,1fr)}
  }
  & [data-group=out] .r-out,& [data-group=in] .r-in{background:color-mix(in srgb,var(--other) 10%,transparent);box-shadow:inset 3px 0 var(--other)}
  /* 论文听谱：小格画圈，半高的框描边，整列仍是朱线加淡染 */
@@ -303,6 +306,8 @@ dialog.lr button{all:unset;box-sizing:border-box;cursor:pointer;font:inherit;col
 @keyframes lr-in{from{opacity:0;transform:translateY(10px)}}
 @keyframes lr-pop{from{opacity:0;transform:scale(.97)}}
 
+/* 页边入口的说明浮在纸外，窄屏上别把整页撑出横向滚动 */
+@media(max-width:900px){.mp-wrap{overflow-x:clip}}
 /* 工具栏里的听谱入口：题目太长时收起来，不把页面撑宽 */
 .mp-bar-actions :is(.v-open,.he-open,.mw-open,.q-open,.r-open,.f-open){max-width:min(16em,62vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 听谱入口：不进正文，挂在纸页右边的页边上。一道竖着的声波，没有框也没有底；指上去声波起伏，题目在左侧淡入。

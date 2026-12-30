@@ -171,7 +171,13 @@ export function dress(dlg){
  const time=E('span','lr-time'),now=E('b',''),total=E('span','');time.append(now,total);
  const heard=E('span','lr-heard');
  const transport=E('div','lr-transport',toStart,play,replay,ribbon,time);
- play.onclick=()=>{audio.paused?audio.play().catch(()=>{}):audio.pause()};
+ /* 一段放完停在段尾时，各篇播放器会马上再停一次；这时点播放就从这一段的开头重来 */
+ let tap=0;
+ play.onclick=()=>{
+  const n=++tap,t=audio.currentTime;if(!audio.paused){audio.pause();return}
+  const stuck=()=>{if(n===tap&&audio.paused&&t>.3&&Math.abs(audio.currentTime-t)<.35)toStart.click()};
+  audio.play().then(()=>setTimeout(stuck,260),e=>{if(e?.name==='AbortError')stuck()})
+ };
  toStart.onclick=()=>{if(restart)restart.click();else{audio.currentTime=0;audio.play().catch(()=>{})}};
  replay.onclick=()=>{const b=markBtns().find(x=>x.getAttribute('aria-pressed')==='true'&&!x.hidden);if(b)b.click();else if(restart)restart.click();else{audio.currentTime=0;audio.play().catch(()=>{})}};
 
@@ -267,7 +273,9 @@ export function dress(dlg){
    (a.side==='hear'?hearAxes:seeAxes).append(g)
   }
  }
- const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth){b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px');if(b.offsetHeight)b.style.setProperty('--lr-ar',(b.offsetWidth/b.offsetHeight).toFixed(4))}};
+ const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth){b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px');
+  /* 卡片里的谱（可能分几张）合起来的宽高比，用来让整张卡片尽量一眼看全 */
+  const card=b.parentElement;if(card.classList.contains('b-card')){let sum=0;for(const x of card.children)if(x.classList.contains('b-score')&&x.offsetWidth)sum+=x.offsetHeight/x.offsetWidth;if(sum)card.style.setProperty('--lr-ar',(1/sum).toFixed(4))}}};
  let laneSig=null;
  function paintLane(){
   if(!lane)return;const src=rows.find(r=>r.getAttribute('aria-pressed')==='true')?.querySelector('.f-track');
@@ -283,7 +291,7 @@ export function dress(dlg){
  }
  function refresh(){
   if(!dlg.isConnected)return;
-  layout();axes();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth){im._cap=1;cap(im)}
+  layout();axes();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth&&im.offsetWidth){im._cap=1;cap(im)}
   const end=wide()||0,t=Math.min(end||1e9,Math.max(0,(audio.currentTime||0)-w0)),p=end?Math.min(1,t/end):0;
   fill.style.transform='scaleX('+p+')';if(veil)veil.style.left=p*100+'%';thumb.style.left=p*100+'%';
   const a=clock(t,false),b=end?clock(end,false):'';

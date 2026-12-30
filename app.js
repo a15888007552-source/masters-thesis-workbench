@@ -6364,14 +6364,16 @@ function reader(root,r,d,iv,v,a,rev){
  function pagingZh(){
   const wrap=h('div',{class:'zh-turn',style:'display:flex;align-items:center;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:6;padding:5px 0;background:inherit;font-size:13px'});
   const action=(name,fn,disabled=false)=>btn(name,fn,{disabled,onpointerdown:e=>e.preventDefault(),onmousedown:e=>e.preventDefault(),style:'font-size:13px;padding:4px 7px;white-space:nowrap'});
-  requestAnimationFrame(()=>{
+  // 底色照着外层现取，切换明暗时再取一次，免得留着上一种底色
+  const tint=()=>{
    if(!wrap.isConnected)return;
    for(let el=detail;el;el=el.parentElement){
     const c=getComputedStyle(el).backgroundColor;
     if(c.startsWith('rgb(')){wrap.style.backgroundColor=c;break}
    }
    if(!wrap.style.backgroundColor||wrap.style.backgroundColor==='inherit')wrap.style.backgroundColor='Canvas'
-  });
+  };
+  window._zhTint=tint;requestAnimationFrame(tint);
   const next=pageMap57.get(pg+1);
   wrap.append(action('‹ 上页',()=>{carryZh=null;go(pg-1)},pg===min),h('strong',{},String(pg)),action('下页 ›',()=>{carryZh=null;go(pg+1)},pg===max));
   if(carryZh){
@@ -7120,7 +7122,7 @@ themeBtn.addEventListener('click', () => {
   const apply = () => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     try { localStorage.setItem('thesis:theme', dark ? 'dark' : 'light'); } catch (e) {}
-    syncTheme();
+    syncTheme(); window._zhTint?.(); setTimeout(() => window._zhTint?.(), 800);
   };
   const colors = dark ? ['#14181f', '#1654ad', '#b38936', '#e9e2d4'] : ['#163868', '#1654ad', '#c9a54e', '#f4ede0'];
   loadThemeSweep().then((m) => (m ? m.runSweep({ el: themeBtn, toDark: dark, colors, change: apply }) : apply()));
@@ -7181,7 +7183,7 @@ function viewRT(){
   }};
   rtEngine=await window.mountPartners(settings);
   measure()
- })().catch(()=>{rtPanel=null;resizer.disconnect();box.replaceChildren(h('p',{class:'loading'},invitation?'席位入口不可用，请向主持人索取新的参会邀请。':'圆桌连接失败，请检查网络后重试。'),btn('重新连接',route))});
+ })().catch(()=>{rtPanel=null;resizer.disconnect();box.replaceChildren(h('div',{class:'denied'},h('h1',{},'伙伴交流台'),h('p',{},invitation?'席位入口不可用，请向主持人索取新的参会邀请。':'圆桌连接失败，请检查网络后重试。'),btn('重新连接',route)))});
  return box
 }
 
