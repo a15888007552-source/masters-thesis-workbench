@@ -22,7 +22,7 @@ async function ratio(root){for(const img of root.querySelectorAll('img')){const 
 const small=png(1400,460),long=wav(700);
 let off=null,api=null;const base='/masters-thesis-workbench/';
 async function mount(M){ // 先数它要几段数据，再给对数目的假数据
- unmount();const node=document.querySelector('.mp-bar'),article=document.querySelector('.mp-paper'),mod=await import(base+M.js+'?v=t'),types=[],oc=URL.createObjectURL;
+ unmount();const node=document.querySelector('.mp-bar'),article=document.querySelector('.mp-paper'),mod=await import(base+M.js+'.js?v=t'),types=[],oc=URL.createObjectURL;
  const make=async unlock=>{if(M.opera){const items=(await import(base+M.opera+'?v=t')).default;api=mod.mount({h,group:M.group||'opera',items,paper:M.paper,page:1,unlock});off=()=>api.dispose();return()=>api.open(M.id)}
   const before=new Set(node.querySelectorAll('button'));off=mod.mount({node,article,h,at:NaN,cue:NaN,unlock,loadFig:async()=>{},...(M.extra||{})});const b=[...node.querySelectorAll('button')].find(b=>!before.has(b));if(!b)throw Error('没有入口按钮');return()=>b.click()};
  const s=await small;let n=M.count;
