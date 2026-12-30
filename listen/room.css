@@ -275,20 +275,20 @@ dialog.lr:not(#_){
 }
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))>*{display:none}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))::before{
- content:attr(data-note);position:absolute;right:calc(100% + 2px);top:50%;box-sizing:border-box;width:max-content;max-width:264px;white-space:normal;text-align:left;
+ content:attr(data-note);position:absolute;left:calc(100% + 10px);top:50%;box-sizing:border-box;width:248px;white-space:normal;text-align:left;
  font:400 13.5px/1.7 var(--db-serif,serif);letter-spacing:.01em;color:var(--db-ink-2,#5b5146);
- padding:2px 6px 10px 14px;background:linear-gradient(90deg,transparent,var(--db-sheet,#FBF7EE) 12px);
- opacity:0;transform:translate(6px,0);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
+ padding:2px 14px 10px 12px;background:var(--db-sheet,#FBF7EE);border-left:2px solid var(--c);box-shadow:0 10px 24px -18px rgba(60,40,20,.5);
+ opacity:0;transform:translate(-6px,0);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
 }
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):not([data-note])::before{content:none}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible)::before{opacity:1;transform:translate(0,0)}
 /* 有批注时题目坐在中线之上，批注接在下面 */
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-note]::after{transform:translate(6px,-100%);padding-bottom:4px}
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-note]::after{transform:translate(-6px,-100%);padding:10px 14px 6px 12px;box-sizing:border-box;width:248px;white-space:normal;line-height:1.5}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-note]:is(:hover,:focus-visible)::after{transform:translate(0,-100%)}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))::after{
- content:attr(data-label);position:absolute;right:calc(100% + 2px);top:50%;font:500 13px/1 var(--db-sans,system-ui);letter-spacing:.03em;color:var(--c);
- padding:8px 6px 8px 14px;background:linear-gradient(90deg,transparent,var(--db-sheet,#FBF7EE) 12px);
- opacity:0;transform:translate(6px,-50%);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
+ content:attr(data-label);position:absolute;left:calc(100% + 10px);top:50%;text-align:left;font:500 13px/1 var(--db-sans,system-ui);letter-spacing:.03em;color:var(--c);
+ padding:8px 14px 8px 12px;background:var(--db-sheet,#FBF7EE);border-left:2px solid var(--c);
+ opacity:0;transform:translate(-6px,-50%);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
 }
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):not([data-label])::after{content:none}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible){opacity:1;animation:lr-wave 1.5s ease-in-out infinite}
