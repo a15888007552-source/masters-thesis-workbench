@@ -28,6 +28,21 @@ def same(n):
         if isinstance(b,Exception):return '打不开 '+n+'：'+str(b)
         time.sleep(6)
     return '线上还是旧的 '+n
+# GitHub 偶尔会把前一版再发布一次。先等线上换成最新的一版，最多等四分钟；一直没换，就说清楚线上是哪一版
+git=lambda *a:subprocess.run(['git','-C',str(ROOT),*a],capture_output=True).stdout
+MAIN=('index.html','shelf-cache.js','app.js')
+def live():
+    got=[get(n) for n in MAIN];return None if any(isinstance(b,Exception) for b in got) else [tidy(b) for b in got]
+want=[tidy((ROOT/n).read_bytes()) for n in MAIN];now=None
+for i in range(17):
+    now=live()
+    if now==want:break
+    time.sleep(15)
+if now and now!=want:
+    name=lambda c:git('log','-1','--format=%h（%s）',c).decode('utf8','replace').strip()
+    for c in git('log','-20','--format=%H').decode().split()[1:]:
+        if [tidy(git('show',c+':'+n)) for n in MAIN]==now:
+            print('网站打得开，但 GitHub 这次发布的是旧的一版 '+name(c)+'，最新的 '+name('HEAD')+' 还没有发布。再推送一次，或在 Actions 里重跑一次 pages build and deployment 就会换上。');sys.exit(1)
 with ThreadPoolExecutor(8) as pool:bad+=[x for x in pool.map(same,sorted(names)) if x]
 # 2 网页和离线清单写的版本号一致。更细的比对在 tools/check_versions.py，推送时由「版本号检查」跑
 kept=dict(re.findall(r"'([\w./-]+)\?v=([\w.-]+)'",listed))
