@@ -155,7 +155,9 @@ function route(){
   if(door18?.open)return;
   if(window._swUpdated&&!document.querySelector('dialog[open],input:focus,textarea:focus,[contenteditable]:focus')){
    window._swUpdated=false;
-   if(sessionStorage.getItem('wb:swReload')!==location.hash){sessionStorage.setItem('wb:swReload',location.hash);location.reload();return}
+   if(sessionStorage.getItem('wb:swReload')!==location.hash){sessionStorage.setItem('wb:swReload',location.hash);
+    // 没解锁、正在看公开原典的人，换版刷新以后接着看，不再挡回门口
+    if(!online18)sessionStorage.setItem('wb:asGuest','1');location.reload();return}
   }
   const r=parse(),key=r.name==='doc'?'doc:'+r.id+':'+(r.P.get('v')||''):location.hash.replace(/[?&]edit=1/,'');
   const go=prevView&&key!==prevView&&!masters122.hopping&&!jump88&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1364,6 +1366,8 @@ async function prompt18(){
  if(full)history.replaceState(null,'',location.pathname+location.search+'#/nav');
  let cached;try{cached=sessionStorage.getItem(session18)}catch{}
  let device;try{device=await sessionDB('get',device19)}catch{}
+ let guest=false;try{guest=sessionStorage.getItem('wb:asGuest')==='1';sessionStorage.removeItem('wb:asGuest')}catch{}
+ if(guest&&!full&&!device&&!cached){setLibrary();route();return}
  const panel=h('dialog',{class:'library-door','aria-labelledby':'key-title'});door18=panel;
  const input=h('input',{type:'password',id:'wb-pass',autocapitalize:'none',autocomplete:'current-password',required:true,placeholder:'输入密码或 AI 密钥','aria-label':'工作台密码'});
  const see=btn('显示',()=>{let hidden=input.type==='password';input.type=hidden?'text':'password';see.textContent=hidden?'隐藏':'显示';input.focus()});
@@ -4439,7 +4443,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
 
  function pageAnchor(pgNum){
   // 这一页没有单独的段落时，停在它前面最近的一页
-  for(let n=+pgNum||1;n>0;n--){const el=[...article.querySelectorAll(`[data-page="${n}"]`)].find(x=>!x.closest('.pp-back'));if(el)return el}
+  for(let n=+pgNum||1;n>0;n--){const el=[...article.querySelectorAll(`[data-page="${n}"]`)].find(x=>!x.closest('.pp-back')&&x.style.display!=='none');if(el)return el}
   return article.querySelector('p,h2,h3')||article
  }
 
@@ -4769,8 +4773,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  if(d.id==='m-p424'){
-  if(!document.getElementById('fuggi424-css'))document.head.append(h('link',{rel:'stylesheet',id:'fuggi424-css',href:'listen/fuggi424/fuggi.css?v=1'}));
-  import('./listen/fuggi424/fuggi.js?v=room1').then(api=>{
+  if(!document.getElementById('fuggi424-css'))document.head.append(h('link',{rel:'stylesheet',id:'fuggi424-css',href:'listen/fuggi424/fuggi.css?v=2'}));
+  import('./listen/fuggi424/fuggi.js?v=room2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:fuggi424'),at:Number(r.P.get('fuggi')),cue:Number(r.P.get('cue'))});
    place()
@@ -4787,8 +4791,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }).catch(()=>{});
  if(d.id==='m-p20'){
-  if(!document.getElementById('key20-css'))document.head.append(h('link',{rel:'stylesheet',id:'key20-css',href:'listen/key20/tonal.css?v=1'}));
-  import('./listen/key20/tonal.js?v=room1').then(api=>{
+  if(!document.getElementById('key20-css'))document.head.append(h('link',{rel:'stylesheet',id:'key20-css',href:'listen/key20/tonal.css?v=2'}));
+  import('./listen/key20/tonal.js?v=room2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:key20'),at:Number(r.P.get('tonal')),cue:Number(r.P.get('cue'))});
    place()
@@ -7322,4 +7326,4 @@ initRT();
   }).observe(root,{childList:true,subtree:true});
 })();
 /* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
-import('./listen/room.js?v=room7').then(m=>m.watch()).catch(()=>{});
+import('./listen/room.js?v=room8a').then(m=>m.watch()).catch(()=>{});

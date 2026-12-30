@@ -224,12 +224,24 @@ export function dress(dlg){
  if(slug)sheet.dataset.piece=slug;
 
  /* —— 时间带的刻度与分段 —— */
+ /* 段落按真实时长分宽窄，窄得写不下名字的记下来，由样式决定怎么露出全名 */
+ function fit(){
+  const list=jumpBtns.filter(b=>!b.hidden);if(!list.length||!marks.clientWidth)return;
+  for(const b of list){delete b.dataset.cut;delete b.dataset.flip}
+  const wideAll=marks.clientWidth,x0=marks.getBoundingClientRect().left;
+  const got=list.map(b=>{const c=getComputedStyle(b),pad=parseFloat(c.paddingLeft)+parseFloat(c.paddingRight);return [b,b.scrollWidth,b.clientWidth,b.getBoundingClientRect().left-x0,pad]});
+  for(const [b,need,has,x,pad] of got){
+   b.dataset.name=text(b);if(!b.title)b.title=text(b);
+   if(need<=has+1)continue;
+   b.dataset.cut=has-pad<40?'thin':'part';if(x+need+6>wideAll)b.dataset.flip='1'
+  }
+ }
  let sig='',dur=0,fine=true,w0=0,w1=0;const wide=()=>w1-w0>0?w1-w0:dur;
  function layout(){
   dur=isFinite(audio.duration)&&audio.duration>0?audio.duration:0;
   const ms=(call('marks',null)||[]).filter(m=>isFinite(m.t)),cs=call('cues',null)||[];
   const shown=jumpBtns.filter(b=>!b.hidden),sp=call('span',null),cut=!!(sp&&sp[1]>sp[0]);w0=cut?sp[0]:0;w1=cut?sp[1]:dur;
-  const s=[audio.currentSrc,dur.toFixed(2),w0,w1,ms.map(m=>m.t).join(),cs.length,shown.length].join('|');
+  const s=[audio.currentSrc,dur.toFixed(2),w0,w1,ms.map(m=>m.t).join(),cs.length,shown.map(text).join('/')].join('|');
   if(s===sig)return;sig=s;fine=dur<90;
   const end=cut?w1:dur||cs.at?.(-1)||ms.at?.(-1)?.t||0;
   if(ms.length&&ms.length===shown.length&&end>0){
@@ -242,6 +254,7 @@ export function dress(dlg){
       for(const m of ms){if(m.t<=w0)continue;const i=E('i','lr-cut');i.style.left=(m.t-w0)/(end-w0)*100+'%';ticks.append(i)}
    ticks.dataset.grain=bar?'bar':'beat'
   }
+  fit()
  }
  /* —— 状态同步 —— */
  let axSig='';
@@ -254,7 +267,7 @@ export function dress(dlg){
    (a.side==='hear'?hearAxes:seeAxes).append(g)
   }
  }
- const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth)b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px')};
+ const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth){b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px');if(b.offsetHeight)b.style.setProperty('--lr-ar',(b.offsetWidth/b.offsetHeight).toFixed(4))}};
  let laneSig=null;
  function paintLane(){
   if(!lane)return;const src=rows.find(r=>r.getAttribute('aria-pressed')==='true')?.querySelector('.f-track');
@@ -319,6 +332,7 @@ export function dress(dlg){
  on(dlg,'close',()=>{shut();cancelAnimationFrame(raf);raf=0;delete dlg.dataset.state});
  const gone=new MutationObserver(()=>{if(!dlg.isConnected){off.abort();mo.disconnect();pm.disconnect();gone.disconnect();cancelAnimationFrame(raf)}});
  gone.observe(dlg.parentNode||document.body,{childList:true});
+ if(jumpBtns.length&&typeof ResizeObserver==='function'){let w=0;const ro=new ResizeObserver(()=>{if(marks.clientWidth!==w){w=marks.clientWidth;fit()}});ro.observe(marks);off.signal.addEventListener('abort',()=>ro.disconnect())}
  refresh();
  return {refresh}
 }

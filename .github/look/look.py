@@ -92,6 +92,7 @@ def listen(b,k,n):
             if not t.evaluate("()=>!!kit.D()"):say('   没打开');flush(t,'');continue
             t.evaluate("()=>kit.ratio(kit.D())");v=t.evaluate("()=>kit.play()");look(t,'L-'+m['name'])
             for x in t.evaluate("()=>kit.drive()"):say('   ',x)
+            for x in t.evaluate("()=>kit.tour()"):say('   ',x)
             t.keyboard.press('Escape');t.wait_for_timeout(200)
             if t.evaluate("()=>!!document.querySelector('dialog[open]')"):say('    按 Esc 关不掉')
         except Exception as e:say('   出错',str(e).splitlines()[0][:300])

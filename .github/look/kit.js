@@ -43,9 +43,16 @@ async function drive(){const out=[],d=D(),q=s=>[...d.querySelectorAll(s)].filter
  const turn=q('.lr-turn');if(turn.length===2){const before=d.querySelector('.b-hit[aria-pressed=true]');turn[1].click();await sleep(250);turn[1].click();await sleep(250);ok(d.querySelector('.b-hit[aria-pressed=true]')!==before||turn[1].disabled,'下一处没有动');turn[0].click();await sleep(150)}
  const hits=q('.b-hit');if(hits.length>2){const t=T();hits.at(-1).click();await sleep(300);ok(hits.at(-1).getAttribute('aria-pressed')==='true','点谱面最后一格没有亮')}
  for(const b of q('.lr-loops .lr-t,.lr-twins .lr-t,.lr-layer')){b.click();await sleep(140);b.isConnected&&b.click();await sleep(100)}
+ const zb=q('.lr-tools .lr-t').find(b=>/放大|还原/.test(b.textContent)),sw=()=>Math.round(q('.b-score')[0]?.offsetWidth||0);if(zb&&sw()){const w=sw();zb.click();await sleep(350);const z=sw();ok(z>w*1.02,'放大谱面没有变大 '+w+' → '+z);let p=q('.b-score')[0];while(p&&p!==d&&!(p.scrollWidth>p.clientWidth+2&&/auto|scroll/.test(getComputedStyle(p).overflowX)))p=p.parentElement;if(z>innerWidth)ok(p&&p!==d,'放大后不能左右滚');zb.click();await sleep(300);ok(Math.abs(sw()-w)<w*.03,'还原后大小不对 '+w+' → '+sw())}
  A().pause();await sleep(120);ok(pb.getAttribute('aria-label')==='播放','暂停后按钮没变回播放');
  return out}
-return{sleep,h,draw,png,wav,pack,audit,ratio,mount,unmount,play,drive,D,A,vis,say,
+// 把每一段都点一遍，只记谱面太小、看不到、卡片被裁而滚不动
+async function tour(){const out={},d=D(),sel=d.querySelector('.lr-hold select');const n=sel?sel.options.length:0,tabs=[...d.querySelectorAll('.lr-tab')].filter(vis),N=Math.min(24,Math.max(n>1?n:0,tabs.length));
+ for(let i=0;i<N;i++){if(n>1){sel.selectedIndex=i;sel.dispatchEvent(new Event('change',{bubbles:true}))}else tabs[i].click();await sleep(260);await ratio(d);await sleep(60);
+  for(const x of audit(d))if(/谱面|出屏|重叠|压/.test(x))(out[x.replace(/「.*?」|[\d.×-]+|,/g,'').trim()]??=[]).push((i+1)+': '+x);
+  const st=d.querySelector('.b-stage');if(st&&!st.querySelector('.q-pane,.bw-window')&&st.scrollHeight>st.clientHeight+4&&!/auto|scroll/.test(getComputedStyle(st).overflowY))(out['卡片滚不动']??=[]).push(i+1)}
+ return Object.entries(out).map(([k,v])=>'逐段 '+k+' ×'+v.length+'，如 '+v[0])}
+return{tour,sleep,h,draw,png,wav,pack,audit,ratio,mount,unmount,play,drive,D,A,vis,say,
  theme:t=>{document.documentElement.dataset.theme=t},
  // 通用播放器的假数据包
  async paper(doc,shape){unmount();const rec=await import(base+'listen/recordings-v1.js?v=t'),pl=await import(base+'listen/paper/player.js?v=t'),id=rec.datasets[doc].id,m=await shape(this,id,doc);const parts=[new TextEncoder().encode(JSON.stringify(m.m)),...m.images,m.audio];const node=document.querySelector('.mp-bar'),article=document.querySelector('.mp-paper');off=pl.mount({node,article,h,doc,stamp:'t'+Math.random(),load:async()=>rec.parseListening(pack(parts),doc),at:NaN,cue:NaN,page:NaN});for(let t=0;t<80&&!document.querySelector('.paper-in');t++)await sleep(100);document.querySelector('.v-open').click();for(let t=0;t<50&&!D();t++)await sleep(100);await sleep(500);return{n:document.querySelectorAll('.paper-in').length}}
