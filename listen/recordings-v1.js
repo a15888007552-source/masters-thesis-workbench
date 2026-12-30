@@ -1,0 +1,170 @@
+// Data layer only. The caller supplies the workbench's authenticated open(bytes, label).
+export const datasets = Object.freeze({
+  'm-p12': Object.freeze({id:'bach12', file:'./bach12/prelude.bin?v=1'}),
+  'm-p186': Object.freeze({id:'part186', file:'./part186/listen.bin?v=1'}),
+  'm-p314': Object.freeze({id:'temp314', file:'./temp314/listen.bin?v=1'}),
+  'm-p13': Object.freeze({id:'meyer13', file:'./meyer13/listen.bin?v=1'}),
+  'm-p15': Object.freeze({id:'reti15', file:'./reti15/listen.bin?v=1'}),
+  'm-p128': Object.freeze({id:'motto128', file:'./motto128/listen.bin?v=1'}),
+  'm-p114': Object.freeze({id:'reverse114', file:'./reverse114/listen.bin?v=1'}),
+  'm-p118': Object.freeze({id:'verse118', file:'./verse118/listen.bin?v=1'}),
+  'm-p82': Object.freeze({id:'ars82', file:'./ars82/listen.bin?v=1'}),
+  'm-p110': Object.freeze({id:'voir110', file:'./voir110/listen.bin?v=1'}),
+  'm-p86': Object.freeze({id:'maria86', file:'./maria86/listen.bin?v=1'}),
+  'm-p87': Object.freeze({id:'mass87', file:'./mass87/listen.bin?v=1'}),
+  'm-p106': Object.freeze({id:'thesis106', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/cb/cbe21aed150cf998d04fe3467ea1028c3549b00746364fc638bb831461873b47.bin', size:24860230}),
+  'm-p99': Object.freeze({id:'chantilly99', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/3c/3c5df6eabf3b406e77e93ddf8928aec58b2f8828f580187691a7a70e241208a7.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/3c/3c5df6eabf3b406e77e93ddf8928aec58b2f8828f580187691a7a70e241208a7.bin', size:24629602}),
+  'm-p50': Object.freeze({id:'tradition50', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/94/94877fe445bfe69c4071084e8dab30925c13e4689967db37f2d0678590d25579.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/94/94877fe445bfe69c4071084e8dab30925c13e4689967db37f2d0678590d25579.bin', size:21248274}),
+  'm-p187': Object.freeze({id:'colour187', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/68/681163395e32ce66b26e6470100ff56cc24344f267e0df75d1a013b85bf25804.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/68/681163395e32ce66b26e6470100ff56cc24344f267e0df75d1a013b85bf25804.bin', size:5657679}),
+  'm-p11': Object.freeze({id:'axis11', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/84/84fb76c5a07c609dbb9a649fb0882c720368fa0b0fc5f68c23b4a7a469f9c6b6.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/84/84fb76c5a07c609dbb9a649fb0882c720368fa0b0fc5f68c23b4a7a469f9c6b6.bin', size:1701274}),
+  'm-p225': Object.freeze({id:'entropy225', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/31/31f4212718219667c5d71f3ff638c1b009c5ee9d26224228e2aed22bab7a7623.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/31/31f4212718219667c5d71f3ff638c1b009c5ee9d26224228e2aed22bab7a7623.bin', size:5337704}),
+  'm-p348': Object.freeze({id:'hearing348', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/0c/0c1e29dc360aec3a7f8aa4d25e92b633ee091f2e1862b067e774c3b84819f737.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/0c/0c1e29dc360aec3a7f8aa4d25e92b633ee091f2e1862b067e774c3b84819f737.bin', size:2604946}),
+  'm-p136': Object.freeze({id:'poetics136', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/64/641fc5fc5c117e082fc3e08332d9bc300950fa27a3a137082f9f8cfdf541e5f6.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/64/641fc5fc5c117e082fc3e08332d9bc300950fa27a3a137082f9f8cfdf541e5f6.bin', size:2264532}),
+  'm-p169': Object.freeze({id:'rows169', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/fa/fa566832e4d64460088d2c8b95d74c9738261ba3d9754549b3a28cbc5cc78184.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/fa/fa566832e4d64460088d2c8b95d74c9738261ba3d9754549b3a28cbc5cc78184.bin', size:7831485}),
+  'm-p431': Object.freeze({id:'keys431', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/e2/e2fc5d485dd3f8cbf86b93422c19cd598dbd582c339e08d6b1d5b960b63884ec.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/e2/e2fc5d485dd3f8cbf86b93422c19cd598dbd582c339e08d6b1d5b960b63884ec.bin', size:11166878}),
+  'm-p430': Object.freeze({id:'keys430', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/2d/2de761d743780147cd74006c8fa889acec8c9724e7e42836e4af6f0c15864247.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/2d/2de761d743780147cd74006c8fa889acec8c9724e7e42836e4af6f0c15864247.bin', size:23387057}),
+  'm-p428': Object.freeze({id:'layers428', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/2a/2a3bf8c2365cf02098c5f9118c455a076019a21f81b23645d6c2b10cbc1b68ac.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/2a/2a3bf8c2365cf02098c5f9118c455a076019a21f81b23645d6c2b10cbc1b68ac.bin', size:15986073}),
+  'm-p425': Object.freeze({id:'rhetoric425', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/cd/cd51282d67b581ca791f281714d857c8bd72ff2f7cb7c479f283ac4da89a0f9f.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/cd/cd51282d67b581ca791f281714d857c8bd72ff2f7cb7c479f283ac4da89a0f9f.bin', size:25016261}),
+  'm-p426': Object.freeze({id:'forms426', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/4e/4ec4dd488547e3ae52b53c4d39c13ca1f7e82ba9c0baceec35eb265d61a95e88.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/4e/4ec4dd488547e3ae52b53c4d39c13ca1f7e82ba9c0baceec35eb265d61a95e88.bin', size:27111345}),
+  'm-p433': Object.freeze({id:'colour433', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/48/48f5d2189611d16e6b7548e9954fea412b7c8f6afc39eaa6363f048a9fecff32.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/48/48f5d2189611d16e6b7548e9954fea412b7c8f6afc39eaa6363f048a9fecff32.bin', size:9891266}),
+  'm-p432': Object.freeze({id:'rhythm432', file:'https://a15888007552-source.github.io/thesis-listen-0/packs/bc/bc455d89cb446938e459c6d8e288446249b165621194f0cf447a02cc8e0549e4.bin', mirror:'https://raw.githubusercontent.com/a15888007552-source/thesis-listen-0/main/packs/bc/bc455d89cb446938e459c6d8e288446249b165621194f0cf447a02cc8e0549e4.bin', size:15241479})
+});
+
+// New packs share the reader's access rules. Each address points to the same sealed bytes.
+async function downloadPack(file, size, signal) {
+  signal?.throwIfAborted();
+  if(!size){
+    const res=await fetch(new URL(file,import.meta.url),{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!res.ok)throw Error('Listening data HTTP '+res.status);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+  const ctrl=new AbortController();
+  const stop=()=>ctrl.abort(signal.reason);
+  signal?.addEventListener('abort',stop,{once:true});
+  let timer,reader;
+  const active=()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>ctrl.abort(new Error('Listening data timeout')),45000);
+  };
+  try {
+    active();
+    const res=await fetch(new URL(file,import.meta.url),{
+      signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'
+    });
+    if(!res.ok)throw Error('Listening data HTTP '+res.status);
+    if(!res.body){
+      const buf=new Uint8Array(await res.arrayBuffer());
+      if(buf.length!==size)throw Error('Listening data size');
+      return buf;
+    }
+    const buf=new Uint8Array(size);
+    reader=res.body.getReader();
+    let pos=0;
+    while(true){
+      active();
+      const {value,done}=await reader.read();
+      if(done)break;
+      if(pos+value.length>size)throw Error('Listening data size');
+      buf.set(value,pos);
+      pos+=value.length;
+    }
+    if(pos!==size)throw Error('Listening data size');
+    return buf;
+  } catch(e) {
+    ctrl.abort();
+    throw e;
+  } finally {
+    reader?.releaseLock();
+    clearTimeout(timer);
+    signal?.removeEventListener('abort',stop);
+  }
+}
+
+export async function loadListening(doc,{open,signal}={}) {
+  if(!Object.hasOwn(datasets,doc))throw new RangeError('Unknown listening paper');
+  if(typeof open!=='function')throw new TypeError('Workbench open required');
+  const {id,file,mirror,size}=datasets[doc];
+  let sealed;
+  try {
+    sealed=await downloadPack(file,size,signal);
+  } catch (error) {
+    signal?.throwIfAborted();
+    if(!mirror)throw error;
+    sealed=await downloadPack(mirror,size,signal);
+  }
+  signal?.throwIfAborted();
+  const bytes=await open(sealed,'listen:'+id);
+  signal?.throwIfAborted();
+  return parseListening(bytes,doc);
+}
+
+export function parseListening(payload,doc) {
+  const data=payload instanceof Uint8Array?payload:new Uint8Array(payload);
+  const dv=new DataView(data.buffer,data.byteOffset,data.byteLength);
+  const check=x=>{if(!x)throw Error('Invalid listening data for '+doc)};
+  let offset=0;
+  function part() {
+    check(offset+4<=data.length);
+    const size=dv.getUint32(offset,true);
+    offset+=4;
+    check(size>0 && offset+size<=data.length);
+    const slice=data.subarray(offset,offset+size);
+    offset+=size;
+    return slice;
+  }
+  const m=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(part()));
+  check(m.version===1 && m.paper===doc && m.id===datasets[doc]?.id);
+  const {figures,recording,cues,regions,routes,entries}=m;
+  const images=new Map();
+  figures.forEach((f,i)=>{
+    const v=part();
+    check(f.asset===i&&!images.has(f.id)&&f.width>0&&f.height>0&&v[0]===137&&v[1]===80);
+    images.set(f.id,new Blob([v],{type:'image/png'}));
+  });
+  const audio=new Blob([part()],{type:'audio/mpeg'});
+  check(offset===data.length && recording.asset===images.size && cues.length>0);
+  cues.forEach((c,i)=>check(c.id===i+1 && c.t0===(i?cues[i-1].t1:0) && c.t1>c.t0 && m.quotes[c.quote]));
+  check(cues.at(-1).t1===recording.duration);
+  const byView=new Map();
+  for(const r of regions) {
+    const f=figures.find(f=>f.id===r.figure),[x,y,x2,y2]=r.box;
+    check(f&&x>=0&&y>=0&&x<x2&&y<y2&&x2<=f.width&&y2<=f.height);
+    const first=cues[r.first-1],last=cues[r.last-1];
+    check(first&&last);
+    r.t0??=first.t0;
+    r.t1??=last.t1;
+    check(r.t0>=first.t0&&r.t1<=last.t1&&r.t0<r.t1);
+    if(!byView.has(r.view))byView.set(r.view,[]);
+    byView.get(r.view).push(r);
+  }
+  if(recording.clips) {
+    const tracks=recording.clips;
+    check(tracks[0]?.first===1 && tracks.at(-1).last===cues.length);
+    tracks.forEach((clip,i)=>{
+      check(clip.id===i+1 && (!i||clip.first===tracks[i-1].last+1));
+      check(clip.first<=clip.last && clip.t0===cues[clip.first-1]?.t0 && clip.t1===cues[clip.last-1]?.t1);
+      for(const cue of cues.slice(clip.first-1,clip.last)) {
+        check(cue.clip===clip.id && cue.view===clip.view);
+        check(Math.abs(cue.sourceStart-clip.offset-cue.t0+clip.t0)<.001);
+        check(Math.abs(cue.sourceEnd-clip.offset-cue.t1+clip.t0)<.001);
+        const hit=byView.get(cue.view)?.some(r=>r.first<=cue.id&&r.last>=cue.id);
+        check(cue.unscored?!hit:hit);
+      }
+    });
+  }
+  for(const t of routes)for(const s of t.steps) {
+    check(s.t0===cues[s.first-1]?.t0&&s.t1===cues[s.last-1]?.t1&&s.t0<s.t1);
+    for(let n=s.first;n<=s.last;n++)check((cues[n-1].unscored && cues[n-1].view===s.view) || byView.get(s.view)?.some(r=>r.first<=n&&n<=r.last));
+  }
+  for(const e of entries)check(routes[e.route]&&byView.get(e.view)?.some(r=>r.first<=e.cue&&r.last>=e.cue));
+  check(entries[m.defaultEntry]);
+  function at(time,view) {
+    if(!Number.isFinite(time))throw new TypeError('Time in seconds required');
+    const t=Math.min(recording.duration-1e-6,Math.max(0,time));
+    const cue=cues.find(c=>t<c.t1);
+    view??=cue.view??'foreground';
+    const active=byView.get(view)?.filter(r=>r.t0<=t&&t<r.t1)||[];
+    return {cue,quote:m.quotes[cue.quote],active};
+  }
+  return {manifest:m,audio,images,at};
+}

@@ -329,7 +329,7 @@ export async function mount({node,article,h,open,decodeStage,place}){
  function annotate(id,mark,label,title,activate,cls=''){
   if(!mark)return;
   const b=button('pl-pin '+cls,'',activate);
-  b.dataset.listen=id;b.title=title;b.setAttribute('aria-label',title);b.setAttribute('aria-haspopup','dialog');
+  b.dataset.listen=id;b.dataset.label=label;{const cap=mark.querySelector?.('figcaption')?.textContent.trim(),t=(cap||mark.textContent||'').replace(/\s+/g,' ').trim(),note=cap||(t.length>46?t.slice(0,46)+'…':t);if(note&&note!==label)b.dataset.note=note}b.setAttribute('aria-label',title);b.setAttribute('aria-haspopup','dialog');
   const icon=el('span','pl-icon');
   icon.setAttribute('aria-hidden','true');
   b.append(icon,el('span','pl-label',label));
@@ -372,23 +372,10 @@ export async function mount({node,article,h,open,decodeStage,place}){
  node._placeListening=()=>{
   if(!node.isConnected||!article.offsetWidth)return;
   const paper=article.getBoundingClientRect(),base=margin.getBoundingClientRect(),z=paper.height/article.offsetHeight;
-  const narrow=node.classList.contains('pp-narrow');
-  const occupied=side=>narrow?[]:[...node.querySelectorAll('.pp-'+side+' .pp-note')].map(n=>{
-   const r=n.getBoundingClientRect();return [(r.top-base.top)/z-10,(r.bottom-base.top)/z+10]
-  }).sort((a,b)=>a[0]-b[0]);
-  const left=occupied('left'),right=occupied('right');
-  function free(area,y,size){
-   for(const [start,end] of area)if(y+size>start&&y<end)y=end;
-   return y
-  }
-  const pins=[...sections.values()].map(({mark,b})=>({b,y:(mark.getBoundingClientRect().top-base.top)/z,size:b.offsetHeight+3})).sort((a,b)=>a.y-b.y);
-  for(const {b,y,size} of pins){
-   const l=free(left,y,size),r=narrow?Infinity:free(right,y,size),useRight=r<l,top=Math.min(l,r);
-   b.classList.toggle('pl-right',useRight);
-   b.style.top=top+'px';
-   const side=useRight?right:left;
-   side.push([top,top+size]);side.sort((a,b)=>a[0]-b[0])
-  }
+  /* 入口一律在纸页右边的页边上：谱例的对着谱例正中，段落的对着段首；挨得太近就往下让 */
+  const pins=[...sections.values()].map(({mark,b})=>{const r=mark.getBoundingClientRect(),size=b.offsetHeight,mid=mark.matches('figure')||!!mark.querySelector('img');return {b,size,y:(r.top-base.top)/z+(mid?(r.height/z-size)/2:0)}}).sort((a,b)=>a.y-b.y);
+  let floor=-Infinity;
+  for(const {b,y,size} of pins){const top=Math.max(y,floor);b.classList.remove('pl-right');b.style.top=top+'px';floor=top+size+8}
  };
  new ResizeObserver(()=>requestAnimationFrame(place)).observe(grid);
  node._jumpListening=()=>{

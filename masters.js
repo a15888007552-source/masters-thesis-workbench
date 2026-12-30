@@ -291,7 +291,7 @@ const layouts={
  "m-p202":{"tx":"7d974a0b101940ad","ops":{"27":{"parts":[[0,"x"]]},"28":{"parts":[[0,"x"]]},"29":{"parts":[[0,"x"]]},"30":{"parts":[[0,"x"]]},"31":{"parts":[[0,"x"]]}}},
  "m-p205":{"tx":"9f1393a53a642a5d","ops":{"57":{"parts":[[0,"m"]]}}},
  "m-p210":{"tx":"1df62055e4bb0409","ops":{"9":{"parts":[[730,"p"]]},"12":{"parts":[[837,"p"]]},"18":{"parts":[[1512,"p"]]},"22":{"parts":[[0,"o"]],"fac":[[8,0,52.55,100,62.8,"abstract"]]},"23":{"parts":[[0,"o"]]},"24":{"parts":[[0,"o"]]},"25":{"parts":[[0,"o"]]},"26":{"parts":[[0,"o"]]},"27":{"parts":[[0,"o"]]},"28":{"parts":[[0,"o"]]},"29":{"parts":[[0,"o"]]},"30":{"parts":[[0,"o"]]},"31":{"parts":[[0,"o"]]},"32":{"parts":[[0,"o"]]},"33":{"parts":[[0,"o"]]},"34":{"parts":[[0,"o"]]},"35":{"parts":[[0,"o"]]},"36":{"parts":[[0,"o"]]},"37":{"parts":[[0,"o"]]},"38":{"parts":[[0,"o"]]},"39":{"parts":[[0,"o"]]},"40":{"parts":[[0,"o"]]},"41":{"parts":[[0,"o"]]},"42":{"parts":[[0,"o"]]},"43":{"parts":[[0,"o"]]}}},
- "m-p211":{"tx":"66835b11e3b35eed","ops":{"28":{"parts":[[0,"o"]],"fac":[[6,0,5.7,100,84,"abstract"]]},"29":{"parts":[[0,"o"]]},"30":{"parts":[[0,"o"]]},"31":{"parts":[[0,"o"]]},"32":{"parts":[[0,"o"]],"fac":[[7,0,5.7,100,90,"contents"],[8,0,5.7,100,91,"contents"],[9,0,5.7,100,81,"contents"]]},"33":{"parts":[[0,"o"]]},"34":{"parts":[[0,"o"]]},"35":{"parts":[[0,"o"]]},"36":{"parts":[[0,"o"]]},"37":{"parts":[[0,"o"]]},"38":{"parts":[[0,"o"]]},"39":{"parts":[[0,"o"]]},"40":{"parts":[[0,"o"]]},"41":{"parts":[[0,"o"]]},"42":{"parts":[[0,"o"]]},"43":{"parts":[[0,"o"]]},"44":{"parts":[[0,"o"]]},"45":{"parts":[[0,"o"]]},"46":{"parts":[[0,"o"]]},"47":{"parts":[[0,"o"]]},"265":{"parts":[[0,"p"]]},"621":{"parts":[[0,"p"]]},"1047":{"parts":[[0,"p"]]}}},
+ "m-p211":{"tx":"66835b11e3b35eed","ops":{"28":{"parts":[[0,"o"]],"fac":[[6,0,5.7,100,84,"abstract"]]},"29":{"parts":[[0,"o"]]},"30":{"parts":[[0,"o"]]},"31":{"parts":[[0,"o"]]},"32":{"parts":[[0,"o"]],"fac":[[7,0,5.7,100,90,"contents"],[8,0,5.7,100,91,"contents"],[9,0,5.7,100,81,"contents"]]},"33":{"parts":[[0,"o"]]},"34":{"parts":[[0,"o"]]},"35":{"parts":[[0,"o"]]},"36":{"parts":[[0,"o"]]},"37":{"parts":[[0,"o"]]},"38":{"parts":[[0,"o"]]},"39":{"parts":[[0,"o"]]},"40":{"parts":[[0,"o"]]},"41":{"parts":[[0,"o"]]},"42":{"parts":[[0,"o"]]},"43":{"parts":[[0,"o"]]},"44":{"parts":[[0,"o"]]},"45":{"parts":[[0,"o"]]},"46":{"parts":[[0,"o"]]},"47":{"parts":[[0,"o"]]},"265":{"parts":[[0,"p"]]},"621":{"parts":[[0,"p"]]},"1047":{"parts":[[0,"p"]]},"104":{"parts":[[0,"o"]]},"138":{"parts":[[0,"o"]]},"148":{"parts":[[0,"o"]]},"173":{"parts":[[0,"o"]]},"218":{"parts":[[0,"o"]]},"346":{"parts":[[0,"o"]]},"519":{"parts":[[0,"o"]]},"908":{"parts":[[0,"o"]]},"1009":{"parts":[[0,"o"]]}}},
  "m-p214":{"tx":"8c6aaf9e8be0d7a9","ops":{"54":{"spaces":[97,105,107,141,143,150,156,161,163]}}},
  "m-p220":{"tx":"2d6203e60f10b70a","ops":{"2":{"spaces":[70,78,80,87,246,299]},"6":{"spaces":[120,130,133,135,206,217,221,223,234,275,278,284,287,292,296,322,328,394,397,403,405]},"13":{"spaces":[43,46,52,55,60,64]},"25":{"spaces":[91,97,107,113,116,121,137,142,146,156,161,170,171,247,250,256,258,301,303,306,309,312,326,329,343,350,360,364,374]}}},
  "m-p222":{"tx":"392fb85089ca2028","ops":{"24":{"parts":[[0,"k"]]},"25":{"parts":[[0,"c"]]},"20":{"parts":[[0,"a"]]},"21":{"parts":[[0,"a"]]},"22":{"parts":[[0,"a"]]},"23":{"parts":[[0,"a"]]},"32":{"parts":[[0,"o"]],"fac":[[6,0,8,100,84,"contents"]]},"33":{"parts":[[0,"o"]]}}},
@@ -337,16 +337,17 @@ const layouts={
  "m-p95":{"tx":"f0566afcd3102b79","ops":{"72":{"parts":[[0,"v"]]},"74":{"parts":[[0,"v"]]},"75":{"parts":[[0,"v"]]},"77":{"parts":[[0,"v"]]},"92":{"parts":[[0,"o"]]}}},
  "m-p97":{"tx":"3ada6e142d3bfe06","ops":{"9":{"parts":[[0,"o"]]}}},
  "m-p103":{"tx":"ebd96cd73bbd3c5c","ops":{"63":{"parts":[[0,"p"]]}}},
- "m-p106":{"tx":"8edcdc4246b284a9","ops":{"1610":{"parts":[[0,"o"]]}}},
+ "m-p106":{"tx":"8edcdc4246b284a9","ops":{"1610":{"parts":[[0,"o"]]},"1344":{"parts":[[0,"o"]]}}},
  "m-p122":{"tx":"a1a21cce7b23fdbe","ops":{"35":{"parts":[[0,"p"]]}}},
  "m-p176":{"tx":"8e5282a5be77dd09","ops":{"8":{"parts":[[0,"p"]]}}},
  "m-p206":{"tx":"1d1d27c244ef6ab1","ops":{"48":{"parts":[[0,"o"],[55,"h"]]}}},
- "m-p318":{"tx":"8a77259d01f9854c","ops":{"153":{"parts":[[0,"o"]]},"154":{"parts":[[0,"p"]]}}},
+ "m-p318":{"tx":"8a77259d01f9854c","ops":{"154":{"parts":[[0,"p"]]}}},
  "m-p319":{"tx":"50e9b061a2c1e266","ops":{"20":{"parts":[[0,"p"]]}}},
  "m-p322":{"tx":"42939e5f08ebaa9a","ops":{"29":{"parts":[[0,"p"]]}}},
  "m-p350":{"tx":"9a3cca13eb3c2dac","ops":{"37":{"parts":[[0,"o"]]}}},
  "m-p352":{"tx":"2524dd77f4b4f07b","ops":{"16":{"parts":[[0,"p"]]}}},
- "m-p448":{"tx":"dc98aa59f1f38b80","ops":{"31":{"parts":[[0,"p"]]},"105":{"parts":[[0,"p"]]},"139":{"parts":[[0,"p"]]}}}
+ "m-p448":{"tx":"dc98aa59f1f38b80","ops":{"31":{"parts":[[0,"p"]]},"105":{"parts":[[0,"p"]]},"139":{"parts":[[0,"p"]]}}},
+ "m-p94":{"tx":"681abfe099b7dd4f","ops":{"44":{"parts":[[0,"p"]]}}}
 };
 /* 英文摘要不显示。逐篇核对过的块：a-b 整段去掉，a.n 从第 n 个字起去掉，前面带 n、r、i 的是注释、文献、信息；开头是文字版本 */
 const english={
@@ -467,8 +468,8 @@ const joins={
  "m-p9":"f87049b9 45=47:0-129+45 47=47:129-",
  "m-p12":"41fb2e3f 15=15:0-338 16=16+15:338-",
  "m-p14":"5ad5c7ce 15=16+15 16= 28=29:0-88+28 29=29:88-",
- "m-p15":"0170192a 47=47+49 49= 65=65+68 68=",
- "m-p17":"f57776fe 40=41:0-111+40 41=41:111-",
+ "m-p15":"0170192a 47=47+49 49= 65=65+68 68= 18=18:1-",
+ "m-p17":"f57776fe 40=41:0-111+40 41=41:111- 11=11:1-",
  "m-p18":"f7685821 15=16:0-16+15 16=16:16-",
  "m-p20":"db0202f9 83=84:0-79+83 84=84:79-",
  "m-p22":"6ab3b1bb 7=8:0-55+7 8=8:55-",
@@ -506,7 +507,7 @@ const joins={
  "m-p102":"e69842ff 14=15:0-40+14 15=15:40-",
  "m-p103":"ebd96cd7 7=7:277-320+7:0-277+7:320- 42=43:0-44+42 43=43:44- 75=76:0-44+75 76=76:44-",
  "m-p106":"8edcdc42 558=558+559 559= 1525=1525+1526+1527+1528 1526= 1527= 1528= 1609=1609+1611 1611=",
- "m-p108":"ca16aa2c 41=43:0-88+41 43=43:88- 58=59:0-70+58 59=59:70- 87=87:459-476+87:0-459+87:476- 66=66:0-17+66:34-41 88=88:0-19+88:38-41",
+ "m-p108":"ca16aa2c 41=43:0-88+41 43=43:88- 58=59:0-70+58 59=59:70- 87=87:459-476+87:0-459+87:476- 66=66:0-17+66:34-41 88=88:0-19+88:38-41 49=49:0-5+49:12-19 61=61:0-18 86=86:0-11 91=91:0-12 93=93:0-12 95=95:0-13 98=98:0-13",
  "m-p109":"33cec77a 24=24:0-92 25=25:0-52+24:92-/25:52- 34=35:0-16+34 35=35:16-",
  "m-p110":"fe517b0e 52=52:0-147+54/c52:147- 54= 90=90:0-58+94 94=90:58-",
  "m-p111":"c1aef023 0=0:24-+0:0-24 10=12:0-50+10 12=12:50-",
@@ -543,7 +544,7 @@ const joins={
  "m-p197":"725b4c54 2=2:0-374+@1.33+2:374- 6=6:0-305+@2.49+6:305- 10=10:0-55+@2.96+10:55- 22=22:0-156+@4.82+22:156- 26=26:0-322+@5.55+26:322-",
  "m-p198":"819e7144 6=6:493-527+6:0-493+6:527- 57=60:0-54+57 60=60:54-",
  "m-p202":"7d974a0b 21=22:0-98+21 22=22:98-",
- "m-p211":"66835b11 549= 550=549+550:3-",
+ "m-p211":"66835b11 549= 550=549+550:3- 195=195:2- 213=213:2- 233=233:2- 242=242:2- 248=248:2- 258=258:2- 274=274:2- 301=301:2- 391=391:3- 395=395:3- 422=422:3- 555=555:3- 576=576:3- 588=588:3- 957=957:3- 965=965:3- 1085=1085:3-",
  "m-p222":"392fb850 189=189:0-33+191:0-70+193/c189:33-/c191:70- 191= 193= 195=195:0-115+197/c195:115- 197=",
  "m-p226":"2d8bca9d 14=14:0-251/14:343- 18=18:0-88+14:251-343+18:88-",
  "m-p231":"1ba0bc84 6=6:0-22+7+8 7= 8= 12=12+13 13= 16=16+17 17= 19=19+20 20= 21=21+22 22= 30=30+31+32 31= 32= 39=39+41 41= 47=47+48 48= 59=59+60 60= 61=61+62 62= 64=64+65 65= 70=70+71 71=",
@@ -560,7 +561,7 @@ const joins={
  "m-p330":"0bfd02fc 4=5:0-15+4 5=5:15-",
  "m-p334":"07c532a3 4=4:0-497 5=5:0-20+4:497-/5:20- 26=26:0-89+@7.90+26:89-",
  "m-p338":"effbdd0e 43=43:0-17+@7.44+43:17-",
- "m-p340":"704a7a9e 11=11:0-349+14:44-67+11:349- 12=13:0-67+12 13=13:67- 14=14:0-44+14:67- 28=29:0-115+28 29=29:115- 36=37:0-132+36 37=37:132- 41=43:0-163+41 43=43:163- 45=45:0-112+47:224-247+45:112- 47=47:0-224+47:247-",
+ "m-p340":"704a7a9e 11=11:0-349+14:44-67+11:349- 12=13:0-67+12 13=13:67- 14=14:0-44+14:67- 28=29:0-115+28 29=29:115- 36=37:0-132+36 37=37:132- 41=43:0-163+41 43=43:163- 45=45:0-112+47:224-247+45:112- 47=47:0-224+47:247- 42=42:1-",
  "m-p341":"6cf7a9df 43=44:0-172+43 44=44:172- 58=59:0-78+58 59=59:81-",
  "m-p342":"527768f6 13=13:0-42+@2.82+13:42- 34=34:0-20+@4.53+34:20- 47=47:0-20+@6.33+47:20- 57=57:0-476+@7.41+57:476-",
  "m-p343":"79d145a5 7=9:0-22+7 9=9:22-",
@@ -604,8 +605,8 @@ const joins={
  "m-p462":"f40dc3f4 10=10:0-44+14:382-409+14:432-454+10:44- 14=14:0-382+14:409-432+14:454-+15+16+17+18+19+20+21+22+23+24+25 15= 16= 17= 18= 19= 20= 21= 22= 23= 24= 25= 27=27+28+29+30+31+32+33+34+35+36+37+38+39+40+41+42+43+44+45+46 28= 29= 30= 31= 32= 33= 34= 35= 36= 37= 38= 39= 40= 41= 42= 43= 44= 45= 46= 48=48+49+50+51+57:584-612+53 49= 50= 51= 52= 53= 57=57:0-584+57:612-+58+59+60 58= 59= 60=",
  "m-p466":"0f5efc4d 7=8+7 8= 32=33+32 33=",
  "m-p467":"319ed56d 5=5:0-59+10:0-21+5:59-100+12:20-41+5:100- 6=6:0-19+6:33- 10=48:20-39+10:21-+11 11= 12=12:0-20+12:42-+13 13= 14=14+15+6:19-33 15= 16=16+17+18+19+20+21+22+23+24+25+26+27+28+29+30+31+32+33+34+35+36+37+38+39+40+41+42+43+44+45+46+47+48:0-20+48:39- 17= 18= 19= 20= 21= 22= 23= 24= 25= 26= 27= 28= 29= 30= 31= 32= 33= 34= 35= 36= 37= 38= 39= 40= 41= 42= 43= 44= 45= 46= 47= 48= 50=50:0-705+50:720- 54=54+50:705-720 49=49:0-85",
- "m-p469":"dd59fd8a 65=65+66+67 66= 67=",
- "m-p470":"1bb53600 135=135+138 138= 144=144+146 146= 158=158+160 160=",
+ "m-p469":"dd59fd8a 65=65+66+67 66= 67= 36=36:1- 46=46:1-",
+ "m-p470":"1bb53600 135=135+138 138= 144=144+146 146= 158=158+160 160= 86=86:1-",
  "m-p221":"c1d328dc 31=31+33 33= 32=",
  "m-p438":"808d0960 9=9+10 10=",
  "m-p465":"dbad771b 0=0+1 1=",
@@ -617,16 +618,19 @@ const joins={
  "m-p444":"4aaf55c0 12=12:0-131+'。——+13 13=",
  "m-p456":"efc20a7d 35=35+@15.16 37=@15.20+37",
  "m-p201":"3b0a3403 8=8:0-287",
- "m-p307":"1781d2fb 16=16:0-741",
+ "m-p307":"1781d2fb 16=16:0-741 25=25:1-",
  "m-p308":"46f9896b 10=10:0-393",
  "m-p309":"f5c7d24f n1=n1+42 42=",
- "m-p107":"27725754 0= 1=a:0-208/a:208-+1 a="
+ "m-p107":"27725754 0= 1=a:0-208/a:208-+1 a=",
+ "m-p121":"1afa0625 84=84:1-",
+ "m-p310":"7f70e424 27=27:1-"
 };
 const half=t=>t.replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
 /* 注释错位的三篇：补回漏掉的脚注，正文注号重新对上 */
 const remark=(X,f)=>{const go=b=>({...b,...(Array.isArray(b.t)&&{t:b.t.map(([p,t])=>[p,f(p,t)])}),...(b.more&&{more:b.more.map(go)})});X.blocks=X.blocks.map(go)};
 const numbered=(t,f)=>t.replace(/\x01n(\d+)\|([^\x02]*)\x02/g,(_,i,s)=>'\x01n'+f(+i,s)+'\x02');
 const renote={
+ 'm-p211':X=>{if(X.blocks[881]?.t==='0')X.blocks[881].t='O';if(X.blocks[968]?.t==='0')X.blocks[968].t='O'},
  'm-p107':X=>remark(X,(p,t)=>p===1?t.replace('①','\x01n0|①\x02').replace('②','\x01n1|②\x02'):t),
  'm-p229':(X,N,B)=>{
   const t=B[5].t.map(x=>x[1]).join(''),own=t.slice(t.indexOf('\x01n6|⑦\x02')+6);
@@ -774,6 +778,94 @@ function readingOrder(d,m,X){
  return {plan,main,other,notes,refs,extra}
 }
 
+/* 学位论文：封面、声明、目录不当正文排。封面收成一段小字的题名页，栏目和内容分开；目录排成题目对页码 */
+function thesisFront(art,m){
+ if(!/(博士|硕士)(学位)?论文/.test(m.j||''))return;
+ const kids=[...art.children].filter(c=>c.dataset.page),body=kids.findIndex(c=>c.tagName==='H2');
+ if(body<1)return;
+ const head=kids.slice(0,body),txt=c=>c.textContent.replace(/\s+/g,' ').trim(),isH=c=>/^H[23]$/.test(c.tagName);
+ const START=/^(摘\s*要|论文提要|内容提要|中文文摘|英文文摘|abstract|关键词|献给)/i,DECL=/原创性声明|独创性声明|使用授权|授权书|授权的说明/,TOC=/^(目\s*录|contents)$/i;
+ const LAB=/(Title(?=[ \u4e00-\u9fff])|学校代码|单位代码|学校编号|图书分类号|学号|论文题目|作者姓名|学科专业|研究方向|指导教师|提交答辩时间|修改定稿时间|论文提交日期|论文评阅人|论文答辩日期|答辩委员会主席|学位授予单位|学位授予日期|申请学位级别|导师姓名职称|专业名称|评阅人)[：:]?|(学科|专业方向|专业|作者|导师|完成时间)[：:]/g;
+ const size={};for(const c of head)size[c.dataset.page]=(size[c.dataset.page]||0)+txt(c).length;
+ const first=head[0].dataset.page,cover=!head.some(c=>c.dataset.page===first&&isH(c)&&START.test(txt(c)));
+ const rows=c=>{
+  if(c.tagName==='FIGURE'||c.querySelector('a'))return;
+  const t=txt(c),hits=[...t.matchAll(LAB)];if(!hits.length)return;
+  const pg=c.querySelector(':scope>.mp-pg'),pre=t.slice(0,hits[0].index).trim(),out=[],line=x=>out.push(h('span',{class:'mp-fp'},x));
+  if(pre)line(pre);
+  hits.forEach((k,i)=>{
+   const l=k[1]||k[2];let v=t.slice(k.index+k[0].length,hits[i+1]?.index).trim(),more='';
+   const cut=/代码|编号|学号|分类号/.test(l)?/^[A-Za-z0-9.\-]*/:/时间|日期/.test(l)?/^[\d\s年月日〇零○一二三四五六七八九十.\-—\/]*/:null;
+   if(cut){const m=v.match(cut)[0];more=v.slice(m.length).trim();v=m.trim()}
+   if(v)out.push(h('span',{class:'mp-fr'},h('span',{class:'mp-fl'},l),v));
+   if(more.length>60)c.after(h('p',{},more));else if(more)line(more)
+  });
+  c.replaceChildren(...(pg?[pg]:[]),...out)
+ };
+ const toc=c=>{
+  if(c.querySelector('a'))return;
+  const t=txt(c),pg=c.querySelector(':scope>.mp-pg');
+  let hits=[...t.matchAll(/(.+?)\s*[.…·]{2,}\s*([\dIVXivx]+)\s*/g)];
+  if(hits.length<3){const old=hits;
+   hits=[...t.matchAll(/(.+?[^\d\s.．)）])\s*(\d{1,3})(?=\s+|$|[\u4e00-\u9fff《（(]|\d[)）.．])\s*/g)];
+   if(hits.length<3||hits.some((k,i)=>i&&+k[2]<+hits[i-1][2]))hits=old
+  }
+  if(!hits.length)return;
+  const end=hits.at(-1).index+hits.at(-1)[0].length,rest=t.slice(end).trim();
+  c.replaceChildren(...(pg?[pg]:[]),...hits.map(k=>h('span',{class:'mp-tr'},h('span',{},k[1].replace(/[.…·\s]+$/,'')),h('i',{}),h('span',{},k[2]))),...(rest?[h('span',{class:'mp-tr'},h('span',{},rest))]:[]))
+ };
+ const open=head.findIndex(c=>(isH(c)&&(START.test(txt(c))||TOC.test(txt(c))))||/mp-abstract|mp-keywords|pp-abs/.test(c.className));
+ /* 识别错字、扫进来的印章、作者本人的电话：不照排 */
+ const scrub=c=>{
+  if(c.tagName==='FIGURE')return;
+  const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);
+  for(let x;x=w.nextNode();){
+   const v=x.data.replace(/上海言樂学院/g,'上海音乐学院').replace(/照母楼上音研究生部/g,'').replace(/导师签名([:：])极燕迪/,'导师签名$1杨燕迪').replace(/学位论文作者毕业后去向[:：].*$/,'').replace(/(电话|手机)?[:：]?\s*1[3-9]\d{9}/g,'');
+   if(v!==x.data)x.data=v
+  }
+  if(!txt(c))c.style.display='none'
+ };
+ /* 西文目录：标题常被拆在几段里，按页合起来再分行 */
+ const latin=list=>{
+  const by=new Map();for(const c of list){const k=c.dataset.page;by.has(k)||by.set(k,[]);by.get(k).push(c)}
+  for(const cs of by.values()){
+   if(cs.some(c=>c.querySelector('a')))continue;
+   const t=cs.map(txt).join(' ').replace(/([A-Za-z”"])\.(\d{1,3})(?=\s+\d+[.\s])/g,'$1……$2'),out=[];let end=0;
+   for(const k of t.matchAll(/(.+?)\s*[.…·]{2,}\s*((?:\d+|[IVXivx]+)(?![A-Za-z]|\.\d))?\s*/g)){out.push([k[1].trim(),k[2]||'']);end=k.index+k[0].length}
+   if(out.length<3)continue;
+   const rest=t.slice(end).trim();if(rest)out.push([rest,'']);
+   const pg=cs[0].querySelector(':scope>.mp-pg');
+   cs[0].replaceChildren(...(pg?[pg]:[]),...out.map(([a,b])=>h('span',{class:'mp-tr'},h('span',{},a),...(b?[h('i',{}),h('span',{},b)]:[]))));
+   cs.slice(1).forEach(c=>{c.replaceChildren();c.style.display='none'})
+  }
+ };
+ let mode='',last=null,west=false;const lat=[];
+ for(const [n,c] of head.entries()){
+  const t=txt(c),pg=c.dataset.page;
+  if(isH(c)){mode=DECL.test(t)?'decl':TOC.test(t)?'toc':'';west=/^contents$/i.test(t)}
+  const front=mode==='decl'||(cover&&pg===first)||(mode===''&&size[pg]<(n<open?400:24)&&!START.test(t)&&!/^谨以/.test(t)&&(n<open||c.tagName!=='FIGURE'));
+  if(front){c.classList.add('mp-front');if(mode==='decl'&&!isH(c))c.classList.add('mp-decl');scrub(c);rows(c);last=c}
+  else if(mode==='toc'){c.classList.add('mp-toc');if(!isH(c))west?lat.push(c):toc(c)}
+ }
+ latin(lat);
+ if(last&&last.style.display==='none')last=[...head].reverse().find(c=>c.classList.contains('mp-front')&&c.style.display!=='none');
+ last?.classList.add('mp-front-end')
+}
+/* 期刊文章开头夹带的分类号、刊名、作者简介：收成小字 */
+function journalHead(art,m){
+ const kids=[...art.children].filter(c=>c.dataset.page).slice(0,4),au=(m.au||'').trim();
+ const HEAD=[/^\s*中图分类[号法]\s*[:：]\s*[A-Z][\w.\-—–]*(\s*文献标识码\s*[:：]\s*[A-Z])?(\s*文章编号\s*[:：]\s*[\d\-()（）]+)?/,/^[·\s]*DOI\s*[:：]\s*10[.．]\d+\s*[\/／]\s*[\w.\-\/／．]+/i,/^\s*栏目策划\s*[:：]\s*陈瑜/];
+ for(const c of kids){
+  if(c.tagName!=='P'||c.className)continue;
+  const t=c.textContent.replace(/\s+/g,' ').trim();
+  if(t.length<200&&/^(中图分类[号法]|文献标识码|文章编号|栏目策划|[·\s]*DOI\s*[:：])|JOURNAL OF|(作者|译者)简介[:：]/i.test(t)){c.classList.add('mp-imprint');continue}
+  /* 刊头和正文粘在同一段：刊头拆出去排小字；段首的作者署名页眉已有，去掉 */
+  const x=[...c.childNodes].find(n=>n.nodeType===3&&n.data.trim());if(!x)continue;
+  const hit=HEAD.map(r=>x.data.match(r)).find(Boolean);
+  if(hit&&x.data.length-hit[0].length>20){c.before(h('p',{class:'mp-imprint'},hit[0].replace(/^[·\s]+/,'').trim()));x.data=x.data.slice(hit[0].length).trimStart()}
+  else if(/^[\u4e00-\u9fff]{2,4}$/.test(au)&&x.data.trimStart().startsWith(au)&&x.data.length>80&&!/^(先生|教授|老师|同志|的|在|是|曾|认为|指出|提出|说|与|和)/.test(x.data.trimStart().slice(au.length)))x.data=x.data.trimStart().slice(au.length)
+ }
+}
 function buildPaper(d,v,A){
  const m=v.master,[main,...rest]=String(d.title||'').split(/——/),sub=rest.join('——').trim(),X=A?chinese(d,m,A):{blocks:[],notes:[],refs:[],info:[],by:[]};
  const proof=readingOrder(d,m,X),plan=proof.plan;
@@ -851,6 +943,7 @@ function buildPaper(d,v,A){
   obs.observe(source,{childList:true,subtree:true});
   art.addEventListener('click',e=>{const a=e.target.closest('a.pp-fn');if(a&&source.querySelector(a.getAttribute('href')))source.open=true},true)
  }
+ thesisFront(art,m);journalHead(art,m);
  if(back.children.length)art.append(back);
  return{article:art,charts:charts?.[d.id]||[]}}
 
