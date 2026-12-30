@@ -6369,7 +6369,8 @@ function reader(root,r,d,iv,v,a,rev){
    if(!wrap.isConnected)return;
    for(let el=detail;el;el=el.parentElement){
     const c=getComputedStyle(el).backgroundColor;
-    if(c.startsWith('rgb(')){wrap.style.backgroundColor=c;break}
+    // 和纸色一样就写变量，明暗一换立刻跟着变
+    if(c.startsWith('rgb(')){wrap.style.backgroundColor='var(--db-bg)';if(getComputedStyle(wrap).backgroundColor!==c)wrap.style.backgroundColor=c;break}
    }
    if(!wrap.style.backgroundColor||wrap.style.backgroundColor==='inherit')wrap.style.backgroundColor='Canvas'
   };
