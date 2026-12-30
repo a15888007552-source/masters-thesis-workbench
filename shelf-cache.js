@@ -1,5 +1,5 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-retry155-m157-ip2-fifths227-ai5-ai6-m158-m160-m161-room17-rec22-keep1', scope=new URL(self.registration.scope);
+const release='wb-masters-app-retry155-m157-ip2-fifths227-ai5-ai6-m158-m160-m161-room17-rec22-keep2', scope=new URL(self.registration.scope);
 const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=rec22','listen/room.js?v=room5','listen/paper/player.js?v=3','listen/recordings-v1.js?v=d22','listen/room.css?v=room12','inpage.js?v=2','inpage.css?v=3','ai-find.js?v=6','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion141','editorial.css?v=image148','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=7','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters161','masters.css?v=chart157','desk/switch.js?v=1','desk/switch.css?v=1'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
@@ -42,7 +42,8 @@ self.addEventListener('fetch',e=>{
   if(stored&&(f===''||f==='index.html')){
     const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected){await c.put(r,res.clone());return res}return stored}).catch(()=>stored);
     e.waitUntil(fresh);
-    return Promise.race([fresh,new Promise(ok=>setTimeout(()=>ok(stored),4000))])
+    // 先给本机存的这一份，不等网络；新的在后台存好，换版由 controllerchange 那一路刷新
+    return stored
   }
   if(stored)return stored;
   // 没有版本号的文件不拿浏览器自己存的旧的，免得把旧文件存进新一版
