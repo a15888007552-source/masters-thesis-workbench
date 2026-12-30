@@ -108,9 +108,9 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
    r.box.dataset.lens=m; const rows=m==='all'?[[0,im.h]]:m==='voice'?[[im.lo,im.h]]:[[im.hi,im.vi],[im.lo,im.h]];
    const ht=rows.reduce((sum,[a,b])=>sum+b-a,0);
    r.box.style.aspectRatio=im.w+'/'+ht;r.box.style.setProperty('--ar',im.w/ht);
-   r.box.querySelectorAll('.score-strip').forEach(e=>e.remove());
+   r.box.querySelectorAll('.strip').forEach(e=>e.remove());
    for(const [i,[a,b]] of rows.entries()){
-    const img=im.copies[i],strip=el('div','score-strip',img);
+    const img=im.copies[i],strip=el('div','strip',img);
     strip.style.height=(b-a)*100/ht+'%';img.style.top=-a*100/(b-a)+'%';img.style.height=im.h*100/(b-a)+'%';r.box.insertBefore(strip,r.box.querySelector('.b-hit'))
    }
   }

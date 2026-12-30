@@ -159,9 +159,9 @@
 .fuggi424 .v-keys{display:flex;flex-wrap:nowrap}
 .fuggi424 .v-jump{flex:1 1 0}
 .fuggi424 .q-pane .b-score{display:flex;flex-direction:column}
-.fuggi424 .score-strip{position:relative;width:100%;overflow:hidden;flex:none}
-.fuggi424 .score-strip img{display:block;position:absolute;left:0;width:100%;height:auto;max-width:none}
-.fuggi424 .score-strip+ .score-strip{box-shadow:inset 0 1px 0 var(--bell-line)}
+.fuggi424 .strip{position:relative;width:100%;overflow:hidden;flex:none}
+.fuggi424 .strip img{display:block;position:absolute;left:0;width:100%;height:auto;max-width:none}
+.fuggi424 .strip+ .strip{box-shadow:inset 0 1px 0 var(--bell-line)}
 .fuggi424 .b-score button.b-hit{z-index:1}
 .fuggi424 .q-pane .b-score img{object-fit:fill}
 .fuggi424 .q-grid{min-height:274px}
