@@ -215,15 +215,16 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
   const marks=[...article.querySelectorAll(MARKS)];
   if(!Array.isArray(plan.e)||plan.n!==marks.length||plan.e.some(([,how,k])=>how&&marks[k]?.tagName!==(how==='f'?'FIGURE':'P')))return false;
   tool.textContent='▶ '+plan.t;
-  plan.e.forEach(([name,how,k],i)=>{
+  plan.e.forEach(([name,how,k,said],i)=>{
    const link=btn('▶ '+name,ev=>{ev.stopPropagation();open(i,true,link)},'bells408-entry paper-in');
+   if(said)link.dataset.quote=said;
    if(how==='f')marks[k].append(link);else if(how)marks[k].after(link);
    links.push(link)
   });
   return true
  }
  function hang(){
-  if(dead||links.length)return;
+  if(dead)return;
   const marks=[...article.querySelectorAll(MARKS)],paras=marks.filter(x=>x.tagName==='P'),flat=x=>x.replace(/\s/g,'');
   const pageOf=x=>{if(x.dataset.page)return +x.dataset.page;for(let i=marks.indexOf(x)-1;i>=0;i--)if(marks[i].dataset.page)return +marks[i].dataset.page;return 0};
   const taken=new Set();
@@ -233,10 +234,12 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
    const fig=!para&&marks.find(x=>x.tagName==='FIGURE'&&pageOf(x)===e.page&&!taken.has(x));
    if(fig)taken.add(fig);
    const at=para||fig||paras.find(p=>+p.dataset.page===e.page);
-   return [name,at?(at===fig?'f':'p'):'',at?marks.indexOf(at):-1]
+   return [name,at?(at===fig?'f':'p'):'',at?marks.indexOf(at):-1,para&&q?q.text.length>64?q.text.slice(0,64)+'…':q.text:'']
   });
   const plan={s:stamp,n:marks.length,t:m.title,e};
-  if(put(plan)&&stamp)try{localStorage.setItem(STORE,JSON.stringify(plan))}catch{}
+  /* 入口已经按本机记的挂好了：只把对应的句子补上 */
+  const ok=links.length?(plan.e.length===links.length&&(plan.e.forEach((x,i)=>{if(x[3]&&!links[i].dataset.quote){links[i].dataset.quote=x[3];links[i].dataset.note='「'+x[3]+'」'}}),true)):put(plan);
+  if(ok&&stamp)try{localStorage.setItem(STORE,JSON.stringify(plan))}catch{}
  }
  const first=()=>(ready??=prepare()).then(hang).catch(()=>{ready=null});
  let known=false;if(stamp)try{const x=JSON.parse(localStorage.getItem(STORE));known=!!x&&x.s===stamp&&put(x)}catch{}

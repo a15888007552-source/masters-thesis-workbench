@@ -331,10 +331,20 @@ export function watch(root=document.body,match='dialog.bells408'){
  mo.observe(root,{childList:true});
  /* 论文页里的入口：题目记到 data-label，供页边的圆点指上去时显示 */
  /* 挨在一起的入口往下让开，不叠 */
- let due=0;const spread=()=>{due=0;const es=[...root.querySelectorAll('.mp-paper :is('+IN+')')];es.forEach(e=>{e.style.translate=''});
+ let due=0;const spread=()=>{due=0;const es=[...root.querySelectorAll('.mp-paper :is('+IN+')')];es.forEach(e=>{e.style.translate='';delete e.dataset.tight});
+  {const at=es.map(e=>[e,e.getBoundingClientRect()]).filter(x=>x[1].height).sort((x,y)=>x[1].top-y[1].top);at.forEach(([e,r],i)=>{const hit=o=>o&&o[1].top<r.bottom&&r.top<o[1].bottom;if(hit(at[i-1])||hit(at[i+1]))e.dataset.tight='1'})}
   const rs=es.map(e=>[e,e.getBoundingClientRect()]).filter(x=>x[1].height).sort((x,y)=>x[1].top-y[1].top);let floor=-1e9;
   for(const [e,r] of rs){const z=r.height/e.offsetHeight||1,d=Math.max(0,floor-r.top);if(d)e.style.translate='0 '+d/z+'px';floor=r.top+d+r.height+4*z}},ask=()=>{due||=requestAnimationFrame(spread)};
- const IN='button.bells408-entry,button.tur-inline',name=b=>{ask();const t=b.textContent.replace(/^[▶\s]+/,'').trim();if(t&&b.dataset.label!==t){b.dataset.label=t;b.setAttribute('aria-label',t)}};
+ /* 指上去时像页边批注：说明这段录音对着哪个谱例、哪句话 */
+ const note=(b,t)=>{
+  let n='';const cap=b.closest('figure')?.querySelector('figcaption')?.textContent.replace(/\s+/g,' ').trim();
+  if(b.dataset.quote)n='「'+b.dataset.quote+'」';
+  else if(cap)n=cap.length>70?cap.slice(0,70)+'…':cap;
+  else{let p=b.previousElementSibling;while(p&&p.matches('button'))p=p.previousElementSibling;const x=(p?.textContent||'').replace(/\s+/g,' ').trim();n=x?(x.length>46?x.slice(0,46)+'…':x):''}
+  n=n.replace(/[\u2460-\u24ff\u3251-\u325f\u32b1-\u32bf]+/g,'').trim();
+  if(n&&n!==t&&b.dataset.note!==n)b.dataset.note=n
+ };
+ const IN='button.bells408-entry,button.tur-inline',name=b=>{ask();const t=b.textContent.replace(/^[▶\s]+/,'').trim();if(t&&b.dataset.label!==t){b.dataset.label=t;b.setAttribute('aria-label',t)}note(b,t)};
  addEventListener('resize',ask);root.addEventListener('load',ask,true);
  const tag=n=>{if(n.nodeType===3)n=n.parentElement;if(!n||n.nodeType!==1)return;if(n.matches(IN))name(n);else if(n.firstElementChild)n.querySelectorAll(IN).forEach(name)};
  root.querySelectorAll(IN).forEach(name);

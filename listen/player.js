@@ -329,7 +329,7 @@ export async function mount({node,article,h,open,decodeStage,place}){
  function annotate(id,mark,label,title,activate,cls=''){
   if(!mark)return;
   const b=button('pl-pin '+cls,'',activate);
-  b.dataset.listen=id;b.dataset.label=label;b.setAttribute('aria-label',title);b.setAttribute('aria-haspopup','dialog');
+  b.dataset.listen=id;b.dataset.label=label;{const cap=mark.querySelector?.('figcaption')?.textContent.trim(),t=(cap||mark.textContent||'').replace(/\s+/g,' ').trim(),note=cap||(t.length>46?t.slice(0,46)+'…':t);if(note&&note!==label)b.dataset.note=note}b.setAttribute('aria-label',title);b.setAttribute('aria-haspopup','dialog');
   const icon=el('span','pl-icon');
   icon.setAttribute('aria-hidden','true');
   b.append(icon,el('span','pl-label',label));

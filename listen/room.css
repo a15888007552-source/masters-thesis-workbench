@@ -274,7 +274,17 @@ dialog.lr:not(#_){
  transition:opacity .2s ease,background-size .35s cubic-bezier(.2,.7,.2,1)
 }
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))>*{display:none}
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))::before{content:none}
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))::before{
+ content:attr(data-note);position:absolute;right:calc(100% + 2px);top:50%;box-sizing:border-box;width:max-content;max-width:264px;white-space:normal;text-align:left;
+ font:400 13.5px/1.7 var(--db-serif,serif);letter-spacing:.01em;color:var(--db-ink-2,#5b5146);
+ padding:2px 6px 10px 14px;background:linear-gradient(90deg,transparent,var(--db-sheet,#FBF7EE) 12px);
+ opacity:0;transform:translate(6px,0);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
+}
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):not([data-note])::before{content:none}
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible)::before{opacity:1;transform:translate(0,0)}
+/* 有批注时题目坐在中线之上，批注接在下面 */
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-note]::after{transform:translate(6px,-100%);padding-bottom:4px}
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-note]:is(:hover,:focus-visible)::after{transform:translate(0,-100%)}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))::after{
  content:attr(data-label);position:absolute;right:calc(100% + 2px);top:50%;font:500 13px/1 var(--db-sans,system-ui);letter-spacing:.03em;color:var(--c);
  padding:8px 6px 8px 14px;background:linear-gradient(90deg,transparent,var(--db-sheet,#FBF7EE) 12px);
@@ -286,6 +296,10 @@ dialog.lr:not(#_){
 @keyframes lr-wave{0%,100%{background-size:4px 1.5px,10px 1.5px,14px 1.5px,13px 1.5px,18px 1.5px,23px 1.5px,21px 1.5px,13px 1.5px,13px 1.5px,17px 1.5px,21px 1.5px,18px 1.5px,23px 1.5px,32px 1.5px,33px 1.5px,24px 1.5px,22px 1.5px,25px 1.5px,20px 1.5px,11px 1.5px,13px 1.5px,24px 1.5px,27px 1.5px,22px 1.5px,18px 1.5px,22px 1.5px,19px 1.5px,12px 1.5px,6px 1.5px,7px 1.5px,4px 1.5px}33%{background-size:4px 1.5px,10px 1.5px,13px 1.5px,11px 1.5px,4px 1.5px,14px 1.5px,21px 1.5px,22px 1.5px,18px 1.5px,26px 1.5px,31px 1.5px,27px 1.5px,15px 1.5px,17px 1.5px,17px 1.5px,20px 1.5px,17px 1.5px,24px 1.5px,32px 1.5px,31px 1.5px,22px 1.5px,21px 1.5px,23px 1.5px,18px 1.5px,8px 1.5px,11px 1.5px,17px 1.5px,17px 1.5px,12px 1.5px,9px 1.5px,4px 1.5px}66%{background-size:4px 1.5px,6px 1.5px,13px 1.5px,18px 1.5px,19px 1.5px,15px 1.5px,22px 1.5px,24px 1.5px,19px 1.5px,7px 1.5px,14px 1.5px,24px 1.5px,25px 1.5px,20px 1.5px,28px 1.5px,34px 1.5px,30px 1.5px,18px 1.5px,18px 1.5px,19px 1.5px,17px 1.5px,14px 1.5px,19px 1.5px,26px 1.5px,25px 1.5px,18px 1.5px,16px 1.5px,16px 1.5px,12px 1.5px,6px 1.5px,4px 1.5px}}
 /* 正在读数据：声波自己动着，不用字 */
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[aria-busy=true]{opacity:1;animation:lr-wave 1s ease-in-out infinite}
+/* 同一处挂了几个入口：各自收成短的一道，免得排成长长一列 */
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline)[data-tight]:not(#_){height:72px;background-size:4px 1.5px,13px 1.5px,16px 1.5px,17px 1.5px,24px 1.5px,20px 1.5px,6px 1.5px,17px 1.5px,25px 1.5px,21px 1.5px,22px 1.5px,22px 1.5px,14px 1.5px,6px 1.5px,4px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px}
+.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline)[data-tight]:not(#_):is(:hover,:focus-visible,[aria-busy=true]){animation-name:lr-wave-s}
+@keyframes lr-wave-s{0%,100%{background-size:4px 1.5px,13px 1.5px,16px 1.5px,17px 1.5px,24px 1.5px,20px 1.5px,6px 1.5px,17px 1.5px,25px 1.5px,21px 1.5px,22px 1.5px,22px 1.5px,14px 1.5px,6px 1.5px,4px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px}33%{background-size:4px 1.5px,12px 1.5px,14px 1.5px,7px 1.5px,16px 1.5px,26px 1.5px,25px 1.5px,21px 1.5px,26px 1.5px,19px 1.5px,5px 1.5px,15px 1.5px,17px 1.5px,11px 1.5px,4px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px}66%{background-size:4px 1.5px,8px 1.5px,18px 1.5px,22px 1.5px,17px 1.5px,22px 1.5px,20px 1.5px,10px 1.5px,16px 1.5px,26px 1.5px,23px 1.5px,15px 1.5px,17px 1.5px,11px 1.5px,4px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px,0px 1.5px}}
 @media (prefers-reduced-motion:reduce){:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible){animation:none}}
 /* 位置：挂在段落后面的，贴着那一段的末尾 */
 .mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_){right:16px;top:auto;transform:translateY(calc(-100% - .6em))}

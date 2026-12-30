@@ -1942,7 +1942,7 @@ function viewPaper(r){
  node._place=place;
  if(pid==='shuogeishuiting'&&online18&&outlineKey19&&!r?.body){
   const key=outlineKey19;
-  const listen=()=>import('./listen/player.js?v=7').then(m=>m.mount({
+  const listen=()=>import('./listen/player.js?v=8').then(m=>m.mount({
    node,article,h,place,open:(bytes,label)=>open18(key,bytes,label),
    decodeStage:async b=>JSON.parse(decode18(await unpack(await open18(key,b,'stage-index76'))))
   })).catch(()=>{
@@ -4779,10 +4779,10 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  /* 论文听谱：数据包清单在 recordings-v1.js，清单里有这篇就挂通用播放器 */
  import('./listen/recordings-v1.js?v=d23').then(rec=>{
   if(retiredBells||!node.isConnected||!Object.hasOwn(rec.datasets,d.id))return;
-  return import('./listen/paper/player.js?v=3').then(api=>{
+  return import('./listen/paper/player.js?v=4').then(api=>{
    if(retiredBells||!node.isConnected)return;
    const key=['listen','bach','part','intent'].find(k=>r.P.has(k));
-   closeBells=api.mount({node:bar,article,h,doc:d.id,stamp:rec.datasets[d.id].file,load:signal=>rec.loadListening(d.id,{open:(b,label)=>open18(outlineKey19,b,label),signal}),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue')),page:Number(r.P.get('p'))});
+   closeBells=api.mount({node:bar,article,h,doc:d.id,stamp:rec.datasets[d.id].file,load:signal=>import('./listen/paper/pack.js?v=1').then(p=>p.loadPack(rec,d.id,{open:(b,label)=>open18(outlineKey19,b,label),signal})),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue')),page:Number(r.P.get('p'))});
    place()
   })
  }).catch(()=>{});
@@ -7322,4 +7322,4 @@ initRT();
   }).observe(root,{childList:true,subtree:true});
 })();
 /* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
-import('./listen/room.js?v=room5').then(m=>m.watch()).catch(()=>{});
+import('./listen/room.js?v=room6').then(m=>m.watch()).catch(()=>{});
