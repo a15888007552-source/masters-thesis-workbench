@@ -19,7 +19,7 @@ const VIEW={
 /* 谱与声音不是同一首时，标明听到的是什么 */
 const heardAs=(doc,view,clip)=>doc==='m-p186'&&(view==='choir'||view==='model'||(view==='graph'&&/信经/.test(clip.title)))?'听派尔特 · 看巴赫':doc==='m-p12'&&view==='bach'?'声音 · 巴赫原曲':'';
 
-export function mount({node,article,h,doc,load,at,cue:startCue,page:startPage}){
+export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startPage}){
  const el=(tag,c,...kids)=>h(tag,{class:c},...kids),btn=(v,f,c='')=>h('button',{class:c,type:'button',onclick:f},v),press=(b,x)=>b.setAttribute('aria-pressed',String(!!x));
  const dlg=h('dialog',{class:'bells408 paper-listen'});
  const request=new AbortController(),audio=h('audio',{preload:'auto'}),urls=[];
@@ -208,22 +208,44 @@ export function mount({node,article,h,doc,load,at,cue:startCue,page:startPage}){
  }
  /* 页内入口：挂在引文所在的段落后面，找不到就挂在该页的图下 */
  const links=[],tool=btn('▶ 听谱',()=>open(-1,false,tool),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
+ /* 入口挂在哪儿记在本机（只记题目和位置），下次打开论文不必先读整包 */
+ const STORE='wb:listen-entries:'+doc,MARKS='p[data-page],figure.mp-fig';
+ function put(plan){
+  if(dead||links.length)return false;
+  const marks=[...article.querySelectorAll(MARKS)];
+  if(!Array.isArray(plan.e)||plan.n!==marks.length||plan.e.some(([,how,k])=>how&&marks[k]?.tagName!==(how==='f'?'FIGURE':'P')))return false;
+  tool.textContent='▶ '+plan.t;
+  plan.e.forEach(([name,how,k],i)=>{
+   const link=btn('▶ '+name,ev=>{ev.stopPropagation();open(i,true,link)},'bells408-entry paper-in');
+   if(how==='f')marks[k].append(link);else if(how)marks[k].after(link);
+   links.push(link)
+  });
+  return true
+ }
  function hang(){
-  if(dead||links.length)return;tool.textContent='▶ '+m.title;
-  const marks=[...article.querySelectorAll('p[data-page],figure.mp-fig')],paras=marks.filter(x=>x.tagName==='P'),flat=x=>x.replace(/\s/g,'');
+  if(dead||links.length)return;
+  const marks=[...article.querySelectorAll(MARKS)],paras=marks.filter(x=>x.tagName==='P'),flat=x=>x.replace(/\s/g,'');
   const pageOf=x=>{if(x.dataset.page)return +x.dataset.page;for(let i=marks.indexOf(x)-1;i>=0;i--)if(marks[i].dataset.page)return +marks[i].dataset.page;return 0};
   const taken=new Set();
-  m.entries.forEach((e,i)=>{
+  const e=m.entries.map((e,i)=>{
    const name=e.title||TITLES[doc]?.[i]||figs.get(byView.get(e.view)?.[0]?.figure)?.title||m.title,q=m.quotes[m.cues[e.cue-1].quote];
-   const link=btn('▶ '+name,ev=>{ev.stopPropagation();open(i,true,link)},'bells408-entry paper-in');
    const para=q&&q.page===e.page&&paras.find(p=>+p.dataset.page===e.page&&flat(p.textContent).includes(flat(q.text)));
    const fig=!para&&marks.find(x=>x.tagName==='FIGURE'&&pageOf(x)===e.page&&!taken.has(x));
-   if(para)para.after(link);else if(fig){taken.add(fig);fig.append(link)}else paras.find(p=>+p.dataset.page===e.page)?.after(link);
-   links.push(link)
-  })
+   if(fig)taken.add(fig);
+   const at=para||fig||paras.find(p=>+p.dataset.page===e.page);
+   return [name,at?(at===fig?'f':'p'):'',at?marks.indexOf(at):-1]
+  });
+  const plan={s:stamp,n:marks.length,t:m.title,e};
+  if(put(plan)&&stamp)try{localStorage.setItem(STORE,JSON.stringify(plan))}catch{}
  }
  const first=()=>(ready??=prepare()).then(hang).catch(()=>{ready=null});
+ let known=false;if(stamp)try{const x=JSON.parse(localStorage.getItem(STORE));known=!!x&&x.s===stamp&&put(x)}catch{}
  if(Number.isInteger(at))open(-1,false,tool,startCue,startPage);
- else{const go=()=>{if(!dead)first()};if(window.requestIdleCallback)window.requestIdleCallback(go,{timeout:2500});else setTimeout(go,900)}
+ else if(!known){
+  /* 头一回：等这一页的图都到了、页面闲下来，再去读数据包 */
+  const idle=f=>window.requestIdleCallback?window.requestIdleCallback(f,{timeout:4000}):setTimeout(f,1500),go=()=>{if(!dead)first()};
+  const wait=[...article.querySelectorAll('img')].filter(i=>!i.complete&&i.loading!=='lazy').map(i=>new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true})}));
+  Promise.race([Promise.all(wait),new Promise(r=>setTimeout(r,8000))]).then(()=>idle(go))
+ }
  return()=>{dead=true;request.abort();close();dlg.remove();tool.remove();links.forEach(x=>x.remove());urls.forEach(u=>URL.revokeObjectURL(u))}
 }

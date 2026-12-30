@@ -330,10 +330,15 @@ export function watch(root=document.body,match='dialog.bells408'){
  const mo=new MutationObserver(list=>{for(const m of list)for(const n of m.addedNodes)scan(n)});
  mo.observe(root,{childList:true});
  /* 论文页里的入口：题目记到 data-label，供页边的圆点指上去时显示 */
- const IN='button.bells408-entry,button.tur-inline',name=b=>{const t=b.textContent.replace(/^[▶\s]+/,'').trim();if(t&&b.dataset.label!==t){b.dataset.label=t;b.setAttribute('aria-label',t)}};
+ /* 挨在一起的入口往下让开，不叠 */
+ let due=0;const spread=()=>{due=0;const es=[...root.querySelectorAll('.mp-paper :is('+IN+')')];es.forEach(e=>{e.style.translate=''});
+  const rs=es.map(e=>[e,e.getBoundingClientRect()]).filter(x=>x[1].height).sort((x,y)=>x[1].top-y[1].top);let floor=-1e9;
+  for(const [e,r] of rs){const z=r.height/e.offsetHeight||1,d=Math.max(0,floor-r.top);if(d)e.style.translate='0 '+d/z+'px';floor=r.top+d+r.height+4*z}},ask=()=>{due||=requestAnimationFrame(spread)};
+ const IN='button.bells408-entry,button.tur-inline',name=b=>{ask();const t=b.textContent.replace(/^[▶\s]+/,'').trim();if(t&&b.dataset.label!==t){b.dataset.label=t;b.setAttribute('aria-label',t)}};
+ addEventListener('resize',ask);root.addEventListener('load',ask,true);
  const tag=n=>{if(n.nodeType===3)n=n.parentElement;if(!n||n.nodeType!==1)return;if(n.matches(IN))name(n);else if(n.firstElementChild)n.querySelectorAll(IN).forEach(name)};
  root.querySelectorAll(IN).forEach(name);
  const mi=new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')tag(m.target);else for(const n of m.addedNodes)tag(n)}});
  mi.observe(root,{childList:true,subtree:true,characterData:true});
- return ()=>{mo.disconnect();mi.disconnect()}
+ return ()=>{mo.disconnect();mi.disconnect();removeEventListener('resize',ask);root.removeEventListener('load',ask,true)}
 }
