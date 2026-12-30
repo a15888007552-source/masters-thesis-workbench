@@ -56,27 +56,73 @@ def update(cipher,lock,root=Path('.'),only=None):
             print(k,'not split: links need syncing');continue
         if any(len(r)>6 and r[6] or len(r)>7 and r[7] for p in links['pages'].values() for r in p.get('links') or []):
             print(k,'not split: links cross pages');continue
-        pdf=fitz.open('pdf',b''.join(get('p',h) for h in chunks))
-        if len(pdf)!=count:print(k,'not split: PDF has',len(pdf),'pages');continue
+        # Incremental reuse: if PDF source chunk is unchanged and previous parts exist, reuse PDF parts & unchanged 16-page text parts!
+        old_index=None
+        if k in old and len(old[k])>=4 and old[k][2]==chunks[0]:
+            old_idx_file=vault/'t'/(old[k][3]+'.bin')
+            if old_idx_file.exists():
+                try:
+                    cand=load(old[k][3])
+                    if cand.get('step')==STEP and cand.get('count')==count and len(cand.get('pdf') or [])==len(range(0,count,STEP)):
+                        old_index=cand
+                except Exception:
+                    old_index=None
+        reuse_pdf=bool(old_index and all((vault/'p'/(r[1]+'.bin')).exists() for r in old_index['pdf']))
+        pdf=None
+        if not reuse_pdf:
+            pdf=fitz.open('pdf',b''.join(get('p',h) for h in chunks))
+            if len(pdf)!=count:print(k,'not split: PDF has',len(pdf),'pages');continue
+        old_text_parts=(old_index.get('text') or []) if old_index else []
         body,scan=[],[]
-        for a in range(0,count,STEP):
+        reused_t=0
+        for idx,a in enumerate(range(0,count,STEP)):
             some=pages[a:a+STEP]
-            body.append(put('t',packed({'pages':some,'links':{str(p['page']):links['pages'][str(p['page'])] for p in some if str(p['page']) in links['pages']}})))
-            cut=fitz.open();cut.insert_pdf(pdf,from_page=a,to_page=min(a+STEP,count)-1)
-            b=cut.tobytes(garbage=4,deflate=True,use_objstms=1);cut.close()
-            check=fitz.open('pdf',b)
-            if any(check[i].get_text()!=pdf[a+i].get_text() for i in range(len(some))):raise ValueError(k+' PDF part differs')
-            check.close();scan.append([len(b),put('p',b)])
+            part_obj={'pages':some,'links':{str(p['page']):links['pages'][str(p['page'])] for p in some if str(p['page']) in links['pages']}}
+            part_h=None
+            if idx<len(old_text_parts):
+                oh=old_text_parts[idx]
+                if (vault/'t'/(oh+'.bin')).exists():
+                    try:
+                        if load(oh)==part_obj:
+                            part_h=oh
+                            reused_t+=1
+                    except Exception:
+                        part_h=None
+            if not part_h:
+                part_h=put('t',packed(part_obj))
+            body.append(part_h)
+            if reuse_pdf:
+                scan.append(old_index['pdf'][idx])
+            else:
+                cut=fitz.open();cut.insert_pdf(pdf,from_page=a,to_page=min(a+STEP,count)-1)
+                b=cut.tobytes(garbage=4,deflate=True,use_objstms=1);cut.close()
+                check=fitz.open('pdf',b)
+                if any(check[i].get_text()!=pdf[a+i].get_text() for i in range(len(some))):raise ValueError(k+' PDF part differs')
+                check.close();scan.append([len(b),put('p',b)])
+        if pdf is not None:pdf.close()
         table[k]=source+[put('t',packed({'step':STEP,'count':count,'text':body,'pdf':scan}))];done.append(k)
     if table!=old:lock['parts92']=base64.urlsafe_b64encode(sealed(cipher,packed(table),'parts92')).decode().rstrip('=')
-    # Published copies stay in the data repositories; only the local leftovers go.
+    # Published copies stay in the data repositories; only the unreferenced local leftovers go.
+    new_used=set()
+    for k,row in table.items():
+        if len(row)>=4:
+            new_used.add(('t',row[3]))
+            f_idx=vault/'t'/(row[3]+'.bin')
+            if f_idx.exists():
+                try:
+                    ix=load(row[3])
+                    for h in ix.get('text') or ():new_used.add(('t',h))
+                    for r in ix.get('pdf') or ():new_used.add(('p',r[1]))
+                except Exception:
+                    pass
     for k,row in old.items():
         if table.get(k)==row:continue
         file=vault/'t'/(row[3]+'.bin')
         if not file.exists():continue
         index=load(row[3])
         for folder,h in [('t',h) for h in index['text']]+[('p',r[1]) for r in index['pdf']]+[('t',row[3])]:
-            (vault/folder/(h+'.bin')).unlink(missing_ok=True)
+            if (folder,h) not in new_used:
+                (vault/folder/(h+'.bin')).unlink(missing_ok=True)
     return done
 
 def main():

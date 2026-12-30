@@ -86,7 +86,11 @@ def live_local_files(all_local):
                 if len(row)>=2:add('t',row[1])
         for parts in (dec_field('parts92',b'thesis18:parts92') or {}).values():
             if isinstance(parts,list):
-                for h in parts:add('t',h)
+                for h in parts[:2]+parts[3:4]:add('t',h)
+                # The plan lists the parts themselves: they must be published too, or the reader gets 404s.
+                plan=dec_bin('t',parts[3]) if len(parts)>3 else None
+                for h in (plan or {}).get('text') or ():add('t',h)
+                for r in (plan or {}).get('pdf') or ():add('p',r[1])
         f93_at=(dec_field('find93',b'thesis18:find93') or {}).get('at')
         if f93_at:
             add('f',f93_at)

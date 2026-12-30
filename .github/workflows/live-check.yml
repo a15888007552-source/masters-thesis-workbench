@@ -6,12 +6,30 @@ permissions:
 concurrency:
   group: offline-test
 jobs:
-  offline:
+  look:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [listen-0-4, listen-1-4, listen-2-4, listen-3-4, paper, pages, cache]
     steps:
       - uses: actions/checkout@v4
-      - name: 断网试一遍
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/listen/**/*.bin
+            !/listen/*.bin
+      - name: 看一遍
         run: |
           pip install --quiet playwright
-          python .github/offline-check.py https://a15888007552-source.github.io/masters-thesis-workbench .
+          sudo apt-get install -y -qq fonts-noto-cjk >/dev/null 2>&1 || true
+          python .github/look/look.py . ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.part }}
+          path: shots
+          retention-days: 1

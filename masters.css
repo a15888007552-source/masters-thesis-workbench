@@ -350,3 +350,57 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
 @media(max-width:610px){
  body.wb.on-master-paper .wb-head-actions #to-desk{position:static!important;margin:0!important;order:-1}
 }
+/* 标题上方的体裁标记：符号和颜色与名师目录一致 */
+.mp-paper .mp-genre{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--c)}
+.mp-paper .mp-genre span{padding-left:.42em}
+.mp-paper .mp-genre .ms-g{width:34px;height:34px;fill:currentColor;overflow:visible}
+/* 图表笔记：放在左右笔记栏里的关系图和对照 */
+.pp-has-chart .pp-tools{opacity:1}
+.pp-chart{--l:color-mix(in srgb,var(--db-ink) 17%,transparent);font:15px/1.7 var(--db-serif);color:var(--db-ink-2);text-align:left}
+.pp-chart[hidden]{display:none}
+.pp-chart .cx-say{margin-bottom:12px}
+.pp-chart svg{display:block;width:100%;max-width:360px;height:auto;margin:4px auto 6px}
+.pp-chart svg text{fill:var(--db-ink);font-family:var(--db-serif)}
+.pp-chart .cx-l path{stroke:var(--pp-i);stroke-width:1.1;opacity:.6}
+.pp-chart .cx-w{fill:none;stroke:var(--db-ink);stroke-width:1.2}
+.pp-chart svg .cx-t{font-size:18px;font-weight:700;letter-spacing:.06em}
+.pp-chart circle{fill:none;stroke:var(--pp-i);stroke-width:1.4}
+.pp-chart svg .cx-no{font:600 13px var(--db-sans);fill:var(--pp-i)}
+.pp-chart svg .cx-b{font-size:17px;font-weight:700}
+.pp-chart svg .cx-b2{font-size:15px;font-weight:600}
+.pp-chart svg .cx-s{font:13px var(--db-sans);fill:var(--db-ink-3)}
+.pp-chart .cx-p{fill:color-mix(in srgb,var(--db-ink) 15%,transparent)}
+.pp-chart .cx-f{fill:none;stroke:var(--db-ink-3)}
+.pp-chart .cx-a{fill:none;stroke:var(--db-ink-2);stroke-width:1.1}
+.pp-chart .cx-i{position:relative;padding:8px 0 8px 30px;border-top:1px solid var(--l)}
+.pp-chart .cx-i:first-child{border-top:0;padding-top:2px}
+.pp-chart .cx-i:first-child>i{top:5px}
+.pp-chart .cx-i>i{position:absolute;left:0;top:11px;width:20px;height:20px;box-sizing:border-box;border:1.3px solid var(--pp-i);border-radius:50%;font:600 12px/18px var(--db-sans);text-align:center;color:var(--pp-i)}
+.pp-chart b{display:block;font-weight:700;color:var(--db-ink)}
+.pp-chart .cx-i span{display:block;font-size:14px;color:var(--db-ink-3)}
+.pp-chart a{font-size:13px;color:var(--db-ink-3);text-decoration:underline;text-decoration-color:var(--l);text-underline-offset:3px;margin-left:.3em;white-space:nowrap}
+.pp-chart a:hover{color:var(--pp-i)}
+.pp-chart .cx-st>div{position:relative;padding:0 0 14px 24px}
+.pp-chart .cx-st>div::before{content:'';position:absolute;left:3px;top:8px;width:9px;height:9px;box-sizing:border-box;border:1.5px solid var(--pp-i);border-radius:50%}
+.pp-chart .cx-st>div:not(:last-child)::after{content:'';position:absolute;left:7px;top:20px;bottom:-5px;width:1px;background:var(--pp-i);opacity:.5}
+.pp-chart .cx-sub{margin:4px 0 8px;color:var(--db-ink)}
+.pp-chart .cx-foot{margin-top:8px;padding-top:9px;border-top:1px solid var(--l);font-size:13px;color:var(--db-ink-3)}
+/* 学位论文的题名页、声明与目录：不当正文排 */
+.mp-wrap .mp-paper .mp-front{font:400 13px/1.95 var(--db-sans,system-ui)!important;letter-spacing:.06em;color:var(--db-ink-3,#8a7f72);text-align:center;text-indent:0;margin:0 auto!important;max-width:36em;border:0}
+.mp-wrap .mp-paper :is(h2,h3).mp-front{font-weight:600!important;color:var(--db-ink-2,#5b5146);margin:.9em auto .1em!important;letter-spacing:.14em}
+.mp-wrap .mp-paper .mp-front .mp-fr{display:grid;grid-template-columns:44% 1fr;column-gap:1.4em;text-align:left}
+.mp-wrap .mp-paper .mp-front .mp-fl{text-align:right;letter-spacing:.16em;opacity:.72}
+.mp-wrap .mp-paper p.mp-front:not(#_){font:400 13px/1.95 var(--db-sans,system-ui)!important;letter-spacing:.06em!important;color:var(--db-ink-3,#8a7f72)!important;padding:0;background:none;border-left:0;font-style:normal}
+.mp-wrap .mp-paper p.mp-front.mp-front-end:not(#_){padding-bottom:2.2em}
+.mp-wrap .mp-paper .mp-front .mp-fp{display:block}
+.mp-wrap .mp-paper figure.mp-front{margin:.6em auto!important;cursor:default}
+.mp-wrap .mp-paper figure.mp-front img{width:auto!important;max-height:58px;opacity:.8;filter:grayscale(1) brightness(1.32) contrast(2.2)}
+:root[data-theme=dark] .mp-wrap .mp-paper figure.mp-front img{filter:grayscale(1) brightness(1.32) contrast(2.2) invert(1);mix-blend-mode:screen}
+.mp-wrap .mp-paper p.mp-decl{text-align:justify;letter-spacing:.02em;max-width:40em;margin-top:.3em!important}
+.mp-wrap .mp-paper .mp-front-end{padding-bottom:2.2em;margin-bottom:2.6em!important;border-bottom:1px solid var(--db-line,#e4dccd)}
+.mp-wrap .mp-paper p.mp-toc{text-indent:0;margin:0 auto;max-width:34em;font:400 15px/2 var(--db-serif,serif);text-align:left}
+.mp-wrap .mp-paper p.mp-toc .mp-tr{display:flex;align-items:baseline;gap:.6em}
+.mp-wrap .mp-paper p.mp-toc .mp-tr>span:first-child{min-width:0}
+.mp-wrap .mp-paper p.mp-toc .mp-tr>i{flex:1;min-width:1.5em;border-bottom:1px dotted var(--db-line-2,#cfc5b2);transform:translateY(-.35em)}
+.mp-wrap .mp-paper p.mp-toc .mp-tr>span:last-child:not(:first-child){flex:none;white-space:nowrap;font:400 13px/1 var(--db-sans,system-ui);color:var(--db-ink-3,#8a7f72);font-variant-numeric:tabular-nums}
+.mp-wrap .mp-paper :is(h2,h3).mp-toc{text-align:center;letter-spacing:.5em;margin-bottom:1em}
