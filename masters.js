@@ -810,6 +810,15 @@ function thesisFront(art,m){
  }
  last?.classList.add('mp-front-end')
 }
+/* 期刊文章开头夹带的分类号、刊名、作者简介：收成小字 */
+function journalHead(art){
+ const kids=[...art.children].filter(c=>c.dataset.page).slice(0,4);
+ for(const c of kids){
+  if(c.tagName!=='P'||c.className)continue;
+  const t=c.textContent.replace(/\s+/g,' ').trim();
+  if(t.length<200&&/^(中图分类[号法]|文献标识码|文章编号|栏目策划)|JOURNAL OF|(作者|译者)简介[:：]/.test(t))c.classList.add('mp-imprint')
+ }
+}
 function buildPaper(d,v,A){
  const m=v.master,[main,...rest]=String(d.title||'').split(/——/),sub=rest.join('——').trim(),X=A?chinese(d,m,A):{blocks:[],notes:[],refs:[],info:[],by:[]};
  const proof=readingOrder(d,m,X),plan=proof.plan;
@@ -887,7 +896,7 @@ function buildPaper(d,v,A){
   obs.observe(source,{childList:true,subtree:true});
   art.addEventListener('click',e=>{const a=e.target.closest('a.pp-fn');if(a&&source.querySelector(a.getAttribute('href')))source.open=true},true)
  }
- thesisFront(art,m);
+ thesisFront(art,m);journalHead(art);
  if(back.children.length)art.append(back);
  return{article:art,charts:charts?.[d.id]||[]}}
 
