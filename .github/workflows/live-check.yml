@@ -4,7 +4,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: offline-test-old
+  group: offline-test-3
 jobs:
   look:
     runs-on: ubuntu-latest
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [cache]
+        part: [pages, paper, cache]
     steps:
       - uses: actions/checkout@v4
         with:

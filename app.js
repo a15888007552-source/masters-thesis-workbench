@@ -155,7 +155,9 @@ function route(){
   if(door18?.open)return;
   if(window._swUpdated&&!document.querySelector('dialog[open],input:focus,textarea:focus,[contenteditable]:focus')){
    window._swUpdated=false;
-   if(sessionStorage.getItem('wb:swReload')!==location.hash){sessionStorage.setItem('wb:swReload',location.hash);location.reload();return}
+   if(sessionStorage.getItem('wb:swReload')!==location.hash){sessionStorage.setItem('wb:swReload',location.hash);
+    // 没解锁、正在看公开原典的人，换版刷新以后接着看，不再挡回门口
+    if(!online18)sessionStorage.setItem('wb:asGuest','1');location.reload();return}
   }
   const r=parse(),key=r.name==='doc'?'doc:'+r.id+':'+(r.P.get('v')||''):location.hash.replace(/[?&]edit=1/,'');
   const go=prevView&&key!==prevView&&!masters122.hopping&&!jump88&&document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1364,6 +1366,8 @@ async function prompt18(){
  if(full)history.replaceState(null,'',location.pathname+location.search+'#/nav');
  let cached;try{cached=sessionStorage.getItem(session18)}catch{}
  let device;try{device=await sessionDB('get',device19)}catch{}
+ let guest=false;try{guest=sessionStorage.getItem('wb:asGuest')==='1';sessionStorage.removeItem('wb:asGuest')}catch{}
+ if(guest&&!full&&!device&&!cached){setLibrary();route();return}
  const panel=h('dialog',{class:'library-door','aria-labelledby':'key-title'});door18=panel;
  const input=h('input',{type:'password',id:'wb-pass',autocapitalize:'none',autocomplete:'current-password',required:true,placeholder:'输入密码或 AI 密钥','aria-label':'工作台密码'});
  const see=btn('显示',()=>{let hidden=input.type==='password';input.type=hidden?'text':'password';see.textContent=hidden?'隐藏':'显示';input.focus()});
@@ -4439,7 +4443,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
 
  function pageAnchor(pgNum){
   // 这一页没有单独的段落时，停在它前面最近的一页
-  for(let n=+pgNum||1;n>0;n--){const el=[...article.querySelectorAll(`[data-page="${n}"]`)].find(x=>!x.closest('.pp-back'));if(el)return el}
+  for(let n=+pgNum||1;n>0;n--){const el=[...article.querySelectorAll(`[data-page="${n}"]`)].find(x=>!x.closest('.pp-back')&&x.style.display!=='none');if(el)return el}
   return article.querySelector('p,h2,h3')||article
  }
 
@@ -4769,15 +4773,15 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  if(d.id==='m-p424'){
-  if(!document.getElementById('fuggi424-css'))document.head.append(h('link',{rel:'stylesheet',id:'fuggi424-css',href:'listen/fuggi424/fuggi.css?v=1'}));
-  import('./listen/fuggi424/fuggi.js?v=room1').then(api=>{
+  if(!document.getElementById('fuggi424-css'))document.head.append(h('link',{rel:'stylesheet',id:'fuggi424-css',href:'listen/fuggi424/fuggi.css?v=2'}));
+  import('./listen/fuggi424/fuggi.js?v=room2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:fuggi424'),at:Number(r.P.get('fuggi')),cue:Number(r.P.get('cue'))});
    place()
   })
  }
  /* 论文听谱：数据包清单在 recordings-v1.js，清单里有这篇就挂通用播放器 */
- import('./listen/recordings-v1.js?v=d29').then(rec=>{
+ import('./listen/recordings-v1.js?v=d32').then(rec=>{
   if(retiredBells||!node.isConnected||!Object.hasOwn(rec.datasets,d.id))return;
   return import('./listen/paper/player.js?v=4').then(api=>{
    if(retiredBells||!node.isConnected)return;
@@ -4787,8 +4791,8 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }).catch(()=>{});
  if(d.id==='m-p20'){
-  if(!document.getElementById('key20-css'))document.head.append(h('link',{rel:'stylesheet',id:'key20-css',href:'listen/key20/tonal.css?v=1'}));
-  import('./listen/key20/tonal.js?v=room1').then(api=>{
+  if(!document.getElementById('key20-css'))document.head.append(h('link',{rel:'stylesheet',id:'key20-css',href:'listen/key20/tonal.css?v=2'}));
+  import('./listen/key20/tonal.js?v=room2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:key20'),at:Number(r.P.get('tonal')),cue:Number(r.P.get('cue'))});
    place()
@@ -6360,14 +6364,16 @@ function reader(root,r,d,iv,v,a,rev){
  function pagingZh(){
   const wrap=h('div',{class:'zh-turn',style:'display:flex;align-items:center;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:6;padding:5px 0;background:inherit;font-size:13px'});
   const action=(name,fn,disabled=false)=>btn(name,fn,{disabled,onpointerdown:e=>e.preventDefault(),onmousedown:e=>e.preventDefault(),style:'font-size:13px;padding:4px 7px;white-space:nowrap'});
-  requestAnimationFrame(()=>{
+  // 底色照着外层现取，切换明暗时再取一次，免得留着上一种底色
+  const tint=()=>{
    if(!wrap.isConnected)return;
    for(let el=detail;el;el=el.parentElement){
     const c=getComputedStyle(el).backgroundColor;
     if(c.startsWith('rgb(')){wrap.style.backgroundColor=c;break}
    }
    if(!wrap.style.backgroundColor||wrap.style.backgroundColor==='inherit')wrap.style.backgroundColor='Canvas'
-  });
+  };
+  window._zhTint=tint;requestAnimationFrame(tint);
   const next=pageMap57.get(pg+1);
   wrap.append(action('‹ 上页',()=>{carryZh=null;go(pg-1)},pg===min),h('strong',{},String(pg)),action('下页 ›',()=>{carryZh=null;go(pg+1)},pg===max));
   if(carryZh){
@@ -7111,6 +7117,7 @@ const syncTheme = () => { const dark = document.documentElement.dataset.theme ==
 let _themeSweepP;
 const loadThemeSweep = () => _themeSweepP || (_themeSweepP = import('./theme-sweep.js?v=1').catch(() => { _themeSweepP = null; return null; }));
 themeBtn.addEventListener('pointerenter', () => { loadThemeSweep().then((m) => m && m.warm(themeBtn)); }, { once: true, passive: true });
+new MutationObserver(() => { window._zhTint?.(); setTimeout(() => window._zhTint?.(), 800); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 themeBtn.addEventListener('click', () => {
   const dark = themeBtn.textContent === '☾';
   const apply = () => {
@@ -7177,7 +7184,7 @@ function viewRT(){
   }};
   rtEngine=await window.mountPartners(settings);
   measure()
- })().catch(()=>{rtPanel=null;resizer.disconnect();box.replaceChildren(h('p',{class:'loading'},invitation?'席位入口不可用，请向主持人索取新的参会邀请。':'圆桌连接失败，请检查网络后重试。'),btn('重新连接',route))});
+ })().catch(()=>{rtPanel=null;resizer.disconnect();box.replaceChildren(h('div',{class:'denied'},h('h1',{},'伙伴交流台'),h('p',{},invitation?'席位入口不可用，请向主持人索取新的参会邀请。':'圆桌连接失败，请检查网络后重试。'),btn('重新连接',route)))});
  return box
 }
 
@@ -7322,4 +7329,4 @@ initRT();
   }).observe(root,{childList:true,subtree:true});
 })();
 /* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
-import('./listen/room.js?v=room7').then(m=>m.watch()).catch(()=>{});
+import('./listen/room.js?v=room8a').then(m=>m.watch()).catch(()=>{});

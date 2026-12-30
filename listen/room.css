@@ -6,6 +6,7 @@ dialog.lr:not(#_){
  --ink3:color-mix(in srgb,var(--ink) 46%,transparent);--rule:color-mix(in srgb,var(--ink) 13%,transparent);
  --now:var(--clay-ink,#843124);--other:#6b5640;--third:#8a6a1f;--leaf:transparent;--veil:var(--paper);
  --wash:color-mix(in srgb,var(--now) 15%,transparent);--wash2:color-mix(in srgb,var(--now) 5%,transparent);
+ --leaf-ink:var(--ink);--leaf-now:var(--now);--leaf-other:var(--other);--leaf-wash:var(--wash);--leaf-wash2:var(--wash2);
  --serif:var(--db-serif,"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,serif);
  --sans:var(--db-sans,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif);
  --kai:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",var(--serif);
@@ -20,7 +21,8 @@ dialog.lr:not(#_){
  & [hidden]{display:none!important}
 
  /* —— 按钮一律是字，不是框 —— */
- & button{all:unset;box-sizing:border-box;cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+ /* 谱面里自带形状的按钮（时间轴、图中方框、角色行、小节格）保留各篇自己的位置和大小，由文件末尾那条低一级的规则清底 */
+ & button:not(:where(.duet-line,.e-slice,.f-target,.f-bars button,.q-role,.q-window,.q-pair,.d-cell,.d-name,.w-beat,.cut-step,.nc-side)){all:unset;box-sizing:border-box;cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
  & button:disabled{opacity:.35;cursor:default}
  & button:focus-visible,& .lr-track:focus-visible{outline:1.5px solid var(--now);outline-offset:3px;border-radius:2px}
  & .lr-t{font:400 14px/1.4 var(--serif);color:var(--ink2);padding:5px 0;letter-spacing:.06em;white-space:nowrap;position:relative;transition:color .16s}
@@ -65,6 +67,7 @@ dialog.lr:not(#_){
  & .lr-choose{display:inline-flex;align-items:baseline;gap:7px;font:500 13px/1.4 var(--sans);color:var(--ink2);padding:4px 0;max-width:100%}
  & .lr-choose::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:translateY(-3px) rotate(45deg);opacity:.6;flex:none}
  & .lr-choose:hover,& .lr-choose[aria-expanded=true]{color:var(--ink)}
+ & .lr-figs>.lr-choose{min-width:0}
  & .lr-choose-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  & .lr-fig-c{font:500 15px/1.4 var(--serif);color:var(--ink);letter-spacing:.03em}
 
@@ -84,10 +87,21 @@ dialog.lr:not(#_){
  & .lr-axes:empty{display:none}
  & .lr-axis{display:flex;align-items:center;gap:12px}
  & .b-stage{flex:1 1 0;min-height:0;min-width:0;padding:0;overflow:hidden;container-type:size;display:flex;flex-direction:column;scrollbar-gutter:auto}
+ /* 整张卡片的谱比窗口高时可以自己上下滚 */
+ & .b-stage:not(:has(.q-pane,.bw-window)){overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
  & .q-grid{display:flex;flex-direction:column;flex:1;min-height:0;height:auto;gap:0}
  & .q-pane{flex:1 1 0;min-height:0;container-type:size;overflow:auto;display:grid;place-items:safe center;position:relative;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
  & .q-side{flex:none;padding:0;border:0}
- & .b-score{position:relative;margin:auto;max-width:none}
+ & .b-score{position:relative;margin:auto;max-width:none;background:var(--leaf);box-shadow:0 0 0 6px var(--leaf);--db-bg:var(--veil);--ink:var(--leaf-ink);--now:var(--leaf-now);--other:var(--leaf-other);--wash:var(--leaf-wash);--wash2:var(--leaf-wash2)}
+ & .q-pane .b-score{box-shadow:0 0 0 14px var(--leaf),0 30px 80px -20px var(--leaf-drop,transparent)}
+ & .b-stage>.b-score{min-width:min(100%,420px)}
+ & .b-card>.b-score{margin:14px auto}
+ & .b-stage:not(.b-wide) .b-card>.b-score{max-width:min(100%,max(620px,calc((100cqh - 84px)*var(--lr-ar,99))))}
+ & .b-wide .b-card>.b-score{width:max(135%,900px)}
+ & .b-card .b-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+ & .b-card .b-line .b-work{margin-right:auto}
+ & .b-card .b-line button:not(.b-hit){padding-inline:6px}
+ & .nc-nav{gap:4px 18px}
  & .q-pane .b-score{width:min(100cqw,calc(100cqh*var(--ar,3)),var(--lr-max,4000px))}
  & .b-wide .q-pane .b-score{width:max(100cqw,min(190cqw,calc(210cqh*var(--ar,3))))}
  & .b-score img{display:block;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none;filter:none;user-select:none}
@@ -118,13 +132,23 @@ dialog.lr:not(#_){
  & .lr-marks{display:flex;min-width:0;height:26px;align-items:stretch;overflow:hidden}
  & .lr-mark{flex:1 1 0;min-width:0;padding:0 6px 0 7px;border:0;border-left:1px solid var(--rule);border-radius:0;background:none;font:400 13.5px/26px var(--serif);letter-spacing:.06em;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;transition:color .16s}
  & .lr-mark:hover{color:var(--ink);background:none}
+ /* 段落太短写不下名字：只留刻线，正在响的和指着的那一段把名字写全 */
+ & .lr-mark[data-cut]{position:relative;--mf:13.5px}
+ & .lr-mark[data-cut=thin]{font-size:0}
+ & .lr-mark[data-cut]:is([aria-pressed=true],:hover,:focus-visible){overflow:visible;font-size:0;z-index:2}
+ & .lr-mark[data-cut]:hover{z-index:3}
+ & .lr-mark[data-cut]:is([aria-pressed=true],:hover,:focus-visible)::after{content:attr(data-name);position:absolute;top:0;left:0;padding:0 9px 0 7px;font-size:var(--mf);background:var(--db-sheet,var(--paper));white-space:nowrap}
+ & .lr-mark[data-cut][data-flip]:is([aria-pressed=true],:hover,:focus-visible)::after{left:auto;right:0;padding:0 7px 0 9px}
  & .lr-beats{gap:0;padding:0;justify-content:flex-start}
  & .lr-beats>button{flex:1 1 0;min-width:0;min-height:0;padding:0;text-align:center;border-left:1px solid var(--rule);font:400 13px/26px var(--num);color:var(--ink3)}
  & .lr-beats>button:hover{color:var(--ink)}
  & .lr-beats>button[aria-pressed=true]{color:var(--now);background:none;border-left-color:var(--now)}
- & .lr-extra button,& .b-stage button:not(.b-hit):not([class*=hit]){font:400 14px/1.4 var(--serif);letter-spacing:.06em;color:var(--ink2);padding:4px 0}
- & .lr-extra button[aria-pressed=true],& .b-stage button:not(.b-hit):not([class*=hit])[aria-pressed=true]{color:var(--now)}
+ & .lr-extra button,& .b-stage button:not(.b-hit,[class*=hit]):not(:where(.duet-line,.e-slice,.f-target,.f-bars button,.q-role,.q-window,.q-pair,.d-cell,.d-name,.w-beat,.cut-step,.nc-side)){font:400 14px/1.4 var(--serif);letter-spacing:.06em;color:var(--ink2);padding:4px 0}
+ & .lr-extra button[aria-pressed=true],& .b-stage button:not(.b-hit,[class*=hit]):not(:where(.duet-line,.e-slice,.f-target,.f-bars button,.q-role,.q-window,.q-pair,.d-cell,.d-name,.w-beat,.cut-step,.nc-side))[aria-pressed=true]{color:var(--now)}
  & .lr-extra{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline}
+ & .lr-extra>:is(.e-rail,.i-rail){flex:1 0 100%;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 22px;padding:0;border:0}
+ & .lr-extra :is(.e-key,.i-key){flex:none;max-width:none}
+ & .lr-extra>.e-wave{flex:1 0 100%;margin:0}
  & .lr-mark[aria-pressed=true]{color:var(--now);font-weight:400;background:none;border-color:var(--now)}
  & .lr-track{position:relative;height:22px;cursor:pointer;touch-action:none}
  & .lr-track::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:var(--rule);border-radius:1px}
@@ -155,7 +179,7 @@ dialog.lr:not(#_){
  & .lr-tail{display:flex;align-items:center;gap:8px 26px;min-width:0}
  & .lr-turn-s{width:28px;height:28px;font-size:20px;flex:none;align-self:center}
  & .lr-picks{position:relative;font:400 14px/1.4 var(--serif);color:var(--ink2);letter-spacing:.06em}
- & .lr-picks summary{cursor:pointer;list-style:none;padding:5px 0}
+ & .lr-picks summary{cursor:pointer;list-style:none;padding:5px 0;color:inherit}
  & .lr-picks summary::-webkit-details-marker{display:none}
  & .lr-picks[open]>:not(summary){position:absolute;right:0;bottom:calc(100% + 8px);z-index:20;width:max-content;max-width:min(520px,80vw);max-height:50dvh;overflow:auto;padding:12px;background:var(--paper);border-radius:10px;box-shadow:0 0 0 1px var(--rule),0 18px 50px -12px color-mix(in srgb,var(--ink) 40%,transparent);display:flex;flex-wrap:wrap;gap:6px 14px}
  & .lr-picks label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
@@ -199,6 +223,22 @@ dialog.lr:not(#_){
  & .b-stage a{color:var(--now);margin-left:.8em}
  /* 《弄臣》里女儿的色条和看屋内的谱行原是青绿，并入褐色 */
  & .f-words{background:var(--other)}
+ & .duet-voice{--voice:var(--now)}
+ & .duet-voice+.duet-voice{--voice:var(--other)}
+ & .d-row[data-m="3"]{--tone:var(--other)}
+ & .d-row[data-m="2"]{--tone:var(--third)}
+ & .d-cell[aria-pressed=true],& .f-bars button[aria-pressed=true],& .w-beat[aria-pressed=true]{color:var(--paper)}
+ & .q-role[aria-pressed=true],& .q-window[aria-pressed=true]{color:var(--now)}
+ & .w-beat{text-align:center;padding:6px 0;border:1px solid var(--rule);border-radius:4px}
+ & .f-bars button,& .d-cell{text-align:center}
+ & .cut-step{color:var(--ink);text-align:center}
+ & .cut-step[aria-pressed=true]{background:var(--now);border-color:var(--now);color:#FBF7EE}
+ /* 《费加罗》六重唱：谱在左，四个角色在右 */
+ @media(min-width:781px){
+  &.voices471 .q-grid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:0 32px}
+  &.voices471 .q-side{align-self:center;height:min(100%,300px)}
+  &.voices471 .q-role{grid-template-columns:80px minmax(0,1fr)}
+ }
  & [data-group=out] .r-out,& [data-group=in] .r-in{background:color-mix(in srgb,var(--other) 10%,transparent);box-shadow:inset 3px 0 var(--other)}
  /* 论文听谱：小格画圈，半高的框描边，整列仍是朱线加淡染 */
  & .b-hit.p-dot{border-radius:50%;overflow:visible}
@@ -216,7 +256,7 @@ dialog.lr:not(#_){
   --pad:14px;
   & .lr-sheet{padding:10px var(--pad) max(8px,env(safe-area-inset-bottom))}
   & .lr-head{gap:10px;align-items:flex-start}
-  & .lr-title{font-size:19px;letter-spacing:.03em}
+  & .lr-title{font-size:19px;letter-spacing:.03em;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
   & .lr-by{font-size:11.5px}
   & .lr-tools{gap:14px;padding-top:1px}
   & .lr-t{font-size:12.5px}
@@ -226,6 +266,7 @@ dialog.lr:not(#_){
   & .lr-fig-d{display:none}
   & .lr-see{display:flex;flex-wrap:wrap;align-items:baseline;min-height:0;padding:6px 0 0;gap:2px 14px}
   & .lr-plate{flex:0 1 auto;flex-wrap:wrap;gap:2px 14px}
+  & .lr-page{white-space:normal}
   & .lr-layers{order:3;flex:1 0 100%;justify-content:flex-start;gap:18px;overflow-x:auto;scrollbar-width:none}
   & .lr-loc{margin-left:auto;font-size:12.5px;text-align:right}
   & .q-pane{place-items:safe center start}
@@ -242,6 +283,7 @@ dialog.lr:not(#_){
   & .lr-time{order:3;margin-left:auto}
   & .lr-ribbon{order:4;flex:1 0 100%;margin:2px 0 0}
   & .lr-mark{font-size:11.5px;padding:0 3px 0 5px}
+  & .lr-mark[data-cut]{--mf:11.5px}
   & .lr-study{flex-wrap:nowrap;overflow-x:auto;gap:20px;scrollbar-width:none;margin:0 calc(var(--pad)*-1);padding:0 var(--pad);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent)}
   & .lr-study::-webkit-scrollbar{display:none}
   & .lr-study>*{flex:none}
@@ -257,12 +299,17 @@ dialog.lr:not(#_){
  @media(prefers-reduced-motion:reduce){&[open],& .lr-pop{animation:none}& *{transition:none!important}}
 }
 /* —— 暗色：不把原刊反相，谱留在一张纸上，四周暗下去 —— */
-:root[data-theme=dark] dialog.lr:not(#_){--paper:#171512;--ink:#EDE6D8;--ink2:#C2B9A8;--now:#E8A089;--other:#CDB894;--third:#D9B768;--leaf:#EFE8D8;--veil:#EFE8D8;color-scheme:dark}
-@media(prefers-color-scheme:dark){:root:not([data-theme]) dialog.lr:not(#_){--paper:#171512;--ink:#EDE6D8;--ink2:#C2B9A8;--now:#E8A089;--other:#CDB894;--third:#D9B768;--leaf:#EFE8D8;--veil:#EFE8D8;color-scheme:dark}}
-:root[data-theme=dark] dialog.lr:not(#_) .q-pane .b-score,:root[data-theme=dark] dialog.lr:not(#_) .b-card .b-score{background:var(--leaf);box-shadow:0 0 0 14px var(--leaf),0 30px 80px -20px #000;--wash:rgba(160,60,30,.26);--wash2:rgba(160,60,30,.09);--now:#8a3020}
+:root[data-theme=dark] dialog.lr:not(#_){--paper:#171512;--ink:#EDE6D8;--ink2:#C2B9A8;--now:#E8A089;--other:#CDB894;--third:#D9B768;--leaf:#EFE8D8;--veil:#EFE8D8;--leaf-ink:#211D18;--leaf-now:#8a3020;--leaf-other:#6b5640;--leaf-wash:rgba(160,60,30,.26);--leaf-wash2:rgba(160,60,30,.09);--leaf-drop:#000;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) dialog.lr:not(#_){--paper:#171512;--ink:#EDE6D8;--ink2:#C2B9A8;--now:#E8A089;--other:#CDB894;--third:#D9B768;--leaf:#EFE8D8;--veil:#EFE8D8;--leaf-ink:#211D18;--leaf-now:#8a3020;--leaf-other:#6b5640;--leaf-wash:rgba(160,60,30,.26);--leaf-wash2:rgba(160,60,30,.09);--leaf-drop:#000;color-scheme:dark}}
+/* 图形按钮的清底：优先级只到标签加两层类，各篇样式里写了形状的都压得过它 */
+dialog.lr button{all:unset;box-sizing:border-box;cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 @keyframes lr-in{from{opacity:0;transform:translateY(10px)}}
 @keyframes lr-pop{from{opacity:0;transform:scale(.97)}}
 
+/* 页边入口的说明浮在纸外，窄屏上别把整页撑出横向滚动 */
+@media(max-width:900px){.mp-wrap{overflow-x:clip}}
+/* 工具栏里的听谱入口：题目太长时收起来，不把页面撑宽 */
+.mp-bar-actions :is(.v-open,.he-open,.mw-open,.q-open,.r-open,.f-open){max-width:min(16em,62vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 听谱入口：不进正文，挂在纸页右边的页边上。一道竖着的声波，没有框也没有底；指上去声波起伏，题目在左侧淡入。
    名师论文、书库和「我的论文」里的入口都是这一个样子；挂在谱例上的，竖向对着谱例正中 */
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)){

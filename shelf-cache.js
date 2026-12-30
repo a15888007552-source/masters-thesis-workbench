@@ -1,6 +1,8 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-retry155-m157-ip2-fifths227-ai5-ai6-m158-m160-m161-room17-rec22-keep12-rec29', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=rec29','listen/room.js?v=room7','listen/paper/player.js?v=4','listen/recordings-v1.js?v=d29','listen/room.css?v=room15','inpage.js?v=2','inpage.css?v=3','ai-find.js?v=6','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion141','editorial.css?v=image148','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=8','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters166','masters.css?v=chart159','desk/switch.js?v=1','desk/switch.css?v=1'];
+const release='wb-masters-app-retry155-m157-ip2-fifths227-ai5-ai6-m158-m160-m161-room18-rec22-keep12-rec33a', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=rec33a','listen/room.js?v=room8a','listen/paper/player.js?v=4','listen/recordings-v1.js?v=d32','listen/room.css?v=room16a','inpage.js?v=2','inpage.css?v=3','ai-find.js?v=6','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion142','editorial.css?v=image148','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=8','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters167','masters.css?v=chart159','desk/switch.js?v=1','desk/switch.css?v=1'];
+// 网页点名的脚本和样式，凡是本版清单里有的，版本号都得对上，才存进本版；不然断网时新网页会去要旧版没有的文件
+const fits=html=>[...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css)\?v=[^"]*)"/g)].every(([,f])=>shell.includes(f)||!shell.some(x=>x.split('?')[0]===f.split('?')[0]));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(release);
  // 带版本号的文件，上一版存过同一个地址就直接沿用，不再重下；只有换了版本号的才去取
@@ -40,7 +42,7 @@ self.addEventListener('fetch',e=>{
  e.respondWith((async()=>{
   const c=await caches.open(release),stored=await c.match(r);
   if(stored&&(f===''||f==='index.html')){
-    const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected){await c.put(r,res.clone());return res}return stored}).catch(()=>stored);
+    const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected){if(fits(await res.clone().text()))await c.put(r,res.clone());return res}return stored}).catch(()=>stored);
     e.waitUntil(fresh);
     // 先给本机存的这一份，不等网络；新的在后台存好，换版由 controllerchange 那一路刷新
     return stored
