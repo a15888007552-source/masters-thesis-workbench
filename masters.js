@@ -831,7 +831,7 @@ function journalHead(art){
  for(const c of kids){
   if(c.tagName!=='P'||c.className)continue;
   const t=c.textContent.replace(/\s+/g,' ').trim();
-  if(t.length<200&&/^(中图分类[号法]|文献标识码|文章编号|栏目策划)|JOURNAL OF|(作者|译者)简介[:：]/.test(t))c.classList.add('mp-imprint')
+  if(t.length<200&&/^(中图分类[号法]|文献标识码|文章编号|栏目策划|[·\s]*DOI\s*[:：])|JOURNAL OF|(作者|译者)简介[:：]/i.test(t))c.classList.add('mp-imprint')
  }
 }
 function buildPaper(d,v,A){
