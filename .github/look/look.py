@@ -131,7 +131,9 @@ def pages(b):
                 if name=='thesis4':t.wait_for_timeout(600)
                 for x in t.evaluate("()=>kit.audit(document.querySelector('#wb-main')||document.body).filter(x=>!/看不到谱面/.test(x)).slice(0,10)"):say('  ',lab,name,x)
                 shot(t,'P-'+name+'-'+lab)
-                if lab!='n':t.evaluate("()=>kit.theme('dark')");t.wait_for_timeout(250);shot(t,'P-'+name+'-'+lab+'d');t.evaluate("()=>kit.theme('light')")
+                if lab!='n':t.evaluate("()=>kit.theme('dark')");t.wait_for_timeout(250);
+                if name=='book' and lab!='n':say('  ',lab,'译文条',t.evaluate("()=>{const e=document.querySelector('.zh-turn');if(!e)return '没有';let p=e.parentElement;while(p&&getComputedStyle(p).backgroundColor==='rgba(0, 0, 0, 0)')p=p.parentElement;return getComputedStyle(e).backgroundColor+' 外层 '+(p?getComputedStyle(p).backgroundColor+' '+p.className:'')}"))
+                if lab!='n':shot(t,'P-'+name+'-'+lab+'d');t.evaluate("()=>kit.theme('light')")
             except Exception as e:say('  ',lab,name,'出错',str(e).splitlines()[0][:200])
             flush(t,lab+' '+name)
         c.close()

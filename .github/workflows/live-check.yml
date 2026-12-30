@@ -4,17 +4,17 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: offline-test-4
+  group: offline-test-5
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         part: [pages]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           filter: blob:none
           sparse-checkout-cone-mode: false

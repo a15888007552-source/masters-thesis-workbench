@@ -7118,7 +7118,7 @@ const syncTheme = () => { const dark = document.documentElement.dataset.theme ==
 let _themeSweepP;
 const loadThemeSweep = () => _themeSweepP || (_themeSweepP = import('./theme-sweep.js?v=1').catch(() => { _themeSweepP = null; return null; }));
 themeBtn.addEventListener('pointerenter', () => { loadThemeSweep().then((m) => m && m.warm(themeBtn)); }, { once: true, passive: true });
-new MutationObserver(() => { window._zhTint?.(); setTimeout(() => window._zhTint?.(), 800); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+new MutationObserver(() => { setTimeout(() => window._zhTint?.(), 800); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 themeBtn.addEventListener('click', () => {
   const dark = themeBtn.textContent === '☾';
   const apply = () => {
