@@ -778,6 +778,38 @@ function readingOrder(d,m,X){
  return {plan,main,other,notes,refs,extra}
 }
 
+/* 学位论文：封面、声明、目录不当正文排。封面收成一段小字的题名页，栏目和内容分开；目录排成题目对页码 */
+function thesisFront(art,m){
+ if(!/(博士|硕士)(学位)?论文/.test(m.j||''))return;
+ const kids=[...art.children].filter(c=>c.dataset.page),body=kids.findIndex(c=>c.tagName==='H2');
+ if(body<1)return;
+ const head=kids.slice(0,body),txt=c=>c.textContent.replace(/\s+/g,' ').trim(),isH=c=>/^H[23]$/.test(c.tagName);
+ const START=/^(摘\s*要|论文提要|内容提要|中文文摘|英文文摘|abstract|关键词|献给)/i,DECL=/原创性声明|独创性声明|使用授权书/,TOC=/^(目\s*录|contents)$/i;
+ const LAB=/(Title(?=[ \u4e00-\u9fff])|学校代码|单位代码|学校编号|图书分类号|学号|论文题目|作者姓名|学科专业|研究方向|指导教师|提交答辩时间|修改定稿时间|论文提交日期|论文评阅人|论文答辩日期|答辩委员会主席|学位授予单位|学位授予日期)[：:]?/g;
+ const size={};for(const c of head)size[c.dataset.page]=(size[c.dataset.page]||0)+txt(c).length;
+ const first=head[0].dataset.page,cover=!head.some(c=>c.dataset.page===first&&isH(c)&&START.test(txt(c)));
+ const rows=c=>{
+  if(c.tagName==='FIGURE'||c.querySelector('a'))return;
+  const t=txt(c),hits=[...t.matchAll(LAB)];if(!hits.length)return;
+  const pg=c.querySelector(':scope>.mp-pg'),pre=t.slice(0,hits[0].index).trim(),out=hits.map((k,i)=>[k[1],t.slice(k.index+k[0].length,hits[i+1]?.index).trim()]).filter(x=>x[1]).map(([l,v])=>h('span',{class:'mp-fr'},h('span',{class:'mp-fl'},l),v));if(pre)out.unshift(h('span',{class:'mp-fp'},pre));
+  c.replaceChildren(...(pg?[pg]:[]),...out)
+ };
+ const toc=c=>{
+  if(c.querySelector('a'))return;
+  const t=txt(c),hits=[...t.matchAll(/(.+?)\s*[.…·]{2,}\s*([\dIVXivx]+)\s*/g)];if(hits.length<1)return;
+  const pg=c.querySelector(':scope>.mp-pg'),end=hits.at(-1).index+hits.at(-1)[0].length,rest=t.slice(end).trim();
+  c.replaceChildren(...(pg?[pg]:[]),...hits.map(k=>h('span',{class:'mp-tr'},h('span',{},k[1].trim()),h('i',{}),h('span',{},k[2]))),...(rest?[h('span',{class:'mp-tr'},h('span',{},rest))]:[]))
+ };
+ let mode='',last=null;
+ for(const c of head){
+  const t=txt(c),pg=c.dataset.page;
+  if(isH(c))mode=DECL.test(t)?'decl':TOC.test(t)?'toc':'';
+  const front=mode==='decl'||(cover&&pg===first)||(mode===''&&size[pg]<24&&!START.test(t)&&c.tagName!=='FIGURE');
+  if(front){c.classList.add('mp-front');if(mode==='decl'&&!isH(c))c.classList.add('mp-decl');rows(c);last=c}
+  else if(mode==='toc'){c.classList.add('mp-toc');if(!isH(c))toc(c)}
+ }
+ last?.classList.add('mp-front-end')
+}
 function buildPaper(d,v,A){
  const m=v.master,[main,...rest]=String(d.title||'').split(/——/),sub=rest.join('——').trim(),X=A?chinese(d,m,A):{blocks:[],notes:[],refs:[],info:[],by:[]};
  const proof=readingOrder(d,m,X),plan=proof.plan;
@@ -855,6 +887,7 @@ function buildPaper(d,v,A){
   obs.observe(source,{childList:true,subtree:true});
   art.addEventListener('click',e=>{const a=e.target.closest('a.pp-fn');if(a&&source.querySelector(a.getAttribute('href')))source.open=true},true)
  }
+ thesisFront(art,m);
  if(back.children.length)art.append(back);
  return{article:art,charts:charts?.[d.id]||[]}}
 
