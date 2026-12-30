@@ -316,3 +316,4 @@ dialog.lr:not(#_){
 .bells408-entry[aria-busy=true]{opacity:.45;transition:opacity .2s}
 .bells408-entry[data-fail]{text-decoration:line-through}
 .v-open[aria-busy=true]{opacity:.45}
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-side=l]::before,:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-side=l]::after{left:auto;right:calc(100% + 10px);border-left:0;border-right:2px solid var(--c)}

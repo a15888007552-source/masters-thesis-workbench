@@ -346,6 +346,9 @@ export function watch(root=document.body,match='dialog.bells408'){
  };
  const IN='button.bells408-entry,button.tur-inline',name=b=>{ask();const t=b.textContent.replace(/^[▶\s]+/,'').trim();if(t&&b.dataset.label!==t){b.dataset.label=t;b.setAttribute('aria-label',t)}note(b,t)};
  addEventListener('resize',ask);root.addEventListener('load',ask,true);
+ /* 右边放不下批注时翻到左边 */
+ const side=e=>{const b=e.target.closest?.(IN+',.pl-margin button.pl-pin');if(!b)return;if(b.getBoundingClientRect().right+264>document.documentElement.clientWidth)b.dataset.side='l';else delete b.dataset.side};
+ root.addEventListener('pointerover',side);root.addEventListener('focusin',side);
  const tag=n=>{if(n.nodeType===3)n=n.parentElement;if(!n||n.nodeType!==1)return;if(n.matches(IN))name(n);else if(n.firstElementChild)n.querySelectorAll(IN).forEach(name)};
  root.querySelectorAll(IN).forEach(name);
  const mi=new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')tag(m.target);else for(const n of m.addedNodes)tag(n)}});

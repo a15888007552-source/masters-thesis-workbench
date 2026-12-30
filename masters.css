@@ -390,6 +390,8 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
 .mp-wrap .mp-paper :is(h2,h3).mp-front{font-weight:600!important;color:var(--db-ink-2,#5b5146);margin:.9em auto .1em!important;letter-spacing:.14em}
 .mp-wrap .mp-paper .mp-front .mp-fr{display:grid;grid-template-columns:44% 1fr;column-gap:1.4em;text-align:left}
 .mp-wrap .mp-paper .mp-front .mp-fl{text-align:right;letter-spacing:.16em;opacity:.72}
+.mp-wrap .mp-paper p.mp-front:not(#_){font:400 13px/1.95 var(--db-sans,system-ui)!important;letter-spacing:.06em!important;color:var(--db-ink-3,#8a7f72)!important;padding:0;background:none;border-left:0;font-style:normal}
+.mp-wrap .mp-paper p.mp-front.mp-front-end:not(#_){padding-bottom:2.2em}
 .mp-wrap .mp-paper .mp-front .mp-fp{display:block}
 .mp-wrap .mp-paper figure.mp-front{margin:.6em auto!important;cursor:default}
 .mp-wrap .mp-paper figure.mp-front img{width:auto!important;max-height:58px;opacity:.8;filter:grayscale(1) brightness(1.32) contrast(2.2)}
@@ -398,6 +400,7 @@ dialog.mp-scan-dlg::backdrop{background:rgba(20,16,12,.56)}
 .mp-wrap .mp-paper .mp-front-end{padding-bottom:2.2em;margin-bottom:2.6em!important;border-bottom:1px solid var(--db-line,#e4dccd)}
 .mp-wrap .mp-paper p.mp-toc{text-indent:0;margin:0 auto;max-width:34em;font:400 15px/2 var(--db-serif,serif);text-align:left}
 .mp-wrap .mp-paper p.mp-toc .mp-tr{display:flex;align-items:baseline;gap:.6em}
+.mp-wrap .mp-paper p.mp-toc .mp-tr>span:first-child{min-width:0}
 .mp-wrap .mp-paper p.mp-toc .mp-tr>i{flex:1;min-width:1.5em;border-bottom:1px dotted var(--db-line-2,#cfc5b2);transform:translateY(-.35em)}
-.mp-wrap .mp-paper p.mp-toc .mp-tr>span:last-child:not(:first-child){font:400 13px/1 var(--db-sans,system-ui);color:var(--db-ink-3,#8a7f72);font-variant-numeric:tabular-nums}
+.mp-wrap .mp-paper p.mp-toc .mp-tr>span:last-child:not(:first-child){flex:none;white-space:nowrap;font:400 13px/1 var(--db-sans,system-ui);color:var(--db-ink-3,#8a7f72);font-variant-numeric:tabular-nums}
 .mp-wrap .mp-paper :is(h2,h3).mp-toc{text-align:center;letter-spacing:.5em;margin-bottom:1em}
