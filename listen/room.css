@@ -328,9 +328,9 @@ dialog.lr button{all:unset;box-sizing:border-box;cursor:pointer;font:inherit;col
 /* 右边没地方（窄窗口、「我的论文」右栏有批注）时题目放左边，压在行尾上，垫一层纸色 */
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-side=l]::after,.pl-margin button.pl-pin:not(#_)::after{left:auto;right:calc(100% + 2px);padding:8px 6px 8px 14px;background:linear-gradient(90deg,transparent,var(--db-sheet,#FBF7EE) 12px)}
 /* 指上去：正文里对应的那句话划出来，和笔记的划线一个样 */
-/* 墨褐色的波浪线：红色留给批注 */
-::highlight(listen-say){background-color:transparent;text-decoration:underline wavy;text-decoration-color:rgba(92,74,54,.85);text-decoration-thickness:1.4px;text-underline-offset:.3em;text-decoration-skip-ink:none}
-:root[data-theme=dark] ::highlight(listen-say){text-decoration-color:rgba(214,196,168,.85)}
+/* 墨褐色的一道细线：红色留给批注 */
+::highlight(listen-say){background-color:transparent;text-decoration:underline solid;text-decoration-color:rgba(92,74,54,.72);text-decoration-thickness:1px;text-underline-offset:.36em;text-decoration-skip-ink:none}
+:root[data-theme=dark] ::highlight(listen-say){text-decoration-color:rgba(214,196,168,.7)}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):not([data-label])::after{content:none}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible){opacity:1;animation:lr-wave 1.5s ease-in-out infinite}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible)::after{opacity:1;transform:translate(0,-50%)}
