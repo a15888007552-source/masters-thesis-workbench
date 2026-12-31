@@ -3602,6 +3602,7 @@ function decorateDictZh(zhBox,detail,doc,pg=0,targetEn='',targetZh=''){
   if(isMajorHead(t)||isSecHead(t)||isByline(t))return false;
   if(pg<=12&&/(?:作者|前言|目录|凡例|缩略语|编委|导言)/.test(t))return false;
   if(nextS&&isBioLead(nextS))return false;
+  if(/[\u4e00-\u9fff]/.test(t)&&/(?:\b[A-Za-z]{2,}\s+){2,}[A-Za-z]{2,}$/.test(t))return false;
   if(!isMgg&&nextS&&nextS.length>=60)return false;
   return true;
  };
@@ -3626,10 +3627,12 @@ function decorateDictZh(zhBox,detail,doc,pg=0,targetEn='',targetZh=''){
   return cnt;
  };
  const splitDictItems=(el,allowSingle)=>{
-  if(!isMgg)return false;
   const full=el.textContent||'';
   const startsEq=/^\s*[=＝»®]/.test(full);
   const eqCnt=countTopEq(full);
+  if(!isMgg){
+   if(eqCnt<2||!/[《》]|\b(?:1[5-9]\d{2}|20\d{2})\b|\bop\.\s*\d|\b(?:BIBL|Hrsg|vol|pp?)\.|载于|第\d+页/i.test(full))return false;
+  }
   if(eqCnt<((allowSingle||startsEq)?1:2))return false;
   const kids=[...el.childNodes];
   let gap=null;
@@ -3696,9 +3699,9 @@ function decorateDictZh(zhBox,detail,doc,pg=0,targetEn='',targetZh=''){
   el.classList.remove('head49','verse49','para49');
   return true;
  };
- // Pre-detect MGG continuation bibliography/works pages (e.g. v740 p.721 starting directly with citations)
+ // Pre-detect MGG/DEUMM continuation bibliography/works pages (e.g. v740 p.721 starting directly with citations)
  let inList=false;
- if(isMgg){
+ if(isMgg||/^z-deumm-/i.test(docId)){
   const headLines=[];
   for(let i=0;i<nodes.length&&headLines.length<6;i++){
    const t=(nodes[i].textContent||'').trim();
