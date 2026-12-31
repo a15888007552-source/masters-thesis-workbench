@@ -3055,7 +3055,9 @@ body.wb .read-area.dict-single .side-scroll{padding:16px clamp(18px,4vw,56px) 84
 body.wb .read-area.dict-single .zh-turn{max-width:50em;margin:0 auto 8px}
 body.wb .read-area.dict-single .side-caption{max-width:50em;margin:0 auto 14px;text-align:center}
 body.wb .read-area.dict-single .dict-toc{max-width:50em;margin:0 auto 20px}
-body.wb .read-area.dict-single .dict-sheet{max-width:50em;margin:6px auto 0}
+body.wb .read-area.dict-single .dict-sheet,
+body.wb .read-area.dict-single .dict-dossier-shell{max-width:50em;margin:6px auto 0}
+body.wb .dict-dossier-shell[hidden]{display:none}
 body.wb .dict-toc{max-width:62em;margin:0 auto 18px}
 body.wb .side-tabs .dict-pane-toggle{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--db-ink-3)!important;font-weight:400!important;padding:5px 8px!important;white-space:nowrap}
 body.wb .side-tabs .dict-pane-toggle:hover:not(:disabled){color:var(--db-clay-ink)!important;background:transparent!important}
