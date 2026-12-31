@@ -166,7 +166,7 @@ box.style.setProperty('--ar',im.w/im.h);
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['慈父的身份','弄臣与父亲 · 第一幕与第三幕',2,43]].map(([key,name,id,q])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q)},'bells408-entry father452-in');
-  const para=paras.find(p=>p.textContent.includes(key))||paras.find(p=>+p.dataset.page===1);para?.after(link);return link
+  const para=paras.find(p=>p.textContent.includes(key))||paras.find(p=>+p.dataset.page===1);para?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 弄臣与父亲',()=>open(2,false,43),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)

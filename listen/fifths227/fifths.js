@@ -213,7 +213,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  const links=[["第一、第二小提琴在C","听开头 · 低音什么时候开始错开？",1,1,1,0],["每组平行进行的通奏低音","例 2a 与 2b · 四处休止，四条延音线",2,22,3,1],["低声部以主音C","例 3 · 另一种模进",4,56,4,3],["当音乐进行到第4小节","例 4 · 把五度放回八小节",5,76,5,4]
 ].map(([key,name,id,q,pn,grp])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q,grp)},'bells408-entry fifths227-in');
-  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);const fig=article.querySelectorAll('figure.mp-fig')[({1:0,2:4,4:5,5:6})[id]];(fig&&+fig.dataset.page===pn?fig:para)?.after(link);return link
+  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);const fig=article.querySelectorAll('figure.mp-fig')[({1:0,2:4,4:5,5:6})[id]];(fig&&+fig.dataset.page===pn?fig:para)?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 低音晚了半拍',()=>open(2,false,22),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1,at-1)

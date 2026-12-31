@@ -140,7 +140,7 @@ export function mount({article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['舒展流畅','卡拉斯的长句 · 从幕后唱起'],['乐队伴奏多运用','同一支曲调 · 换人听伴奏'],['里的埃尔维拉','阿图罗认出了谁的歌？']].map(([key,name],i)=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open([1,3,2][i],true,[2,42,17][i])},'bells408-entry ballad221-in');
-  paras.find(p=>p.textContent.includes(key))?.after(link);return link
+  paras.find(p=>p.textContent.includes(key))?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 《清教徒》一支歌',()=>open(1,false,2),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)

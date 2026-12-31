@@ -197,7 +197,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  const links=[["右手一开头的“回","例 1 · 开头的半音",1,1,5,0],["半音性动机和6度","例 2 · 半音怎样潜伏",2,3,6,1],["由于我们已经在此","例 3 · 两手一起下行",3,8,7,2],["突然改变节奏脉动","例 4 · 三个一组还是两个一组",4,13,7,3],["气息长，步履宽，","例 5 · 等待终止",5,16,8,4],["左右手的乐句划分","例 6上 · 中段的长句",6,22,8,5],["第48小节右手的","例 6下 · 第48小节的花腔",7,32,9,6],["旋律进行完美综合","例 7 · 从咏叹到宣叙",8,37,9,7],["在中间部分之后","例 8 · 十七连音",9,53,10,8],["我们听到，音乐中","例 9 · 轻声和弦与休止",10,62,10,9],["这个柱式和声音型","例 10 · 中段与尾声的四条连线",11,76,11,10],["存在着一个完美的","例 11 · 第19至31小节的低音简图",12,83,12,11],["作曲家也召回了中","例 12 · 升C小调幻想即兴曲尾声",13,92,13,12]
 ].map(([key,name,id,q,pn,grp])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q,grp)},'bells408-entry imp28-in');
-  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);const fig=article.querySelectorAll('figure.mp-fig')[id];(fig&&+fig.dataset.page===pn?fig:para)?.after(link);return link
+  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);const fig=article.querySelectorAll('figure.mp-fig')[id];(fig&&+fig.dataset.page===pn?fig:para)?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 尾声记得什么？',()=>open(1,false,1),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1,at-1)

@@ -133,7 +133,7 @@ export function mount({article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['咪咪','两声「咪咪」与缓缓落下的幕'],['舞台动作','托斯卡最后一句与纵身一跃'],['巧巧桑','门外传来三声「蝴蝶」']].map(([key,name],i)=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(i+1,true,[2,11,19][i])},'bells408-entry finale19-in');
-  paras.find(p=>p.textContent.includes(key))?.after(link);return link
+  paras.find(p=>p.textContent.includes(key))?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 普契尼三剧终场',()=>open(1,false,2),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)

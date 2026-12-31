@@ -148,7 +148,7 @@ export function mount({reply=false,offline=false,article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=(reply?[['咪咪之死','鲁道夫最后的两声呼唤',5,249]]:[['即使咪咪','咪咪最后的歌声 · 与刘经树答文对听',4,202],['对于人物性的描写','两次唱出自己的名字',2,75]]).map(([key,name,id,q])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q)},'bells408-entry mimi468-in');
-  const para=paras.find(p=>p.textContent.replace(/\s/g,'').includes(key))||paras.find(p=>p.dataset.page==='2');para?.after(link);return link
+  const para=paras.find(p=>p.textContent.replace(/\s/g,'').includes(key))||paras.find(p=>p.dataset.page==='2');para?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 咪咪之死',()=>reply?open(5,false,249):open(4,false,202),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)

@@ -156,7 +156,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['用说话或近似说话','玛丽怎样从念转到唱',1,3],['这种类似','池边两次「你怎么发抖」',3,64]].map(([key,name,id,q])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q)},'bells408-entry voice435-in');
-  const para=paras.find(p=>+p.dataset.page===2&&p.textContent.replace(/\s/g,'').includes(key))||paras.find(p=>+p.dataset.page===2);para?.after(link);return link
+  const para=paras.find(p=>+p.dataset.page===2&&p.textContent.replace(/\s/g,'').includes(key))||paras.find(p=>+p.dataset.page===2);para?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 念与唱',()=>open(1,false,3),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)

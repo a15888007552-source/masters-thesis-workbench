@@ -75,7 +75,9 @@ function dial(m){
  const stage=h('section',{class:'ms-stage'}),svg=E('svg',{class:'ms-dial',role:'group','aria-label':m.name}),card=h('div',{class:'ms-card'}),hint=h('div',{class:'ms-tip','aria-hidden':'true'});
  const uid='msv'+(dial.n=(dial.n||0)+1),stop=(o,a)=>E('stop',{offset:o,'stop-opacity':a}),veil=E('rect',{class:'veil',fill:`url(#${uid}g)`});
  const L={defs:E('defs',{},E('linearGradient',{id:uid+'g',x1:0,y1:0,x2:0,y2:1},stop(0,0),stop(.1,.16),stop(.24,.84),stop(.32,1),stop(.68,1),stop(.76,.84),stop(.9,.16),stop(1,0))),plate:E('g',{class:'plate'}),ticks:E('path',{class:'ticks'}),majors:E('path',{class:'majors'}),veil,arcs:E('g',{class:'arcs'}),rays:E('g',{class:'rays'}),win:E('g',{class:'win'}),core:E('g',{class:'core'})};
- svg.append(...Object.values(L));stage.append(svg,card,hint);
+ /* 斜排的标题是一条条独立的字条：转动时显卡直接转现成的字，停稳再描清晰 */
+ const words=h('div',{class:'ms-words','aria-hidden':'true'}),flag=(o,k,v)=>{o.el.classList.toggle(k,v);o.tx.classList.toggle(k,v)};let still=0;
+ svg.append(...Object.values(L));stage.append(svg,words,card,hint);
  let W=0,H=0,cx=0,cy=0,R=0,N=1,K=0,items=[],groups=[],pos=0,to=0,vel=0,raf=0,last=0,open=0,openAt=0,mix=1,mixAt=0,shown='',hot='',pick='',drag=null,snap=0,dead=false,hold=false,half=0,room=0,A=12.5,cw0=0;
  const R0=()=>R*.385;
  /* 角度：靠近视窗的地方撑开，背面收紧 */
@@ -87,9 +89,9 @@ function dial(m){
   const old=new Map(items.map(o=>[o.p.id,o]));let s=0;const next=[];groups=gs.map(g=>({...g}));const gap=gs.length>1?clamp(gs.reduce((n,g)=>n+g.ps.length,0)*.03,.5,1):0;
   for(const g of groups){g.a=s-.5;for(const p of g.ps){const o=old.get(p.id)||{p};o.from=o.slot??s;o.goal=s;o.g=g;next.push(o);s++}g.b=s-.5;s+=gap}
   const oldN=N;N=Math.max(1,s);for(const o of next)if(old.size)o.from=o.from/oldN*N;
-  if(!old.size||!keep){L.rays.replaceChildren();for(const o of next){o.el=null;o.slot=o.goal}mix=1}else{mix=0;mixAt=performance.now()}
+  if(!old.size||!keep){L.rays.replaceChildren();words.replaceChildren();for(const o of next){o.el=null;o.slot=o.goal}mix=1}else{mix=0;mixAt=performance.now()}
   items=next;const base=360/N;K=clamp(11/base-1,0,1.15);
-  for(const o of items)if(!o.el){const st=spot(o.p);o.el=E('g',{class:'ray'+(st.state?' '+st.state:''),'data-p':o.p.id,role:'link','aria-label':o.p.t});o.y=E('tspan',{class:'yy'});o.t=E('tspan');o.tx=E('text',{'dominant-baseline':'central'},o.y,o.t);o.hit=E('rect',{class:'hit',y:-11,height:22});o.dot=E('circle',{class:'dot',r:2.6});o.el.append(o.hit,o.tx,o.dot);L.rays.append(o.el);o.txt=null;o.note=mine(o.p).length}
+  for(const o of items)if(!o.el){const st=spot(o.p);o.el=E('g',{class:'ray'+(st.state?' '+st.state:''),'data-p':o.p.id,role:'link','aria-label':o.p.t});o.y=h('i');o.t=h('b');o.tx=h('span',{class:'ms-w'},o.y,o.t);words.append(o.tx);o.hit=E('rect',{class:'hit',y:-11,height:22});o.dot=E('circle',{class:'dot',r:2.6});o.el.append(o.hit,o.dot);L.rays.append(o.el);o.txt=null;o.note=mine(o.p).length}
   L.arcs.replaceChildren(...groups.map(g=>{g.el=E('path',{class:'arc'});g.el.style.color=g.color;g.ic=E('path',{class:'aic',d:g.icon||''});const w=E('g',{class:'grp','data-g':g.id},g.el,g.icon?g.ic:(g.lb=E('text',{class:'albl','text-anchor':'middle','dominant-baseline':'central'},g.t)));return g.wrap=w}));
   const cur=items.find(o=>o.p.id===shown)||items[0];if(cur&&keep){to=pos=cur.from;aim(cur.goal);hold=true;cur.g.wrap.classList.add('now')}else{to=pos=items[0]?.goal||0}
   size();kick()}
@@ -108,32 +110,38 @@ function dial(m){
  const fit=x=>{room=clamp(x.offsetHeight/2+20,R*.14,R*.3)};
  /* 盘面靠近标题的地方渐渐隐去，不切口、不画线；高度跟着文字走 */
  const slot=()=>{A=clamp(Math.asin(Math.min(.8,(half+10)/(R*.62)))*180/Math.PI,12.5,40);const v=(half-6)/.36;veil.setAttribute('x',f(cx+R*.3));veil.setAttribute('width',f(R));veil.setAttribute('y',f(cy-v));veil.setAttribute('height',f(2*v))};
+ /* 只写变了的属性 */
+ const put=(o,k,el,a,v)=>{if(o[k]!==v){o[k]=v;el.setAttribute(a,v)}};
+ /* 直接改文字节点：换掉子节点会牵动全页的 :has 样式重算 */
+ const say=(o,k,v)=>{const n=o[k].firstChild;if(!n)o[k].append(v);else if(n.data!==v)n.data=v};
  function draw(){
   slot();const base=R0(),lim=R-22-Math.min(110,R*.3);
   for(const o of items){o.slot=mix<1?o.from+(o.goal-o.from)*ease(mix):o.goal;const d=off(o.slot),u=Math.abs(d),a=warp(d),loc=Math.abs(warp(d+.5)-warp(d-.5))*Math.PI/180*base,fs=clamp(loc*.8,8.5,17+3*Math.max(0,1-u/4)),flip=Math.abs(a)>90;
    const need=Math.abs(a)<90?(half+fs*.8)/Math.max(.02,Math.sin(Math.abs(a)*Math.PI/180)):0,r0=clamp(need,base,lim),span=R-22-r0;
    o.a=a;const y=o.p.y?o.p.y+'':'',n=Math.floor((span/fs-(m.years?2.4:0))),key=n+(flip?'f':'')+Math.round(r0/6);
-   if(o.key!==key){o.key=key;const t=cut(o.p.t,n);if(m.years){o.y.textContent=flip?'':y+'  ';o.t.textContent=t+(flip?'  ':'')}else o.t.textContent=t;if(m.years){if(flip){o.y.textContent=y;o.tx.append(o.t,o.y)}else o.tx.append(o.y,o.t)}o.tx.setAttribute('text-anchor',flip?'end':'start');o.hit.setAttribute('x',flip?-span-20:-6);o.hit.setAttribute('width',span+26)}
+   if(o.key!==key){o.key=key;const t=cut(o.p.t,n);if(m.years)say(o,'y',flip?y:y+'  ');say(o,'t',m.years&&flip?t+'  ':t);if(o._l!==flip){o._l=flip;if(m.years)flip?o.tx.append(o.y):o.tx.prepend(o.y)}o.hit.setAttribute('x',flip?-Math.round(span)-20:-6);o.hit.setAttribute('width',Math.round(span)+26)}
    const sl=(1-open)*-60;o.el.setAttribute('transform',`rotate(${a.toFixed(2)} ${f(cx)} ${f(cy)}) translate(${f(cx+r0+sl)} ${f(cy)})${flip?' rotate(180)':''}`);
-   o.tx.setAttribute('font-size',f(fs));o.hit.setAttribute('y',f(-loc/2));o.hit.setAttribute('height',f(loc));o.dot.setAttribute('cx',f((flip?-1:1)*(R-7.5-r0)));
-   const v=clamp((u-.3)/.5,0,1)*(1-.42*clamp((u-N*.16)/(N*.34),0,1))*clamp(1-(need-lim)/24,0,1)*open;o.el.style.opacity=v.toFixed(3);o.el.style.visibility=v<.02?'hidden':''}
+   const hh=Math.max(2,Math.round(loc/2)*2);o.tx.style.transform=`translate(${f(cx)}px,${f(cy)}px) rotate(${a.toFixed(2)}deg) translate(${f(r0+sl)}px,0)${flip?' rotate(180deg)':''} scale(${(fs/20).toFixed(3)}) translate(${flip?'-100%':'0'},-50%)`;put(o,'_y',o.hit,'y',-hh/2);put(o,'_h',o.hit,'height',hh);put(o,'_c',o.dot,'cx',f((flip?-1:1)*(R-7.5-r0)));
+   const v=clamp((u-.3)/.5,0,1)*(1-.42*clamp((u-N*.16)/(N*.34),0,1))*clamp(1-(need-lim)/24,0,1)*open;const q=Math.round(v*25)/25;if(o._v!==q){o._v=q;o.el.setAttribute('opacity',q);o.tx.style.opacity=q;if(o._z!==(q<.02)){o._z=q<.02;o.el.setAttribute('visibility',o._z?'hidden':'visible');o.tx.style.visibility=o._z?'hidden':''}}}
   let t='',b='';const st=clamp(Math.round(190/N),4,24);for(const o of items){for(let i=0;i<st;i++){const d=off(o.slot-.5+i/st),a=warp(d);const [x,y]=xy(R,a),[u,v]=xy(R-5,a);t+=`M${f(x)} ${f(y)}L${f(u)} ${f(v)}`}if(Math.abs(off(o.slot))>.5){const[x,y]=xy(R,o.a),[u,v]=xy(R+7,o.a);b+=`M${f(x)} ${f(y)}L${f(u)} ${f(v)}`}}
   L.ticks.setAttribute('d',t);L.majors.setAttribute('d',b);L.arcs.style.opacity=mix<1?Math.abs(2*mix-1):1;
   const r1=R*.275,r2=R*.345;for(const g of groups){let d0=off(g.a),d1=d0+(g.b-g.a),a,z;const wr=d=>{if(d>N/2)return 360*open-warp(N-d);return warp(d)};a=wr(d0);z=wr(d1);if(groups.length>1){a+=.6;z-=.6}else{z=Math.min(z,a+359.9)}
    if(z-a<.4)z=a+.4;g.el.setAttribute('d',sector(r1,r2,a,z));const mid=(a+z)/2,room=(z-a)*Math.PI/180*(r1+r2)/2,[x,y]=xy((r1+r2)/2,mid),q=clamp(room/30,0,1);
    if(g.icon){g.ic.setAttribute('transform',`translate(${f(x)} ${f(y)}) scale(${(q*R/520).toFixed(3)})`);g.ic.style.opacity=q<.42?0:1}else{const fl=((mid%360)+360)%360,up=fl>0&&fl<180;g.lb.setAttribute('transform',`translate(${f(x)} ${f(y)}) rotate(${f(up?mid-90:mid+90)})`);g.lb.style.opacity=room<wide(g.t)*16||R<200?0:1}}
  }
- function show(){if(hold&&shown)return;const o=near();if(!o||o.p.id===shown)return;const dir=vel>=0?1:-1;shown=o.p.id;const p=o.p,n=spot(p),k=mine(p).length,x=h('a',{class:'ms-face',href:goOn(p),'data-p':p.id,style:`--d:${dir};--c:${o.g.color}`},
+ /* 转得快的时候标题先淡下去，停稳了再换，不一篇一篇地闪 */
+ let rush=false;
+ function show(){const fast=!!shown&&!calm()&&!drag&&Math.abs(to-pos)>.7;if(fast!==rush){rush=fast;card.classList.toggle('rush',fast)}if(fast||hold&&shown)return;const o=near();if(!o||o.p.id===shown)return;const dir=vel>=0?1:-1;shown=o.p.id;const p=o.p,n=spot(p),k=mine(p).length,x=h('a',{class:'ms-face',href:goOn(p),'data-p':p.id,style:`--d:${dir};--c:${o.g.color}`},
    h('small',{},p.dir?glyph(p.dir):null,h('span',{},m.byName?S[p.who].name:p.dir),p.y?h('span',{},p.y):null),h('b',{class:wide(p.t)>30?'long':''}),h('small',{},src(p)?h('span',{},src(p)):null,h('span',{},n.at?n.at+' / '+p.pg.length+' 页':p.pg.length+' 页'),k?h('span',{},'笔记 '+k):null));
   for(const c of[...card.children]){if(c.classList.contains('bye'))c.remove();else{c.classList.add('bye');c.style.setProperty('--d',dir);setTimeout(()=>c.remove(),320)}}
-  fill(x.querySelector('b'),p.t);card.append(x);fit(x);for(const q of items)q.el.classList.toggle('now',q===o);for(const g of groups)g.wrap.classList.toggle('now',g===o.g);m.onshow?.(p,items.indexOf(o))}
+  fill(x.querySelector('b'),p.t);card.append(x);fit(x);for(const q of items)flag(q,'now',q===o);for(const g of groups)g.wrap.classList.toggle('now',g===o.g);m.onshow?.(p,items.indexOf(o))}
  function tick(t){raf=0;if(dead)return;const dt=Math.min(.032,(t-last)/1000||.016);last=t;let busy=false;
   if(open<1){open=calm()?1:ease(clamp((t-openAt)/950,0,1));if(open<1)busy=true}
   if(mix<1){mix=calm()?1:clamp((t-mixAt)/720,0,1);busy=true}
   if(calm()&&!drag){pos=to;vel=0}else if(!drag){const x=to-pos,k=86,c=17.5;vel+=(k*x-c*vel)*dt;pos+=vel*dt;if(Math.abs(x)<.002&&Math.abs(vel)<.01){pos=to;vel=0}else busy=true}
   if(half!==room){half=calm()||Math.abs(room-half)<.3?room:half+(room-half)*(1-Math.exp(-dt*13));busy=true}
   if(hold&&(drag||mix>=1&&Math.abs(to-pos)<.3))hold=false;
-  if(W)draw();show();if(busy||drag)kick()}
+  if(W)draw();show();if(busy||drag){if(still){clearTimeout(still);still=0}stage.classList.add('spin');kick()}else if(!still)still=setTimeout(()=>{still=0;stage.classList.remove('spin')},160)}
  const kick=()=>{if(!raf&&!dead){if(!last||performance.now()-last>80)last=performance.now();raf=requestAnimationFrame(tick)}};
  const settle=()=>{const o=items.reduce((b,o)=>{const d=Math.abs(((o.goal-to)%N+N*1.5)%N-N/2);return d<b[0]?[d,o]:b},[1e9,null])[1];if(o)aim2(o.goal)};
  const aim2=s=>{const k=Math.round((to-s)/N);to=s+k*N;kick()};
@@ -146,12 +154,12 @@ function dial(m){
  const drop=()=>{if(!drag)return;const d=drag;drag=null;stage.classList.remove('grab');if(d.moved){vel=clamp(d.v,-40,40);to=pos+vel*.16;settle();return}
   const r=d.t.closest?.('.ray'),g=d.t.closest?.('.grp');if(r)api.go(r.dataset.p);else if(g)m.onpick?.(g.dataset.g);else if(d.t.closest?.('.core'))m.onpick?.('')};
  svg.addEventListener('pointerup',drop);svg.addEventListener('pointercancel',drop);
- const over=id=>{if(id===hot)return;hot=id;for(const o of items)o.el.classList.toggle('hot',o.p.id===id);m.onhover?.(id)};
+ const over=id=>{if(id===hot)return;hot=id;for(const o of items)flag(o,'hot',o.p.id===id);m.onhover?.(id)};
  stage.addEventListener('pointerleave',()=>{over('');tip()});
  function tip(id,e){const g=id!=null&&groups.find(g=>String(g.id)===id);hint.classList.toggle('on',!!g);if(!g)return;const b=stage.getBoundingClientRect(),z=b.width/W;hint.replaceChildren(h('b',{},g.t),h('span',{},g.ps.length+' 篇'));hint.style.transform=`translate(${(e.clientX-b.left)/z+16}px,${(e.clientY-b.top)/z+14}px)`}
  const ro=new ResizeObserver(size);ro.observe(stage);
  const api={stage,set(g,keep){if(!keep){open=calm()?1:.001;openAt=performance.now();shown=''}set(g,keep)},go(id){const o=items.find(o=>o.p.id===id);if(o)aim(o.goal)},step(n){to+=n;settle()},
-  dim(id){pick=id;svg.classList.toggle('some',!!id);for(const g of groups)g.wrap.classList.toggle('pick',String(g.id)===id);for(const o of items)o.el.classList.toggle('pick',!!id&&(String(o.g.id)===id||o.p.dir===id))},hot:over,get now(){return shown},count:()=>items.length,
+  dim(id){pick=id;stage.classList.toggle('some',!!id);for(const g of groups)g.wrap.classList.toggle('pick',String(g.id)===id);for(const o of items)flag(o,'pick',!!id&&(String(o.g.id)===id||o.p.dir===id))},hot:over,get now(){return shown},count:()=>items.length,
   face(x){Object.assign(m,x);size()},end(){dead=true;ro.disconnect();cancelAnimationFrame(raf)}};
  return api}
 
@@ -177,7 +185,8 @@ function board(tab,sets,start,make,put){
  const jump=h('select',{class:'ms-jump','aria-label':tab?'选择专题':'选择学者',onchange:e=>turn(+e.target.value)},sets.map((s,i)=>h('option',{value:String(i)},s.t+' · '+s.ps.length+' 篇')));
  const index=h('label',{class:'ms-index'},h('span',{},tab?sets.length+' 个专题':sets.length+' 位学者'),jump);
  panel.append(top,chips,body);
- const mark=(id,scroll)=>{let r=null;for(const x of body.querySelectorAll('.ms-row')){const on=x.dataset.p===id;x.classList.toggle('lit',on);if(on)r=x}if(r&&scroll&&Date.now()>lock){const b=body.getBoundingClientRect(),q=r.getBoundingClientRect();if(q.top<b.top+60||q.bottom>b.bottom-20)body.scrollTo({top:body.scrollTop+(q.top-b.top-b.height*.38)/(b.width/body.offsetWidth||1),behavior:calm()||first?'auto':'smooth'})}};
+ let lit=null,mx=0,my=0,over=null;
+ const mark=(id,scroll)=>{let r=null;r=[...body.querySelectorAll('.ms-row')].find(x=>x.dataset.p===id)||null;if(lit!==r){lit?.classList.remove('lit');r?.classList.add('lit');lit=r}if(r&&scroll&&Date.now()>lock){const b=body.getBoundingClientRect(),q=r.getBoundingClientRect();if(q.top<b.top+60||q.bottom>b.bottom-20)body.scrollTo({top:body.scrollTop+(q.top-b.top-b.height*.38)/(b.width/body.offsetWidth||1),behavior:calm()||first?'auto':'smooth'})}};
  const list=()=>{const gs=make(sets[cur],mode),flat=mode==='year';let i=0;
   body.replaceChildren(...gs.filter(g=>!pick||flat||String(g.id)===pick).map(g=>{const ps=flat&&pick?g.ps.filter(p=>p.dir===pick):g.ps;return h('section',{class:'ms-grp'},flat?null:h('h2',{},g.icon?glyph(g.t):null,h('span',{},g.t),h('small',{},ps.length)),ps.map(p=>row(p,i++,{icon:flat||!!tab})))}));if(disc.now)mark(disc.now,true);return gs};
  const choose=id=>{pick=id;chips.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===id));body.scrollTop=0;const gs=list();disc.dim(id);if(id){const g=gs.find(g=>String(g.id)===id),p=g?g.ps[0]:sets[cur].ps.find(p=>p.dir===id);if(p)disc.go(p.id)}};
@@ -187,7 +196,9 @@ function board(tab,sets,start,make,put){
   const gs0=make(s,tab?'who':'dir');top.replaceChildren(h('h1',{},s.t),tab?h('span',{},s.ps.length+' 篇'):h('div',{class:'ms-seg',role:'group','aria-label':'排列'},[['dir','方向'],['year','年份']].map(([v,t])=>h('button',{type:'button','data-v':v,'aria-pressed':String(v===mode),onclick:()=>swap(v)},t))));
   chips.replaceChildren(...gs0.map(g=>h('button',{type:'button','data-d':String(g.id),'aria-pressed':'false',onclick:()=>choose(pick===String(g.id)?'':String(g.id))},g.icon?glyph(g.t):null,g.t,h('small',{},g.ps.length))));
   body.scrollTop=0;first=true;const gs=list();disc.dim('');disc.set(gs);bar.set(i,0);if(id)disc.go(id);setTimeout(()=>first=false,60);put(i)}
- body.addEventListener('pointerover',e=>{const r=e.target.closest?.('.ms-row');clearTimeout(seek);if(r)seek=setTimeout(()=>{lock=Date.now()+900;disc.go(r.dataset.p)},140)});body.addEventListener('pointerleave',()=>clearTimeout(seek));
+ /* 滚动书目时行会自己滑到指针底下，那不算指着它；鼠标真的动了，星盘才跟过去 */
+ body.addEventListener('wheel',()=>{lock=Date.now()+900;clearTimeout(seek);over=null},{passive:true});
+ body.addEventListener('pointermove',e=>{if(e.clientX===mx&&e.clientY===my)return;mx=e.clientX;my=e.clientY;const r=e.target.closest?.('.ms-row')||null;if(r===over)return;over=r;clearTimeout(seek);if(r)seek=setTimeout(()=>{lock=Date.now()+900;disc.go(r.dataset.p)},140)},{passive:true});body.addEventListener('pointerleave',()=>{clearTimeout(seek);over=null});
  body.addEventListener('focusin',e=>{const r=e.target.closest?.('.ms-row');if(r)disc.go(r.dataset.p)});
  const keys=e=>{if(!disc.stage.isConnected){document.removeEventListener('keydown',keys);disc.end();return}if(e.target.closest?.('input,textarea,select,[contenteditable],dialog,.ms-panel')&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight'||e.target.closest?.('input,textarea,select,[contenteditable],dialog')||e.ctrlKey||e.metaKey||e.altKey)return;
   const d={ArrowRight:1,ArrowLeft:-1}[e.key],u={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();turn(cur+d)}else if(u){e.preventDefault();disc.step(u)}else if(e.key==='Enter'&&!e.target.closest?.('a,button')&&disc.now)location.hash=goOn(P[disc.now]).slice(1)};

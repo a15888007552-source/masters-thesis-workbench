@@ -162,7 +162,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['第二幕终场的壮丽结构','回到降 E 大调 · 开门与收场',1,1,9],['调性布局与结构统一','从 G 大调听回降 E 大调',4,78,10]].map(([key,name,id,q,pn])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q,id===4?9:0)},'bells408-entry key20-in');
-  const para=paras.find(p=>p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);para?.after(link);return link
+  const para=paras.find(p=>p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);para?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 回到降 E 大调',()=>open(1,false,1),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1,at===4&&cue===78?9:at-1)

@@ -440,30 +440,41 @@ export function watch(root=document.body,match='dialog.bells408'){
  /* 挨在一起的入口往下让开，不叠 */
  /* 入口对着哪句话：挂在谱例上的对题注，挂在段落后的对数据里那句引文 */
  const hold=b=>{if(b.parentElement?.matches('figure'))return b.parentElement;let p=b.previousElementSibling;while(p&&p.matches('button'))p=p.previousElementSibling;return p};
- const find=(p,q,whole)=>{
+ const find=(p,q,whole,back)=>{
   /* 标点和空白不算数：数据里的引文和页面上的字常在标点上有出入 */
   const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),all=[],core=[],SKIP=/[\s\p{P}\p{S}]/u,END=/[。！？；]/;let s='';
   for(let n;n=w.nextNode();)for(let i=0;i<n.data.length;i++){const c=n.data[i];if(/\s/.test(c))continue;all.push([n,i,c]);if(!SKIP.test(c)){core.push(all.length-1);s+=c}}
   q=q.replace(/[\s\p{P}\p{S}]/gu,'');if(!all.length)return null;
   let a=0,z=0;if(q){const k=s.indexOf(q);if(k<0)return null;a=core[k];z=core[k+q.length-1]}
+  if(back)while(a>0&&z-a<260&&!END.test(all[a-1][2]))a--;
+  if(back&&/[”』」）]/.test(all[a][2])&&a<z)a++;
   if(whole)while(z<all.length-1&&z-a<260&&!END.test(all[z][2]))z++;
   else if(END.test(all[z+1]?.[2]||''))z++;
   if(END.test(all[z][2])&&/[”』」）]/.test(all[z+1]?.[2]||''))z++;
   const r=document.createRange();r.setStart(all[a][0],all[a][1]);r.setEnd(all[z][0],all[z][1]+1);return r
  };
+ /* 每一道都要划得出来：先找数据里写明的那句话；没写明的，找旁边提到这个谱例的那句；再没有，就划它所在的那一段 */
  const sayOf=b=>{
-  const a=b._mark||hold(b);if(!a)return null;
-  const cap=a.matches?.('figure')&&a.querySelector('figcaption');
-  if(cap){const r=document.createRange();r.selectNodeContents(cap);return[r]}
-  if(a.matches?.('figure'))return[];
-  const qs=b._qs?.size?[...b._qs]:b.dataset.quote?[b.dataset.quote]:[];
-  return(qs.length?qs.map(q=>find(a,q.replace(/…$/,''),/…$/.test(q))):b._mark?[find(a,'',true)]:[]).filter(Boolean)
+  const a=b._mark||hold(b);if(!a)return[];
+  if(b._mark)return[find(a,'',true)].filter(Boolean);
+  const fig=a.matches?.('figure'),paper=a.closest('.mp-paper'),ps=paper?[...paper.querySelectorAll('p[data-page]')]:[];
+  const seek=f=>{let r=!fig&&f(a);if(r)return r;const near=ps.filter(p=>p.dataset.page===a.dataset.page);for(const p of [...near,...ps])if((r=f(p)))return r;return null};
+  const out=[],cap=fig&&a.querySelector('figcaption');
+  if(cap&&cap.textContent.trim()){const r=document.createRange();r.selectNodeContents(cap);out.push(r)}
+  const qs=b._qs?.size?[...b._qs]:b.dataset.quote?[b.dataset.quote]:[],ks=b._ks?.size?[...b._ks]:b.dataset.key?[b.dataset.key]:[];
+  for(const q of qs){const r=seek(p=>find(p,q.replace(/…$/,''),/…$/.test(q)));if(r)out.push(r)}
+  for(const k of ks){const r=seek(p=>find(p,k,true,true));if(r)out.push(r)}
+  if(out.length)return out;
+  if(fig){let up=a,dn=a;for(let i=0;i<4;i++){for(const p of [up=up?.previousElementSibling,dn=dn?.nextElementSibling])if(p?.matches('p')){const m=/(谱例|例|图|表)\s*\d+/.exec(p.textContent);if(m){const r=find(p,m[0],true,true);if(r)return[r]}}}const all=paper?[...paper.querySelectorAll('p,h1,h2,h3,h4,h5,h6,figcaption')].filter(p=>!a.contains(p)&&/[\p{L}\p{N}]/u.test(p.textContent)):[],k=all.findLastIndex(p=>p.compareDocumentPosition(a)&4),p=all[k]||all[0];
+   if(p?.matches('p')){const last=p.textContent.split(/[。！？；]/).filter(x=>/\p{L}/u.test(x)).pop(),r=last&&find(p,last,true,true);if(r)return[r]}
+   if(p){const r=document.createRange();r.selectNodeContents(p);return[r]}return[]}
+  const r=document.createRange();r.selectNodeContents(a);return[r]
  };
  let due=0;const spread=()=>{due=0;const es=[...root.querySelectorAll('.mp-paper :is('+IN+')')];
-  es.forEach(e=>{e.style.translate='';e.style.display='';delete e.dataset.tight;delete e.dataset.more;e._n=1;e._qs=new Set(e.dataset.quote?[e.dataset.quote]:[])});
+  es.forEach(e=>{e.style.translate='';e.style.display='';delete e.dataset.tight;delete e.dataset.more;e._n=1;e._qs=new Set(e.dataset.quote?[e.dataset.quote]:[]);e._ks=new Set(e.dataset.key?[e.dataset.key]:[])});
   /* 一段话旁边只留一道：这段里的几段录音并在一起，不排成一列 */
   const at=new Map();
-  for(const e of es){const a=hold(e);if(!a)continue;const lead=at.get(a);if(lead){e.style.display='none';lead._n++;if(e.dataset.quote)lead._qs.add(e.dataset.quote)}else at.set(a,e)}
+  for(const e of es){const a=hold(e);if(!a)continue;const lead=at.get(a);if(lead){e.style.display='none';lead._n++;if(e.dataset.quote)lead._qs.add(e.dataset.quote);if(e.dataset.key)lead._ks.add(e.dataset.key)}else at.set(a,e)}
   const live=es.filter(e=>e.style.display!=='none');
   live.forEach(e=>{if(e._n>1)e.dataset.more=' · 共 '+e._n+' 段'});
   /* 挪到那句话旁边 */

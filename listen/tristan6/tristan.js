@@ -198,7 +198,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['漂浮着一个半音进行','三次陈述 · 大提琴从哪个音起步？',1,1,3,5],['这个由fa','追踪特里斯坦和弦 · 四条线各往哪里？',5,55,4,4],['调性的动荡和转换','从主导主题到两音回声 · 连听开头',1,1,6,15]].map(([key,name,id,q,pn,grp])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q,grp)},'bells408-entry tristan6-in');
-  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);para?.after(link);return link
+  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);para?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 和弦从哪里来？',()=>open(1,false,1),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1,at-1)

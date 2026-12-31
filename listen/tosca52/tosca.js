@@ -147,7 +147,7 @@ export function mount({article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['在管弦乐奏出的强烈','《星光灿烂》与托斯卡的最后一声',1,16],['从技术分析来看，','乐队重现 · 这句旋律回来得突然吗？',4,185],['猝不及防地冲击','听两次突变 · 枪响与惊觉',3,123],['公允的历史同情心','从假死排练听到行刑',2,78]].map(([key,name,id,q])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q)},'bells408-entry tosca52-in');
-  paras.find(p=>p.textContent.includes(key))?.after(link);return link
+  paras.find(p=>p.textContent.includes(key))?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 《托斯卡》终场',()=>open(1,false,16),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)

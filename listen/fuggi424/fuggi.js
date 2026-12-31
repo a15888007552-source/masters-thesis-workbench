@@ -178,7 +178,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['看风格的选择','走吧、站住、快逃 · 连听三个命令',2,46,12],['快速替代了原来应有的慢速','快逃，还是慢舞？ · 原速与慢听',5,99,12]].map(([key,name,id,q,pn])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q,id===5?4:5)},'bells408-entry fuggi424-in');
-  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);para?.after(link);return link
+  const para=paras.find(p=>+p.dataset.page===pn&&p.textContent.includes(key))||paras.find(p=>+p.dataset.page===pn);para?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 快逃，还是慢舞？',()=>open(5,false,99),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1,at-1)

@@ -143,7 +143,7 @@ export function mount({article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['剧情','柳儿最后的咏叹调 · 两次黎明'],['使女','从「说！」到「宽恕！」 · 对听众人的声音']].map(([key,name],i)=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(i?1:2,true,i?12:19)},'bells408-entry liu445-in');
-  paras.find(p=>p.textContent.includes(key))?.after(link);return link
+  paras.find(p=>p.textContent.includes(key))?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 《图兰朵》柳儿',()=>open(1,false,12),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)

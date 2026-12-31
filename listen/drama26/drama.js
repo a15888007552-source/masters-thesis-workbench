@@ -158,7 +158,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  const paras=Array.from(article.querySelectorAll('p[data-page]'));
  const links=[['未经世故的','刻画人物 · 巧巧桑与孩子告别',1,1],['最重要的戏剧动作','支持动作 · 衣帽间的门开了',2,38],['具备悲悯情怀','转换时空 · 沃采克退场后的间奏',3,60],['不同音高与组合','渲染气氛 · 罗马黎明的晨钟',4,112],['来建构歌剧形式','塑造结构 · 玛丽读经的主题与七次变奏',5,140]].map(([key,name,id,q])=>{
   const link=btn('▶ '+name,e=>{e.stopPropagation();open(id,true,q)},'bells408-entry drama26-in');
-  const para=paras.find(p=>p.textContent.replace(/\s/g,'').includes(key))||paras.find(p=>+p.dataset.page===recs[id-1].ref);para?.after(link);return link
+  const para=paras.find(p=>p.textContent.replace(/\s/g,'').includes(key))||paras.find(p=>+p.dataset.page===recs[id-1].ref);para?.after(link);link.dataset.key=key;return link
  });
  const tool=btn('▶ 五种戏剧功能',()=>open(4,false,124),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  if(Number.isInteger(at)&&recs[at-1])open(at,false,cue||1)
