@@ -3046,17 +3046,38 @@ body.wb .gv-zh-prose.paper49 .line49.gv-list.gv-work-row{padding-left:6.4em;text
 body.wb .gv-zh-prose .gv-catno{display:inline-block;width:5.3em;text-align:right;text-indent:0;font-variant-numeric:tabular-nums;font-size:.88em;color:var(--db-ink-3)}
 body.wb .gv-zh-prose .gv-catno-inline{font-variant-numeric:tabular-nums;font-size:.88em;color:var(--db-ink-3)}
 body.wb .gv-zh-prose .gv-pipe{color:var(--db-line-2);padding:0 .32em}
-body.wb .dict-zh-prose.typeset.paper49{max-width:none;margin:0;padding:0;font-family:var(--db-serif);line-height:1.96;letter-spacing:.015em;text-align:justify;text-justify:inter-character;hanging-punctuation:allow-end}
-body.wb .dict-zh-prose.paper49 .line49{margin:0 0 .82em;padding-left:0;text-indent:2em;text-align:justify;text-align-last:auto}
+/* MGG / DEUMM 与 Grove 对齐：单栏居中纸面、词条聚焦、无边框切换对照 */
+body.wb .read-area.dict-single{grid-template-columns:minmax(0,1fr)!important}
+body.wb .read-area.dict-single .read-main,
+body.wb .read-area.dict-single .grip{display:none!important}
+body.wb .read-area.dict-single .read-side{border-left:0!important}
+body.wb .read-area.dict-single .side-scroll{padding:16px clamp(18px,4vw,56px) 84px}
+body.wb .read-area.dict-single .zh-turn{max-width:50em;margin:0 auto 8px}
+body.wb .read-area.dict-single .side-caption{max-width:50em;margin:0 auto 14px;text-align:center}
+body.wb .read-area.dict-single .dict-toc{max-width:50em;margin:0 auto 20px}
+body.wb .read-area.dict-single .dict-sheet{max-width:50em;margin:6px auto 0}
+body.wb .dict-toc{max-width:62em;margin:0 auto 18px}
+body.wb .side-tabs .dict-pane-toggle{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--db-ink-3)!important;font-weight:400!important;padding:5px 8px!important;white-space:nowrap}
+body.wb .side-tabs .dict-pane-toggle:hover:not(:disabled){color:var(--db-clay-ink)!important;background:transparent!important}
+body.wb .dict-zh-prose.typeset.paper49{max-width:none;margin:0;padding:0;font-family:var(--db-serif);line-height:2.02;letter-spacing:.015em;text-align:justify;text-justify:inter-character;hanging-punctuation:allow-end}
+body.wb .dict-zh-prose.paper49 .line49{margin:0 0 .85em;padding-left:0;text-indent:2em;text-align:justify;text-align-last:auto}
 body.wb .dict-zh-prose.paper49 .line49.dict-running-head{margin:0 0 1.25em;padding:0 0 .45em;border-bottom:1px solid var(--db-line);font:500 .86em/1.5 var(--db-serif);letter-spacing:.14em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-ink-3)}
-body.wb .dict-zh-prose.paper49 .line49.dict-entry-head{display:block;margin:2.2em 0 .9em;padding:0;font:600 1.38em/1.4 var(--db-serif);letter-spacing:.03em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-ink)}
-body.wb .dict-zh-prose.paper49 .line49.dict-entry-head::before{content:'';display:block;width:52px;height:1px;margin:0 auto 1.1em;background:var(--db-clay);opacity:.72}
-body.wb .dict-zh-prose.paper49 .line49.gv-sub-head{display:block;margin:2.1em 0 .85em;padding:0;font:600 max(15px,.88em)/1.65 var(--db-serif);letter-spacing:.26em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-clay-ink)}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head{display:block;margin:2.4em 0 1em;padding:0;font:600 1.48em/1.38 var(--db-serif);letter-spacing:.02em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-ink)}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head::before{content:'';display:block;width:56px;height:1px;margin:0 auto 1.15em;background:var(--db-clay);opacity:.75}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head:first-child,
+body.wb .dict-zh-prose.paper49.gv-solo .line49.dict-entry-head{margin-top:0}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head:first-child::before,
+body.wb .dict-zh-prose.paper49.gv-solo .line49.dict-entry-head::before{display:none}
+body.wb .dict-zh-prose.paper49.gv-solo .line49.dict-entry-head{font-size:1.95em;line-height:1.32;margin-bottom:1em}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head.is-clickable{cursor:pointer}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head.is-clickable:hover{color:var(--db-clay-ink)}
+body.wb .dict-zh-prose.paper49 .line49.gv-sec-hidden{display:none}
+body.wb .dict-zh-prose.paper49 .line49.gv-sub-head{display:block;margin:2.4em 0 1em;padding:0;font:600 max(15px,.84em)/1.7 var(--db-serif);letter-spacing:.28em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-clay-ink)}
 body.wb .dict-zh-prose.paper49 .line49.dict-sec-head{display:block;margin:1.35em 0 .55em;padding:0;font:600 .96em/1.65 var(--db-serif);letter-spacing:.03em;text-align:left;text-align-last:left;text-indent:0;color:var(--db-ink)}
-body.wb .dict-zh-prose.paper49 .line49.gv-byline{display:block;margin:1.1em 0 1.4em;padding:0;font:400 .84em/1.6 var(--db-serif);letter-spacing:.08em;text-align:right;text-align-last:right;text-indent:0;color:var(--db-ink-2)}
+body.wb .dict-zh-prose.paper49 .line49.gv-byline{display:block;margin:1.2em 0 1.4em;padding:0;font:400 .84em/1.6 var(--db-serif);letter-spacing:.08em;text-align:right;text-align-last:right;text-indent:0;color:var(--db-ink-2)}
 body.wb .dict-zh-prose.paper49 .line49.dict-bib-block{margin:0 0 .45em;padding:0;text-indent:0;text-align:left}
 body.wb .dict-zh-prose.paper49 .dict-bib-item,
-body.wb .dict-zh-prose.paper49 .line49.dict-bib-para{display:block;margin:0 0 .54em;padding-left:2em;text-indent:-2em;font-size:.93em;line-height:1.82;text-align:left;text-align-last:left}
+body.wb .dict-zh-prose.paper49 .line49.dict-bib-para{display:block;margin:0 0 .54em;padding-left:2em;text-indent:-2em;font-size:.93em;line-height:1.85;text-align:left;text-align-last:left}
 body.wb .dict-zh-prose.paper49 .dict-eq-sep{font-size:0;letter-spacing:0;line-height:0}
 @container (max-width:620px){
   body.wb .gv-dossier{grid-template-columns:minmax(0,1fr);gap:18px}
@@ -3065,7 +3086,8 @@ body.wb .dict-zh-prose.paper49 .dict-eq-sep{font-size:0;letter-spacing:0;line-he
 }
 @container (max-width:480px){
   body.wb .gv-d-grid{grid-template-columns:minmax(0,1fr)}
-  body.wb .gv-zh-prose.paper49.gv-solo .line49.gv-entry-head{font-size:1.7em}
+  body.wb .gv-zh-prose.paper49.gv-solo .line49.gv-entry-head,
+  body.wb .dict-zh-prose.paper49.gv-solo .line49.dict-entry-head{font-size:1.65em}
   body.wb .gv-zh-prose.paper49 .line49.gv-list.gv-work-row{padding-left:5.2em;text-indent:-5.2em}
   body.wb .gv-zh-prose .gv-catno{width:4.4em;white-space:nowrap}
 }

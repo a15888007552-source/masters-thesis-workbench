@@ -3554,9 +3554,10 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
  });
  focus(focusIdx)
 }
-function decorateDictZh(zhBox,doc,pg=0){
+function isDictDoc(doc){return /^z-(?:mgg\d?|deumm)-/i.test(String(doc?.id||''))}
+function decorateDictZh(zhBox,detail,doc,pg=0,targetEn='',targetZh=''){
  const docId=String(doc?.id||'');
- if(!zhBox||!/^z-(?:mgg\d?|deumm)-/i.test(docId))return;
+ if(!zhBox||!isDictDoc(doc))return;
  const isMgg=/^z-mgg\d?-/i.test(docId);
  const nodes=[...zhBox.children].filter(el=>el.classList?.contains('line49'));
  if(!nodes.length)return;
@@ -3600,7 +3601,8 @@ function decorateDictZh(zhBox,doc,pg=0){
   if(idx!==0||t.length<2||t.length>34||/[。；？！，,：:=＝《》]/.test(t))return false;
   if(isMajorHead(t)||isSecHead(t)||isByline(t))return false;
   if(pg<=12&&/(?:作者|前言|目录|凡例|缩略语|编委|导言)/.test(t))return false;
-  if(!isMgg&&nextS&&nextS.length>=60&&!isBioLead(nextS))return false;
+  if(nextS&&isBioLead(nextS))return false;
+  if(!isMgg&&nextS&&nextS.length>=60)return false;
   return true;
  };
  const isBibLikeLine=s=>{
@@ -3755,6 +3757,68 @@ function decorateDictZh(zhBox,doc,pg=0){
    el.classList.remove('head49','para49');
   }
  }
+ // Wrap nodes in a Grove-equivalent single-column reading sheet while preserving all anchor listeners & UTF-16 offsets.
+ const sheet=h('div',{class:'gv-sheet dict-sheet'});
+ const allKids=[...zhBox.childNodes];
+ sheet.append(...allKids);
+ zhBox.replaceChildren(sheet);
+ // Group entry sections for optional multi-entry TOC & single-entry solo focus (skipping page running head).
+ const sections=[];
+ let cur=null;
+ const runningHeads=[];
+ for(const el of nodes){
+  if(el.classList?.contains('dict-running-head')){runningHeads.push(el);continue}
+  const t=(el.textContent||'').trim();
+  if(el.classList?.contains('dict-entry-head')){
+   if(cur&&(cur.headEl||cur.els.some(e=>(e.textContent||'').trim())))sections.push(cur);
+   cur={head:t,headEl:el,els:[el]};
+  }else{
+   if(!cur)cur={head:'',headEl:null,els:[]};
+   cur.els.push(el);
+  }
+ }
+ if(cur&&(cur.headEl||cur.els.some(e=>(e.textContent||'').trim())))sections.push(cur);
+ const entrySections=sections.filter(s=>s.headEl);
+ if(!entrySections.length)return;
+ if(sections.length<2){
+  zhBox.classList.add('gv-solo');
+  return;
+ }
+ const foldD=s=>groveFold(String(s||'')).replace(/[^a-z0-9\u4e00-\u9fff]+/g,' ').trim();
+ const wantEn=foldD(targetEn),wantZh=foldD(targetZh);
+ const shortName=s=>String(s||'').replace(/[，,［\[(（].*$/,'').replace(/[。.]$/,'').trim()||String(s||'').trim();
+ let focusIdx=-1;
+ if(wantEn||wantZh){
+  let best=-1,bestSc=0;
+  sections.forEach((sec,idx)=>{
+   if(!sec.headEl)return;
+   const hs=foldD(sec.head);
+   let sc=0;
+   if(wantZh&&(hs===wantZh||hs.includes(wantZh)||wantZh.includes(hs)))sc+=10;
+   if(wantEn&&(hs===wantEn||hs.includes(wantEn)))sc+=10;
+   if(sc>bestSc){bestSc=sc;best=idx}
+  });
+  if(best>=0&&bestSc>=10)focusIdx=best;
+ }
+ const tabs=[];
+ const focus=active=>{
+  sections.forEach((sec,idx)=>{for(const el of sec.els)el.classList.toggle('gv-sec-hidden',active>=0&&idx!==active)});
+  zhBox.classList.toggle('gv-solo',active>=0);
+  for(const [idx,b] of tabs)b.setAttribute('aria-pressed',String(idx===active));
+ };
+ const mkTab=(idx,text)=>{const b=h('button',{type:'button',onclick:()=>focus(idx)},text);tabs.push([idx,b]);return b};
+ const toc=h('nav',{class:'gv-toc dict-toc','aria-label':'本页词条'},
+  mkTab(-1,'整页'),
+  ...sections.flatMap((sec,idx)=>sec.headEl?[mkTab(idx,shortName(sec.head))]:[])
+ );
+ // Place TOC outside zhBox so zhBox.textContent stays strictly equal to page.zh for exact UTF-16 selection & anchoring.
+ if(detail&&zhBox.parentNode===detail)detail.insertBefore(toc,zhBox);
+ sections.forEach((sec,idx)=>{
+  if(!sec.headEl)return;
+  sec.headEl.classList.add('is-clickable');
+  sec.headEl.addEventListener('click',()=>{if(getSelection().isCollapsed)focus(idx)});
+ });
+ focus(focusIdx);
 }
 function viewNav(r){
  const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
@@ -5367,6 +5431,9 @@ function reader(root,r,d,iv,v,a,rev){
  const mineOnly=r.P.get('notes')==='mine',wantNotes=mineOnly||r.P.get('notes')==='all';
  try{localStorage.setItem('thesis:resume:'+d.id,JSON.stringify({v:iv+1,p:pg,time:Date.now()}))}catch{}
  const initFilter=mineOnly?'我的':(r.P.get('filter')||''),initQuery=r.P.get('nq')||'';
+ const isDict=isDictDoc(d);
+ const savedDictSingle=(()=>{try{return sessionStorage.getItem('wb:dict:single')}catch{return null}})();
+ let dictSingle=isDict&&!chosen&&!wantNotes&&!r.P.has('mode')&&savedDictSingle!=='0';
  let tab=chosen||wantNotes?'笔记':page.zh?'中译':'笔记',rectMode=false,viewport=null,task=null,disposeLayer=()=>{},disposed=false,lastInk=read('thesis:ink',0),filter=initFilter,query=initQuery,active=null;
  const editorFlushes=new Set();
  const flushEditors56=()=>{for(const item of [...editorFlushes]){if(!item.alive()){editorFlushes.delete(item);continue}try{item.flush()}catch{}}};
@@ -5885,7 +5952,9 @@ function reader(root,r,d,iv,v,a,rev){
   init();
  }
 
+ const syncDictSingle=()=>{const on=!!(isDict&&dictSingle&&tab==='中译'&&page.zh&&!linking);area.classList.toggle('dict-single',on);return on};
  area.style.setProperty('--col',scorePage?'50%':initW+'%');
+ syncDictSingle();
  if(scorePage){scoreResize=new ResizeObserver(fitScan);scoreResize.observe(source)}
  const setSplit=w=>{const c=Math.round(Math.max(32,Math.min(76,w))*10)/10;area.style.setProperty('--col',c+'%');grip.setAttribute('aria-valuenow',String(Math.round(c)));return c};
  grip.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();e.stopPropagation();const cur=parseFloat(area.style.getPropertyValue('--col'))||60;const next=setSplit(cur+(e.key==='ArrowLeft'?-2:2));save('thesis:width',next);scheduleCrisp()};
@@ -6289,9 +6358,10 @@ function reader(root,r,d,iv,v,a,rev){
   if(!getSelection().isCollapsed)return;
   if(lang!=='translation'||tab!=='中译'||e.detail===0||e.detail>1){showNote(ns,lang==='translation');return}
   const n=ns[0];
+  const pos=pageIndex87(e);
+  if(isDict&&dictSingle){dictSingle=false;try{sessionStorage.setItem('wb:dict:single','0')}catch{}syncDictSingle();if(isPDF&&!v.publicText)scheduleCrisp();paintSide();}
   active=n;focusPair48(n,true);
   // The translation tab and its page controls stay mounted on single tap.
-  const pos=pageIndex87(e);
   if(pos!=null)echoMark({at:pos,quote:page.zh[pos]});
   else savedPreview87(n);
   noteButton87(ns)
@@ -7174,7 +7244,9 @@ function reader(root,r,d,iv,v,a,rev){
  function paintSide(ns=[]){
   clearScore();clearScore=()=>{};
   flushEditors56();
-  sideTop.replaceChildren(...(v.master?['笔记']:['中译','笔记','附件']).map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),btn('＋ 写笔记',()=>{const m=selMark59();if(m){const {x,y,bottom,...mk}=m;create(mk,ctxScope55?ctxInk55:lastInk,true,ctxScope55)}else create({lang:'page'},ctxScope55?ctxInk55:lastInk,true,ctxScope55)},{class:'add-note',onpointerdown:e=>e.preventDefault(),onmousedown:e=>e.preventDefault(),title:'先选中原文或译文再点，就记在选中的文字上'}));
+  const dictToggle=isDict&&page.zh&&tab==='中译'&&!linking?btn(dictSingle?'对照原页':'单栏阅读',()=>{dictSingle=!dictSingle;try{sessionStorage.setItem('wb:dict:single',dictSingle?'1':'0')}catch{}syncDictSingle();if(!dictSingle&&isPDF&&!v.publicText)scheduleCrisp();paintSide()},{class:'wb-ghost dict-pane-toggle',title:dictSingle?'展开左侧德/意原书扫描页对照':'收起原书扫描页，单栏居中精读词条'}):null;
+  sideTop.replaceChildren(...(v.master?['笔记']:['中译','笔记','附件']).map(t=>btn(t+(t==='笔记'?' '+all.filter(n=>!dupe19(n)&&!isCard19(n)).length:t==='附件'?' '+(a.attachments||[]).length:''),()=>{restoreLink48();pruneBlankPageNote();tab=t;const keep=t==='中译'?active:null;active=keep;paintSide();if(keep)focusPair48(keep,false)},{'aria-pressed':String(t===tab)})),...(dictToggle?[dictToggle]:[]),btn('＋ 写笔记',()=>{const m=selMark59();if(m){const {x,y,bottom,...mk}=m;create(mk,ctxScope55?ctxInk55:lastInk,true,ctxScope55)}else create({lang:'page'},ctxScope55?ctxInk55:lastInk,true,ctxScope55)},{class:'add-note',onpointerdown:e=>e.preventDefault(),onmousedown:e=>e.preventDefault(),title:'先选中原文或译文再点，就记在选中的文字上'}));
+  syncDictSingle();
   if(linking)waitLink50();
   if(scorePage&&page.zh&&(tab!=='中译'||active)){
    sideTop.prepend(btn('返回谱面',()=>{restoreLink48();flushEditors56();pruneBlankPageNote();active=null;tab='中译';sessionStorage.removeItem('wb:1918:translation');paintSide();repaint()}))
@@ -7212,7 +7284,7 @@ function reader(root,r,d,iv,v,a,rev){
     const zhBox=selectable(page.zh,'translation');
     detail.append(zhBox);
     decorateGroveZh(zhBox,detail,r.P.get('entry')||'',r.P.get('ez')||'',d,pg,page.text||'');
-    decorateDictZh(zhBox,d,pg)
+    decorateDictZh(zhBox,detail,d,pg,r.P.get('entry')||'',r.P.get('ez')||'')
    }
    else detail.append(h('p',{class:'empty'},'此页暂无对照译文。'),...(a.pages||[]).filter(p=>p.zh).slice(0,12).map(p=>link(label(p.page),param(p.page),'jump')));
    if(a.edition?.scope)detail.append(h('p',{class:'subtle'},a.edition.scope));return
