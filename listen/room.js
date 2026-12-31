@@ -353,10 +353,41 @@ export function watch(root=document.body,match='dialog.bells408'){
  mo.observe(root,{childList:true});
  /* 论文页里的入口：题目记到 data-label，供页边的圆点指上去时显示 */
  /* 挨在一起的入口往下让开，不叠 */
- let due=0;const spread=()=>{due=0;const es=[...root.querySelectorAll('.mp-paper :is('+IN+')')];es.forEach(e=>{e.style.translate='';delete e.dataset.tight});
-  {const at=es.map(e=>[e,e.getBoundingClientRect()]).filter(x=>x[1].height).sort((x,y)=>x[1].top-y[1].top);at.forEach(([e,r],i)=>{const hit=o=>o&&o[1].top<r.bottom&&r.top<o[1].bottom;if(hit(at[i-1])||hit(at[i+1]))e.dataset.tight='1'})}
-  const rs=es.map(e=>[e,e.getBoundingClientRect()]).filter(x=>x[1].height).sort((x,y)=>x[1].top-y[1].top);let floor=-1e9;
-  for(const [e,r] of rs){const z=r.height/e.offsetHeight||1,d=Math.max(0,floor-r.top);if(d)e.style.translate='0 '+d/z+'px';floor=r.top+d+r.height+4*z}},ask=()=>{due||=requestAnimationFrame(spread)};
+ /* 入口对着哪句话：挂在谱例上的对题注，挂在段落后的对数据里那句引文 */
+ const hold=b=>{if(b.parentElement?.matches('figure'))return b.parentElement;let p=b.previousElementSibling;while(p&&p.matches('button'))p=p.previousElementSibling;return p};
+ const find=(p,q,whole)=>{
+  /* 标点和空白不算数：数据里的引文和页面上的字常在标点上有出入 */
+  const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),all=[],core=[],SKIP=/[\s\p{P}\p{S}]/u,END=/[。！？；]/;let s='';
+  for(let n;n=w.nextNode();)for(let i=0;i<n.data.length;i++){const c=n.data[i];if(/\s/.test(c))continue;all.push([n,i,c]);if(!SKIP.test(c)){core.push(all.length-1);s+=c}}
+  q=q.replace(/[\s\p{P}\p{S}]/gu,'');if(!all.length)return null;
+  let a=0,z=0;if(q){const k=s.indexOf(q);if(k<0)return null;a=core[k];z=core[k+q.length-1]}
+  if(whole)while(z<all.length-1&&z-a<260&&!END.test(all[z][2]))z++;
+  else if(END.test(all[z+1]?.[2]||''))z++;
+  if(END.test(all[z][2])&&/[”』」）]/.test(all[z+1]?.[2]||''))z++;
+  const r=document.createRange();r.setStart(all[a][0],all[a][1]);r.setEnd(all[z][0],all[z][1]+1);return r
+ };
+ const sayOf=b=>{
+  const a=b._mark||hold(b);if(!a)return null;
+  const cap=a.matches?.('figure')&&a.querySelector('figcaption');
+  if(cap){const r=document.createRange();r.selectNodeContents(cap);return[r]}
+  if(a.matches?.('figure'))return[];
+  const qs=b._qs?.size?[...b._qs]:b.dataset.quote?[b.dataset.quote]:[];
+  return(qs.length?qs.map(q=>find(a,q.replace(/…$/,''),/…$/.test(q))):b._mark?[find(a,'',true)]:[]).filter(Boolean)
+ };
+ let due=0;const spread=()=>{due=0;const es=[...root.querySelectorAll('.mp-paper :is('+IN+')')];
+  es.forEach(e=>{e.style.translate='';e.style.display='';delete e.dataset.tight;delete e.dataset.more;e._n=1;e._qs=new Set(e.dataset.quote?[e.dataset.quote]:[])});
+  /* 一段话旁边只留一道：这段里的几段录音并在一起，不排成一列 */
+  const at=new Map();
+  for(const e of es){const a=hold(e);if(!a||a.matches('figure'))continue;const lead=at.get(a);if(lead){e.style.display='none';lead._n++;if(e.dataset.quote)lead._qs.add(e.dataset.quote)}else at.set(a,e)}
+  const live=es.filter(e=>e.style.display!=='none');
+  live.forEach(e=>{if(e._n>1)e.dataset.more=' · 共 '+e._n+' 段'});
+  /* 挪到那句话旁边 */
+  const zoom=e=>e.getBoundingClientRect().height/e.offsetHeight||1,dy=new Map();
+  for(const e of live){if(e.parentElement.matches('figure'))continue;const rs=sayOf(e).flatMap(r=>[...r.getClientRects()]);if(!rs.length)continue;const top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom));if(bot-top<120)e.dataset.tight='';const b=e.getBoundingClientRect();dy.set(e,((top+bot)/2-(b.top+b.height/2))/zoom(e))}
+  for(const [e,d] of dy)e.style.translate='0 '+d+'px';
+  /* 还挨着的往下让开，不叠 */
+  const rs=live.map(e=>[e,e.getBoundingClientRect()]).filter(x=>x[1].height).sort((x,y)=>x[1].top-y[1].top);let floor=-1e9;
+  for(const [e,r] of rs){const z=zoom(e),d=Math.max(0,floor-r.top);if(d)e.style.translate='0 '+((dy.get(e)||0)+d/z)+'px';floor=r.top+d+r.height+4*z}},go=()=>{if(due)spread()},ask=()=>{if(due)return;due=1;requestAnimationFrame(go);setTimeout(go,160)};
  /* 指上去时像页边批注：说明这段录音对着哪个谱例、哪句话 */
  const note=(b,t)=>{
   let n='';const cap=b.closest('figure')?.querySelector('figcaption')?.textContent.replace(/\s+/g,' ').trim();
@@ -369,8 +400,13 @@ export function watch(root=document.body,match='dialog.bells408'){
  const IN='button.bells408-entry,button.tur-inline',name=b=>{ask();const t=b.textContent.replace(/^[▶\s]+/,'').trim();if(t&&b.dataset.label!==t){b.dataset.label=t;b.setAttribute('aria-label',t)}note(b,t)};
  addEventListener('resize',ask);root.addEventListener('load',ask,true);
  /* 右边放不下批注时翻到左边 */
- const side=e=>{const b=e.target.closest?.(IN+',.pl-margin button.pl-pin');if(!b)return;if(b.getBoundingClientRect().right+264>document.documentElement.clientWidth)b.dataset.side='l';else delete b.dataset.side};
+ const side=e=>{const b=e.target.closest?.(IN+',.pl-margin button.pl-pin');if(!b)return;if(b.getBoundingClientRect().right+190>document.documentElement.clientWidth)b.dataset.side='l';else delete b.dataset.side};
  root.addEventListener('pointerover',side);root.addEventListener('focusin',side);
+ /* 指到哪一道，正文里就划出哪句话 */
+ const canMark=!!(window.CSS&&CSS.highlights&&window.Highlight),PIN=IN+',.pl-margin button.pl-pin';
+ const say=e=>{const b=e.target.closest?.(PIN);if(!b||!canMark)return;const r=sayOf(b);r.length?CSS.highlights.set('listen-say',new Highlight(...r)):CSS.highlights.delete('listen-say')};
+ const hush=e=>{if(canMark&&e.target.closest?.(PIN))CSS.highlights.delete('listen-say')};
+ root.addEventListener('pointerover',say);root.addEventListener('focusin',say);root.addEventListener('pointerout',hush);root.addEventListener('focusout',hush);
  const tag=n=>{if(n.nodeType===3)n=n.parentElement;if(!n||n.nodeType!==1)return;if(n.matches(IN))name(n);else if(n.firstElementChild)n.querySelectorAll(IN).forEach(name)};
  root.querySelectorAll(IN).forEach(name);
  const mi=new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')tag(m.target);else for(const n of m.addedNodes)tag(n)}});

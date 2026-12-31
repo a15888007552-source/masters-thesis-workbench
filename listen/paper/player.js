@@ -209,7 +209,7 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
  /* 页内入口：挂在引文所在的段落后面，找不到就挂在该页的图下 */
  const links=[],tool=btn('▶ 听谱',()=>open(-1,false,tool),'v-open');node.querySelector('.mp-bar-actions')?.append(tool);
  /* 入口挂在哪儿记在本机（只记题目和位置），下次打开论文不必先读整包 */
- const STORE='wb:listen-entries:'+doc,MARKS='p[data-page],figure.mp-fig';
+ const STORE='wb:listen-entries3:'+doc,MARKS='p[data-page],figure.mp-fig';
  function put(plan){
   if(dead||links.length)return false;
   const marks=[...article.querySelectorAll(MARKS)];
@@ -225,14 +225,16 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
  }
  function hang(){
   if(dead)return;
-  const marks=[...article.querySelectorAll(MARKS)],paras=marks.filter(x=>x.tagName==='P'),flat=x=>x.replace(/\s/g,'');
+  const marks=[...article.querySelectorAll(MARKS)],paras=marks.filter(x=>x.tagName==='P'),flat=x=>x.replace(/[\s\p{P}\p{S}]/gu,''),body=new Map(paras.map(p=>[p,flat(p.textContent)]));
   const pageOf=x=>{if(x.dataset.page)return +x.dataset.page;for(let i=marks.indexOf(x)-1;i>=0;i--)if(marks[i].dataset.page)return +marks[i].dataset.page;return 0};
   const taken=new Set();
   const e=m.entries.map((e,i)=>{
    const name=e.title||TITLES[doc]?.[i]||figs.get(byView.get(e.view)?.[0]?.figure)?.title||m.title,q=m.quotes[m.cues[e.cue-1].quote];
-   const para=q&&q.page===e.page&&paras.find(p=>+p.dataset.page===e.page&&flat(p.textContent).includes(flat(q.text)));
+   const said=q?flat(q.text):'',has=p=>body.get(p).includes(said);let para=said&&q.page===e.page&&paras.find(p=>+p.dataset.page===e.page&&has(p));
    const fig=!para&&marks.find(x=>x.tagName==='FIGURE'&&pageOf(x)===e.page&&!taken.has(x));
    if(fig)taken.add(fig);
+   /* 这一页没找到那句话、也没有图可挂：全文里只有一处有这句话，就挂在那儿 */
+   if(!para&&!fig&&said.length>=8){const all=paras.filter(has);if(all.length===1)para=all[0]}
    const at=para||fig||paras.find(p=>+p.dataset.page===e.page);
    return [name,at?(at===fig?'f':'p'):'',at?marks.indexOf(at):-1,para&&q?q.text.length>64?q.text.slice(0,64)+'…':q.text:'']
   });

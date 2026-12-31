@@ -321,22 +321,16 @@ dialog.lr button{all:unset;box-sizing:border-box;cursor:pointer;font:inherit;col
  transition:opacity .2s ease,background-size .35s cubic-bezier(.2,.7,.2,1)
 }
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))>*{display:none}
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))::before{
- content:attr(data-note);position:absolute;left:calc(100% + 10px);top:50%;box-sizing:border-box;width:248px;white-space:normal;text-align:left;
- font:400 13.5px/1.7 var(--db-serif,serif);letter-spacing:.01em;color:var(--db-ink-2,#5b5146);
- padding:2px 14px 10px 12px;background:var(--db-sheet,#FBF7EE);border-left:2px solid var(--c);box-shadow:0 10px 24px -18px rgba(60,40,20,.5);
- opacity:0;transform:translate(-6px,0);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
-}
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):not([data-note])::before{content:none}
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible)::before{opacity:1;transform:translate(0,0)}
-/* 有批注时题目坐在中线之上，批注接在下面 */
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-note]::after{transform:translate(-6px,-100%);padding:10px 14px 6px 12px;box-sizing:border-box;width:248px;white-space:normal;line-height:1.5}
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-note]:is(:hover,:focus-visible)::after{transform:translate(0,-100%)}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))::after{
- content:attr(data-label);position:absolute;left:calc(100% + 10px);top:50%;text-align:left;font:500 13px/1 var(--db-sans,system-ui);letter-spacing:.03em;color:var(--c);
- padding:8px 14px 8px 12px;background:var(--db-sheet,#FBF7EE);border-left:2px solid var(--c);
- opacity:0;transform:translate(-6px,-50%);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
+ content:attr(data-label) attr(data-more);position:absolute;left:calc(100% + 8px);top:50%;text-align:left;font:500 13px/1 var(--db-sans,system-ui);letter-spacing:.03em;color:var(--c);
+ padding:8px 0;opacity:0;transform:translate(-6px,-50%);pointer-events:none;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.7,.2,1)
 }
+/* 右边没地方（窄窗口、「我的论文」右栏有批注）时题目放左边，压在行尾上，垫一层纸色 */
+:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-side=l]::after,.pl-margin button.pl-pin:not(#_)::after{left:auto;right:calc(100% + 2px);padding:8px 6px 8px 14px;background:linear-gradient(90deg,transparent,var(--db-sheet,#FBF7EE) 12px)}
+/* 指上去：正文里对应的那句话划出来，和笔记的划线一个样 */
+/* 墨褐色的波浪线：红色留给批注 */
+::highlight(listen-say){background-color:transparent;text-decoration:underline wavy;text-decoration-color:rgba(92,74,54,.85);text-decoration-thickness:1.4px;text-underline-offset:.3em;text-decoration-skip-ink:none}
+:root[data-theme=dark] ::highlight(listen-say){text-decoration-color:rgba(214,196,168,.85)}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):not([data-label])::after{content:none}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible){opacity:1;animation:lr-wave 1.5s ease-in-out infinite}
 :is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_)):is(:hover,:focus-visible)::after{opacity:1;transform:translate(0,-50%)}
@@ -363,4 +357,3 @@ dialog.lr button{all:unset;box-sizing:border-box;cursor:pointer;font:inherit;col
 .bells408-entry[aria-busy=true]{opacity:.45;transition:opacity .2s}
 .bells408-entry[data-fail]{text-decoration:line-through}
 .v-open[aria-busy=true]{opacity:.45}
-:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-side=l]::before,:is(.mp-wrap .mp-paper button:is(.bells408-entry,.tur-inline):not(#_),.pl-margin button.pl-pin:not(#_))[data-side=l]::after{left:auto;right:calc(100% + 10px);border-left:0;border-right:2px solid var(--c)}
