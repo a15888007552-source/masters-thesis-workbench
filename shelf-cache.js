@@ -1,6 +1,6 @@
 // Cache only public application assets in this project's own directory.
-const release='wb-masters-app-retry155-m157-ip2-fifths227-ai5-ai6-m158-m160-m161-room18-rec22-keep12-rec33a-rec61-dict168-rec63-say4-rec65-easy1-rec66-line1-glide1-dict169-rec70-dict170-dict171', scope=new URL(self.registration.scope);
-const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=dict171','listen/room.js?v=room12','listen/paper/player.js?v=7','listen/recordings-v1.js?v=d70','listen/room.css?v=room20','inpage.js?v=2','inpage.css?v=3','ai-find.js?v=6','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion142','editorial.css?v=dict171','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=9','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters168','masters.css?v=chart160','desk/switch.js?v=1','desk/switch.css?v=1'];
+const release='wb-masters-app-retry155-m157-ip2-fifths227-ai5-ai6-m158-m160-m161-room18-rec22-keep12-rec33a-rec61-dict168-rec63-say4-rec65-easy1-rec66-line1-glide1-dict169-rec70-dict170-dict171-dict172', scope=new URL(self.registration.scope);
+const shell=['','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','sync24.js?v=guard122','images148.js?v=1','app.js?v=dict172','listen/room.js?v=room12','listen/paper/player.js?v=7','listen/recordings-v1.js?v=d70','listen/room.css?v=room20','inpage.js?v=2','inpage.css?v=3','ai-find.js?v=6','desk107.js?v=guard129','work113.js?v=guard137','atlas115.js?v=guard129','catalog.js?v=echo3','ink.css?v=motion142','editorial.css?v=dict171','stage76/player.css?v=3','listen/player.css?v=4','listen/player.js?v=9','listen/bells408.js?v=3','listen/bells408.css?v=3','stage76/player.js?v=8','duet.css','theme.js','dashboard.js?v=2','t2s.js','pdf-selection.js?v=25','pdf.min.mjs','pdf.worker.min.mjs','busoni.pdf','book.png','score/cover.png','a298/cover.jpg','score-editor.js?v=30','masters.js?v=masters168','masters.css?v=chart160','desk/switch.js?v=1','desk/switch.css?v=1'];
 // 网页点名的脚本和样式，凡是本版清单里有的，版本号都得对上，才存进本版；不然断网时新网页会去要旧版没有的文件
 const fits=html=>[...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css)\?v=[^"]*)"/g)].every(([,f])=>shell.includes(f)||!shell.some(x=>x.split('?')[0]===f.split('?')[0]));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
@@ -30,7 +30,7 @@ self.addEventListener('fetch',e=>{
  const f=u.pathname.slice(scope.pathname.length)+u.search;
  if(u.pathname.slice(scope.pathname.length)==='vault/lock.json'){e.respondWith(fetch(r,{cache:'no-store'}));return}
  // Grove index & cards: answer from the cache at once and refresh it for the next visit. Kept across releases.
- if(/^(?:grove(?:\/\w+\.json|-(?:zh|index)\.json\?v=1)|grove-cards\/\w+\.json)$/.test(f)){
+ if(/^(?:(?:grove|mgg|deumm)(?:\/\w+\.json(?:\?v=1)?|-(?:zh|index)\.json\?v=1)|grove-cards\/\w+\.json)$/.test(f)){
   e.respondWith((async()=>{
    const c=await caches.open('wb-grove-index-v32'),stored=await c.match(r);
    const fresh=fetch(r,{cache:'no-cache'}).then(async res=>{if(res.status===200&&!res.redirected)await c.put(r,res.clone()).catch(()=>{});return res});

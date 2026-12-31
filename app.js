@@ -3823,39 +3823,75 @@ function decorateDictZh(zhBox,detail,doc,pg=0,targetEn='',targetZh=''){
  });
  focus(focusIdx);
 }
-function viewDictShelf(kind,docs){
+const dictIdxCache=new Map();
+function loadDictMeta(slugName){
+ const k='meta:'+slugName;
+ if(!dictIdxCache.has(k)){
+  dictIdxCache.set(k,hold24(fetch(slugName+'-index.json?v=1',{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{dictIdxCache.delete(k);throw e})));
+ }
+ return dictIdxCache.get(k);
+}
+function loadDictLetter(slugName,L){
+ const k=slugName+':'+L;
+ if(!dictIdxCache.has(k)){
+  dictIdxCache.set(k,hold24(fetch(slugName+'/'+L+'.json?v=1',{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{dictIdxCache.delete(k);throw e})));
+ }
+ return dictIdxCache.get(k);
+}
+async function loadDictAll(slugName,letters){
+ const k='all:'+slugName;
+ if(!dictIdxCache.has(k)){
+  dictIdxCache.set(k,Promise.all(letters.map(L=>loadDictLetter(slugName,L).then(rows=>rows.map(r=>({L,t:r[0],p:r[1],d:r[2],z:r[3]||'',c:r[4]||{},k:groveFold(r[0]+' '+(r[3]||'')+' '+groveCardFold(r[4]))}))))).then(parts=>parts.flat()).catch(e=>{dictIdxCache.delete(k);throw e}));
+ }
+ return dictIdxCache.get(k);
+}
+function viewDictIndex(kind,docs){
  const isMgg=kind==='MGG 词条';
+ const slugName=isMgg?'mgg':'deumm';
  const titleZh=isMgg?'历史与当代音乐大百科全书':'意大利音乐百科全书';
- const titleEn=isMgg?'Die Musik in Geschichte und Gegenwart (MGG)':'Dizionario enciclopedico universale della musica e dei musicisti (DEUMM)';
- const parseMeta=d=>{
-  const id=String(d?.id||''),t=String(d?.title||'');
+ const titleEn=isMgg?'Die Musik in Geschichte und Gegenwart':'Dizionario enciclopedico universale della musica e dei musicisti';
+ const byIdDoc=new Map(docs.map(d=>[d.id,d]));
+ const volBadge=d=>{
+  const id=String(d?.id||'');
   if(isMgg){
    let m;
-   if(m=id.match(/^z-mgg2-p(\d+)-(.+)$/i))return {grp:'人物部',grpEn:'Personenteil',ord:100+parseInt(m[1],10),badge:'P'+m[1].padStart(2,'0'),range:(t.split(':').pop()||'').trim()||m[2].replace(/-/g,'–')};
-   if(m=id.match(/^z-mgg2-s(\d+)-(.+)$/i))return {grp:'主题部',grpEn:'Sachteil',ord:200+parseInt(m[1],10),badge:'S'+m[1].padStart(2,'0'),range:(t.split(':').pop()||'').trim()||m[2].replace(/-/g,'–')};
-   if(m=id.match(/^z-mgg1-s(\d+)-sup-(.+)$/i))return {grp:'补编（第一版）',grpEn:'Supplement',ord:300+parseInt(m[1],10),badge:'Sup.'+m[1],range:(t.split(':').pop()||'').replace(/^Supplement\s*/i,'').trim()||m[2].replace(/-/g,'–')};
-   return {grp:'其他分卷',grpEn:'',ord:900,badge:'MGG',range:d.volume||''};
+   if(m=id.match(/^z-mgg2-p(\d+)-/i))return 'P'+m[1].padStart(2,'0');
+   if(m=id.match(/^z-mgg2-s(\d+)-/i))return 'S'+m[1].padStart(2,'0');
+   if(m=id.match(/^z-mgg1-s(\d+)-sup-/i))return 'Sup'+m[1];
+   return 'MGG';
   }
   let m;
-  if(m=id.match(/^z-deumm-biografie-vol(\d+)$/i))return {grp:'人物传记卷',grpEn:'Le Biografie',ord:100+parseInt(m[1],10),badge:'Bio '+m[1],range:(t.match(/\(([^)]+)\)/)||[])[1]||d.volume||''};
-  if(m=id.match(/^z-deumm-lessico-vol(\d+)$/i))return {grp:'词典卷',grpEn:'Il Lessico',ord:200+parseInt(m[1],10),badge:'Les '+m[1],range:(t.match(/\(([^)]+)\)/)||[])[1]||d.volume||''};
-  if(m=id.match(/^z-deumm-titoli-vol(\d+)$/i))return {grp:'作品卷',grpEn:'I Titoli',ord:300+parseInt(m[1],10),badge:'Tit '+m[1],range:(t.match(/\(([^)]+)\)/)||[])[1]||d.volume||''};
-  if(/appendice/i.test(id))return {grp:'附录卷',grpEn:'Appendice',ord:400,badge:'App',range:(t.match(/\(([^)]+)\)/)||[])[1]||'增补与索引'};
-  return {grp:'其他分卷',grpEn:'',ord:900,badge:'DEUMM',range:d.volume||''};
+  if(m=id.match(/^z-deumm-biografie-vol(\d+)$/i))return 'Bio'+m[1];
+  if(m=id.match(/^z-deumm-lessico-vol(\d+)$/i))return 'Les'+m[1];
+  if(m=id.match(/^z-deumm-titoli-vol(\d+)$/i))return 'Tit'+m[1];
+  return /appendice/i.test(id)?'App':'DM';
  };
- const rows=docs.map(d=>{
-  const v=d.versions?.[0]||{};
-  const pages=parseInt(v.count||d.pages||0,10)||0;
-  const zh=parseInt(v.translated||0,10)||0;
-  return {d,v,pages,zh,meta:parseMeta(d)};
- }).sort((a,b)=>a.meta.ord-b.meta.ord);
- const totalPages=rows.reduce((s,x)=>s+x.pages,0);
- const totalZh=rows.reduce((s,x)=>s+x.zh,0);
- const wrap=h('div',{class:'gv-wrap dict-shelf-wrap'});
+ const volOrd=d=>{
+  const id=String(d?.id||'');let m;
+  if(isMgg){
+   if(m=id.match(/^z-mgg2-p(\d+)-/i))return 100+parseInt(m[1],10);
+   if(m=id.match(/^z-mgg2-s(\d+)-/i))return 200+parseInt(m[1],10);
+   if(m=id.match(/^z-mgg1-s(\d+)-/i))return 300+parseInt(m[1],10);
+   return 900;
+  }
+  if(m=id.match(/^z-deumm-biografie-vol(\d+)$/i))return 100+parseInt(m[1],10);
+  if(m=id.match(/^z-deumm-lessico-vol(\d+)$/i))return 200+parseInt(m[1],10);
+  if(m=id.match(/^z-deumm-titoli-vol(\d+)$/i))return 300+parseInt(m[1],10);
+  return /appendice/i.test(id)?400:900;
+ };
+ const sortedDocs=[...docs].sort((a,b)=>volOrd(a)-volOrd(b));
+ const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+ let activeL='A', onlyImg=false, filterCat='all', filterEra='all', limit=180, turn=0;
+ let metaObj=null;
+ const letterCache=new Map();
+
+ const wrap=h('div',{class:'gv-wrap'});
+ const meta=h('div',{class:'gv-meta'},'正在读取词条目录…');
  const head=h('header',{class:'gv-head'},
   h('div',{class:'gv-title'},h('h2',{},titleZh),h('em',{},titleEn)),
-  h('div',{class:'gv-meta'},'已上线 ',h('b',{},String(rows.length)),' 卷 · 共 ',String(totalPages.toLocaleString()),' 页（已译 ',String(totalZh.toLocaleString()),' 页）')
+  meta
  );
+
  const searchSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  searchSvg.setAttribute('viewBox','0 0 24 24');searchSvg.setAttribute('fill','none');
  searchSvg.setAttribute('stroke','currentColor');searchSvg.setAttribute('stroke-width','1.8');searchSvg.setAttribute('aria-hidden','true');
@@ -3863,53 +3899,174 @@ function viewDictShelf(kind,docs){
  sc.setAttribute('cx','11');sc.setAttribute('cy','11');sc.setAttribute('r','7');
  const sl=document.createElementNS('http://www.w3.org/2000/svg','path');sl.setAttribute('d','M16.5 16.5 21 21');
  searchSvg.append(sc,sl);
- const qInput=h('input',{type:'search',placeholder:isMgg?'筛分卷，或回车在全库检索 MGG 词条（如 Busoni / 布索尼）…':'筛分卷，或回车在全库检索意大利百科词条（如 Meyerbeer / 梅耶贝尔）…','aria-label':'检索'+kind});
+
+ const qInput=h('input',{type:'search',placeholder:isMgg?'中德检索：布索尼 / Busoni / 巴洛克 作曲家 / 奏鸣曲…':'中意检索：梅耶贝尔 / Meyerbeer / 歌剧 / 巴洛克 意大利…','aria-label':'检索'+kind});
  const qClear=h('button',{type:'button',class:'gv-clear',hidden:true,'aria-label':'清空检索'},'×');
- const goSearchBtn=h('button',{type:'button',class:'dict-shelf-go',onclick:()=>{const q=qInput.value.trim();if(q)location.hash='#/search?q='+encodeURIComponent(q)}},'全库搜正文');
+ const chkImg=h('input',{type:'checkbox'});
+ const hitsEl=h('span',{class:'gv-hits'});
  const controls=h('div',{class:'gv-controls'},
   h('div',{class:'gv-search'},searchSvg,qInput,qClear),
-  h('div',{class:'gv-filter-row'},goSearchBtn,h('span',{class:'gv-hits'},'点击分卷直达单栏词条精读'))
+  h('div',{class:'gv-filter-row'},h('label',{class:'gv-toggle'},chkImg,'有肖像'),hitsEl)
  );
- const body=h('div',{class:'dict-shelf-body'});
- const render=()=>{
-  const q=norm(qInput.value.trim());
-  qClear.hidden=!q;
-  const shown=q?rows.filter(r=>norm([r.d.title,r.d.subtitle,r.meta.grp,r.meta.grpEn,r.meta.badge,r.meta.range].join(' ')).includes(q)):rows;
-  body.replaceChildren();
+
+ const CATS=['all','人物','乐器','体裁','术语','作品','地区','机构'];
+ const ERAS=['all','古代与中世纪','文艺复兴','巴洛克','古典主义','浪漫主义','20世纪','当代','跨时代'];
+ const catBtns=h('div',{class:'gv-cat-tabs',role:'group','aria-label':'按词条类型筛选'},
+  CATS.map((ck,ci)=>h('button',{type:'button','aria-pressed':String(ci===0),onclick:e=>{
+   filterCat=ck;
+   for(const b of catBtns.children)b.setAttribute('aria-pressed',String(b===e.currentTarget));
+   limit=180;render();
+  }},ck==='all'?'全部类型':ck))
+ );
+ const eraSel=h('select',{class:'gv-era-sel','aria-label':'按音乐时代筛选',onchange:()=>{filterEra=eraSel.value;limit=180;render();}},
+  ERAS.map(ek=>h('option',{value:ek},ek==='all'?'全部时代':ek))
+ );
+ const facets=h('div',{class:'gv-facets'},catBtns,eraSel);
+
+ const azRow=h('nav',{class:'gv-az','aria-label':'按首字母浏览'});
+ const azBtns=new Map();
+ const mkAzBtn=(key,label,cls='')=>{
+  const b=h('button',{type:'button',class:cls,'aria-pressed':'false'},label);
+  b.addEventListener('click',()=>{
+   activeL=key;limit=180;
+   if(qInput.value.trim()){qInput.value='';qClear.hidden=true;}
+   render();
+  });
+  azBtns.set(key,b);return b;
+ };
+ azRow.append(mkAzBtn('ALL','全部','is-all'));
+ for(const L of alphabet)azRow.append(mkAzBtn(L,L));
+
+ const volStrip=h('div',{class:'gv-vols'});
+ if(sortedDocs.length){
+  volStrip.append(h('span',{class:'gv-vols-lbl'},'已上线分卷：'));
+  for(const d of sortedDocs){
+   const pgCount=+(d.versions?.[0]?.count)||0;
+   volStrip.append(h('a',{class:'gv-vol-link',href:slug(d.id,{v:1,p:1}),title:d.subtitle||d.title},
+    h('b',{},volBadge(d)),pgCount?pgCount+'p':''
+   ));
+  }
+ }
+
+ const body=h('div',{class:'gv-groups'},h('div',{class:'gv-state'},'正在加载词条…'));
+ const moreBar=h('div',{class:'gv-more'});
+ wrap.append(head,controls,facets,azRow,volStrip,body,moreBar);
+
+ function markTitle(text,rawTerms){
+  if(!rawTerms.length)return text;
+  const esc=rawTerms.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean);
+  if(!esc.length)return text;
+  const re=new RegExp('('+esc.join('|')+')','ig');
+  const frag=document.createDocumentFragment();
+  text.split(re).forEach((pt,i)=>frag.append(i%2?h('mark',{},pt):pt));
+  return frag;
+ }
+ function groupKeyOf(item,searching){
+  if(searching||activeL==='ALL')return item.L;
+  const letters=groveFold(item.t).replace(/ø/g,'o').replace(/[đð]/g,'d').replace(/ł/g,'l').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/[^a-z]/g,'');
+  return letters?letters[0].toUpperCase()+(letters[1]||''):item.L;
+ }
+ async function render(){
+  const mine=++turn;
+  if(!metaObj){
+   try{
+    metaObj=await loadDictMeta(slugName);
+   }catch{
+    if(mine===turn)body.replaceChildren(h('div',{class:'gv-state'},'未能读取词条索引，请刷新页面重试。'));
+    return;
+   }
+   if(mine!==turn)return;
+   meta.replaceChildren('共 ',h('b',{},Number(metaObj.total||0).toLocaleString('en-US')),' 篇 · 肖像 ',Number(metaObj.withImg||0).toLocaleString('en-US'),' · 已上线 ',h('b',{},String(sortedDocs.length)),' / ',String(sortedDocs.length),' 卷');
+   const avail=Object.keys(metaObj.letters||{});
+   for(const L of avail)azBtns.get(L)?.classList.add('has-vol');
+   if(!metaObj.letters?.[activeL]&&avail.length)activeL=avail[0];
+  }
+  const availLetters=Object.keys(metaObj.letters||{});
+  const rawQ=qInput.value.trim();
+  const foldTerms=rawQ?groveFold(rawQ).split(/\s+/).filter(Boolean):[];
+  const rawTerms=rawQ?rawQ.split(/\s+/).filter(Boolean):[];
+  const searching=foldTerms.length>0;
+  const whole=searching||activeL==='ALL';
+  for(const [k,b] of azBtns)b.setAttribute('aria-pressed',String(!searching&&k===activeL));
+  let rows=null;
+  if(whole){
+   body.replaceChildren(h('div',{class:'gv-state'},'正在加载全部词条…'));
+   try{rows=await loadDictAll(slugName,availLetters)}catch{if(mine===turn)body.replaceChildren(h('div',{class:'gv-state'},'未能读取全部词条，请重试。'));return}
+  }else if(metaObj.letters?.[activeL]){
+   if(!letterCache.has(activeL)){
+    body.replaceChildren(h('div',{class:'gv-state'},'正在加载词条…'));
+    try{
+     const raw=await loadDictLetter(slugName,activeL);
+     letterCache.set(activeL,raw.map(r=>({L:activeL,t:r[0],p:r[1],d:r[2],z:r[3]||'',c:r[4]||{},k:groveFold(r[0]+' '+(r[3]||'')+' '+groveCardFold(r[4]))})));
+    }catch{if(mine===turn)body.replaceChildren(h('div',{class:'gv-state'},'未能读取该字母词条，请重试。'));return}
+   }
+   rows=letterCache.get(activeL);
+  }else rows=[];
+  if(mine!==turn)return;
+
+  let pool=rows;
+  if(onlyImg)pool=pool.filter(x=>!!x.c?.img);
+  if(filterCat!=='all')pool=pool.filter(x=>x.c?.cat===filterCat);
+  if(filterEra!=='all')pool=pool.filter(x=>x.c?.era===filterEra);
+  if(searching)pool=pool.filter(x=>foldTerms.every(t=>x.k.includes(t)));
+
+  hitsEl.textContent=(searching||filterCat!=='all'||filterEra!=='all'||onlyImg?'找到 ':'共 ')+pool.length.toLocaleString('en-US')+' 篇';
+  const shown=pool.slice(0,limit);
   if(!shown.length){
-   body.append(h('p',{class:'dict-shelf-empty'},'未匹配到分卷，可按回车或点「全库搜正文」查找具体词条内容。'));
-   return;
+   body.replaceChildren(h('div',{class:'gv-state'},'没有找到符合当前条件的词条，可以放宽筛选条件或缩短关键词。'));
+   moreBar.replaceChildren();return;
   }
-  const groups=[];
-  const seen=new Map();
-  for(const x of shown){
-   const k=x.meta.grp;
-   if(!seen.has(k)){const g={name:k,en:x.meta.grpEn,items:[]};seen.set(k,g);groups.push(g)}
-   seen.get(k).items.push(x);
+  const groups=[],byKey=new Map();
+  for(const item of shown){
+   const gk=groupKeyOf(item,searching);let cur=byKey.get(gk);
+   if(!cur){cur={key:gk,items:[]};byKey.set(gk,cur);groups.push(cur)}
+   cur.items.push(item);
   }
+  const frag=document.createDocumentFragment();
   for(const g of groups){
-   const sec=h('section',{class:'dict-shelf-group'});
-   sec.append(h('h3',{class:'dict-shelf-gh'},h('span',{},g.name),g.en?h('em',{},g.en):null,h('small',{},g.items.length+' 卷')));
-   const grid=h('div',{class:'dict-vol-grid'});
-   for(const x of g.items){
-    const sub=String(x.d.subtitle||'').trim();
-    grid.append(h('a',{class:'dict-vol-item',href:slug(x.d.id,{v:1,p:1})},
-     h('span',{class:'dict-vol-badge'},x.meta.badge),
-     h('span',{class:'dict-vol-main'},
-      h('span',{class:'dict-vol-range'},x.meta.range||x.d.title),
-      sub?h('span',{class:'dict-vol-sub'},sub):null
-     ),
-     h('span',{class:'dict-vol-stat'},x.zh?('译 '+x.zh+' / '+x.pages+' 页'):(x.pages+' 页'))
+   const grid=h('div',{class:'gv-grid'});
+   for(const item of g.items){
+    const doc=byIdDoc.get(item.d), c=item.c;
+    const badge=doc?volBadge(doc):'';
+    const labelText=(badge?badge+' · ':'')+'p.'+item.p;
+    const subParts=c?[c.nat,c.life,c.era,c.genre||c.cat].filter(Boolean):[];
+    const subText=subParts.slice(0,3).join(' · ');
+    const thumb=c?.img?h('img',{class:'gv-thumb',src:c.img,alt:'',loading:'lazy',decoding:'async',referrerpolicy:'no-referrer',onerror:e=>e.currentTarget.remove()}):null;
+    const txtNode=item.z
+     ?h('span',{class:'gv-item-bi'},
+       h('span',{class:'gv-item-zh'},markTitle(item.z,rawTerms)),
+       h('span',{class:'gv-item-en'},markTitle(item.t,rawTerms)),
+       subText?h('span',{class:'gv-item-sub'},markTitle(subText,rawTerms)):null
+      )
+     :h('span',{class:'gv-item-bi'},
+       h('span',{class:'gv-item-t'},markTitle(item.t,rawTerms)),
+       subText?h('span',{class:'gv-item-sub'},markTitle(subText,rawTerms)):null
+      );
+    const tipParts=[(item.z?item.z+' · ':'')+item.t, c?.bio||'', doc?((doc.subtitle||doc.title)+' · 第 '+item.p+' 页'):''].filter(Boolean);
+    grid.append(h('a',{class:'gv-item is-bi'+(thumb?' has-img':''),href:slug(item.d,{v:1,p:item.p,entry:item.t,...(item.z?{ez:item.z}:{})}),title:tipParts.join('\n')},
+     thumb,txtNode,h('span',{class:'gv-item-p'},labelText)
     ));
    }
-   sec.append(grid);
-   body.append(sec);
+   frag.append(h('section',{class:'gv-group'},h('div',{class:'gv-gh'},h('b',{},g.key),h('span',{},g.items.length+' 篇')),grid));
   }
- };
- qInput.addEventListener('input',render);
- qInput.addEventListener('keydown',e=>{if(e.key==='Enter'){const q=qInput.value.trim();if(q)location.hash='#/search?q='+encodeURIComponent(q)}});
- qClear.addEventListener('click',()=>{qInput.value='';render();qInput.focus()});
- wrap.append(head,controls,body);
+  body.replaceChildren(frag);
+  moreBar.replaceChildren();
+  const rem=pool.length-shown.length;
+  if(rem>0){
+   const bMore=h('button',{type:'button'},'继续展开 240 篇（剩 '+rem.toLocaleString('en-US')+' 篇）');
+   bMore.onclick=()=>{limit+=240;render();};
+   moreBar.append(bMore);
+   if(rem<=1500){
+    const bAll=h('button',{type:'button'},'一次展开全部');
+    bAll.onclick=()=>{limit=pool.length;render();};
+    moreBar.append(bAll);
+   }
+  }
+ }
+ let qTimer=0;
+ qInput.addEventListener('input',()=>{qClear.hidden=!qInput.value.trim();clearTimeout(qTimer);limit=180;qTimer=setTimeout(render,120)});
+ qClear.addEventListener('click',()=>{qInput.value='';qClear.hidden=true;limit=180;render();qInput.focus()});
+ chkImg.addEventListener('change',()=>{onlyImg=chkImg.checked;limit=180;render()});
  render();
  return wrap;
 }
@@ -3953,7 +4110,7 @@ function viewNav(r){
  for(let f of Object.keys(shelves)){let n=selected(f).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
  const src=filter&&Object.hasOwn(shelves,filter)?selected(filter):(level?bookRows:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
  if(filter==='格洛夫词条')return h('div',{class:'library'},tree,h('section',{class:'lib-list'},viewGroveIndex(src)));
- if(filter==='MGG 词条'||filter==='意大利百科')return h('div',{class:'library'},tree,h('section',{class:'lib-list'},viewDictShelf(filter,src)));
+ if(filter==='MGG 词条'||filter==='意大利百科')return h('div',{class:'library'},tree,h('section',{class:'lib-list'},viewDictIndex(filter,src)));
  const box=h('div',{class:'records'}),num=h('small'),q=h('input',{type:'search',placeholder:'在当前分类找题名、作者…','aria-label':'在当前分类查找'});
  const sort=h('select',{'aria-label':'排序'},['常用优先','年份从新到旧','年份从旧到新','按题名','重要性优先','按序号（A—Z）'].map(s=>h('option',{},s)));
  if(filter==='格洛夫词条'||kind==='工具书')sort.selectedIndex=5;
