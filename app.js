@@ -3129,9 +3129,12 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   }
  }
  const isSubHead=s=>{
-  const t=s.trim().replace(/[：:]$/,'');
+  const t=s.trim().replace(/[：:]$/,'').replace(/^【|】$/g,'');
   return /^(?:参考文献|参考书目|主要著作|著作|著作目录|作品|作品目录|作品表|生平|书目|唱片|唱片目录|文献|附录|评论|相关条目|BIBLIOGRAPHY|WORKS|WRITINGS|DISCOGRAPHY|EDITIONS|LITERATURE)$/i.test(t);
  };
+ const isBibCat=t=>/^(?:概括|总论|综合|一般|一般文献|专著|生平|传记|作品|书信|信札|手稿|目录|专题|期刊|评论|歌词|脚本|歌剧台本|论文|论文与专著|其他|general|editions|catalogues|letters|librettos|essays|biography|life|works|writings|special studies|criticism|studies|monographs)$/i.test(t.trim().replace(/[：:]$/,''));
+ const isWorkCat=t=>/^(?:舞台作品|舞台|管弦乐作品|管弦乐|声乐与管弦乐|声乐作品|声乐|合唱作品|合唱|室内乐与器乐|室内乐|器乐|钢琴作品|钢琴|四手联弹|双钢琴|两架钢琴|艺术歌曲|歌曲|改编曲与校订本|改编与校订|安排与版本|华彩段|论文与专著|歌剧台本|书信|stage|orchestral|vocal orchestral|choral|chamber and instrumental|piano|four hands|two pianos|songs|arrangements and editions|cadenzas|essays|librettos|letters)$/i.test(t.trim().replace(/[：:]$/,''));
+ const isGhostTag=t=>/^【(?:正文|译文|原文|正文字段|词条)】$/.test(t.trim());
  const isLabel=t=>t.length>1&&t.length<=14&&/\p{Script=Han}/u.test(t)&&!/[。；？！，：:《》“”【】0-9]/.test(t);
  const isByline=t=>(t.length<=34&&/[·・]/.test(t)&&!/[。；？！，：:《》“”【】0-9]/.test(t))||(/^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.\-'\s]{3,38}$/.test(t)&&/[A-Z]{2,}\s+[A-Z]{2,}/.test(t)&&!isSubHead(t));
  const isLeadLike=s=>/^[（(]\s*(?:b\.?\s|d\.?\s|bap\.?\s|fl\.?\s|生于|出生|卒于|受洗|洗礼|活跃于)/i.test(String(s||'').trim());
@@ -3161,7 +3164,10 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   if(!t){cur.els.push(el);continue;}
   let nextT='';
   for(let nj=ni+1;nj<nodes.length;nj++){const nt=(nodes[nj].textContent||'').trim();if(nt){nextT=nt;break}}
-  if(isEntryHead(t,nextT)){
+  if(isGhostTag(t)){
+   el.classList.add('gv-meta-ghost');
+   cur.els.push(el);
+  }else if(isEntryHead(t,nextT)){
    if(cur.headEl||cur.els.some(e=>(e.textContent||'').trim()))sections.push(cur);
    el.classList.add('gv-entry-head');
    el.classList.remove('meta49','head49','title49');
@@ -3235,17 +3241,117 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   el.classList.toggle('is-long',name.length>18)
  };
  const names=sections.map(sec=>sec.headEl?cleanName(sec.head):'');
+ const formatPipeRow=el=>{
+  // Format "op. k | work title" without adding/removing a single UTF-16 character.
+  const full=el.textContent||'';
+  if(/^\s*op\.?\s*\|\s*k\s*$/i.test(full)){
+   el.classList.add('gv-work-head');
+   return;
+  }
+  const m=full.match(/^([ \t　]*[^|\n]{0,22}?(?:\s*\|\s*[^|\n]{1,10}?)?)([ \t　]*\|[ \t　]*)(?=\S)/);
+  if(!m)return;
+  const pEnd=m[1].length, sEnd=pEnd+m[2].length;
+  // Detect whether any element child crosses pEnd so we can wrap [0,pEnd) in a single .gv-catno box without breaking anchors.
+  const kids=[...el.childNodes];
+  let at=0, crosses=false;
+  for(const n of kids){
+   const len=(n.textContent||'').length, end=at+len;
+   if(n.nodeType!==3&&((at<pEnd&&end>pEnd)||(at<sEnd&&end>sEnd))){crosses=true;break}
+   at=end;
+  }
+  const styleInnerPipes=str=>{
+   if(!str.includes('|'))return [document.createTextNode(str)];
+   const out=[];let i=0;
+   for(const pm of str.matchAll(/[ \t　]*\|[ \t　]*/g)){
+    if(pm.index>i)out.push(document.createTextNode(str.slice(i,pm.index)));
+    out.push(h('span',{class:'gv-pipe'},pm[0]));
+    i=pm.index+pm[0].length;
+   }
+   if(i<str.length)out.push(document.createTextNode(str.slice(i)));
+   return out;
+  };
+  if(!crosses){
+   const catBox=h('span',{class:'gv-catno'}), out=[];
+   let pos=0, emittedCat=false;
+   for(const n of kids){
+    const len=(n.textContent||'').length, end=pos+len;
+    if(end<=pEnd){
+     if(n.nodeType===3)catBox.append(...styleInnerPipes(n.data));
+     else catBox.append(n);
+    }else if(pos>=sEnd){
+     if(!emittedCat){out.push(catBox);emittedCat=true}
+     out.push(n);
+    }else if(n.nodeType===3){
+     const str=n.data;
+     const a=Math.max(0,pEnd-pos), b=Math.min(str.length,sEnd-pos);
+     if(a>0)catBox.append(...styleInnerPipes(str.slice(0,a)));
+     if(!emittedCat){out.push(catBox);emittedCat=true}
+     if(b>a)out.push(h('span',{class:'gv-pipe'},str.slice(a,b)));
+     if(b<str.length)out.push(document.createTextNode(str.slice(b)));
+    }else{
+     if(!emittedCat){out.push(catBox);emittedCat=true}
+     out.push(n);
+    }
+    pos=end;
+   }
+   if(!emittedCat)out.push(catBox);
+   el.replaceChildren(...out);
+  }else{
+   const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),texts=[];
+   while(walk.nextNode())texts.push(walk.currentNode);
+   let pos=0;
+   for(const node of texts){
+    const str=node.data,end=pos+str.length;
+    if(pos>=sEnd)break;
+    const cuts=[0];
+    if(pEnd>pos&&pEnd<end)cuts.push(pEnd-pos);
+    if(sEnd>pos&&sEnd<end)cuts.push(sEnd-pos);
+    cuts.push(str.length);
+    const out=[];
+    for(let i=0;i<cuts.length-1;i++){
+     const a=cuts[i],b=cuts[i+1],seg=str.slice(a,b),gPos=pos+a;
+     if(!seg)continue;
+     if(gPos<pEnd)out.push(...styleInnerPipes(seg).map(x=>x.nodeType===3?h('span',{class:'gv-catno-inline'},x):x));
+     else if(gPos<sEnd)out.push(h('span',{class:'gv-pipe'},seg));
+     else out.push(document.createTextNode(seg));
+    }
+    pos=end;node.replaceWith(...out);
+   }
+  }
+  el.classList.add('gv-work-row');
+ };
  sections.forEach((sec,idx)=>{
   if(!sec.headEl)return;
   splitHead(sec.headEl);
   if(targetEn&&(idx===focusIdx||sections.length===1))sec.headEl.dataset.en=targetEn;
   let listing=false,books=false,lead=null;
   const body=sec.els.filter(el=>el!==sec.headEl&&(el.textContent||'').trim());
+  // Pre-detect continuation pages of WORKS / WRITINGS / BIBLIOGRAPHY (no gv-sub-head at top of page)
+  const headSlice=[];
+  for(const el of body){
+   if(el.classList.contains('gv-meta-ghost'))continue;
+   if(el.classList.contains('gv-sub-head'))break;
+   headSlice.push(el.textContent.trim());
+   if(headSlice.length>=8)break;
+  }
+  const pipeHits=headSlice.filter(t=>/^\s*[^|\n]{0,22}\|\s*\S/.test(t)&&!/^\s*op\.?\s*\|\s*k\s*$/i.test(t)).length;
+  const workCatHits=headSlice.filter(t=>isWorkCat(t)).length;
+  const colWorkHits=headSlice.filter(t=>/^[\u4e00-\u9fffA-Za-z·.\s]{2,18}[:：]\s*\S/.test(t)&&/[；;]|(?:op\.|K\.|BWV|D\.|奏鸣曲|协奏曲|交响曲|前奏曲|练习曲|序曲|圆舞曲|变奏曲)/i.test(t)).length;
+  const bibHits=headSlice.filter(t=>/(?:编[:：]|载于《|博士论文|［[^］]*专号］|第\d+[–-]\d+页|（[^）]{2,18}，\s*(?:约\s*)?1[5-9]\d{2})/.test(t)).length;
+  if(pipeHits>=2||(pipeHits>=1&&workCatHits>=1)||colWorkHits>=3){listing=true;books=false}
+  else if(bibHits>=2){listing=true;books=true}
   for(const el of body){
    const t=el.textContent.trim();
+   if(el.classList.contains('gv-meta-ghost'))continue;
    if(el.classList.contains('gv-sub-head')){listing=true;books=/参考|书目|文献|BIBLIO|LITERATURE/i.test(t);continue}
    if(el===body.at(-1)&&el!==body[0]&&isByline(t)){el.classList.add('gv-byline');continue}
-   if(listing)el.classList.add(!books&&isLabel(t)&&!/^(?:手稿|部分|全部|均|所有|参见|见|主题索引)/.test(t)?'gv-cat':'gv-list');
+   if(listing){
+    const hasPipe=/^\s*[^|\n]{0,22}\|\s*\S/.test(t);
+    const asCat=!hasPipe&&(books?isBibCat(t):(isWorkCat(t)||(isLabel(t)&&!/^(?:手稿|部分|全部|均|所有|参见|见|主题索引|除另行)/.test(t))));
+    el.classList.add(asCat?'gv-cat':'gv-list');
+    if(asCat)el.classList.remove('head49','para49');
+    if(!asCat&&!books&&hasPipe)formatPipeRow(el);
+   }
    else lead??=el
   }
   const facts=lead?extractGroveMeta(lead.textContent):[];
@@ -3447,6 +3553,208 @@ function decorateGroveZh(zhBox,detail,targetEn,targetZh,doc,pg=0,rawEn=''){
   sec.headEl.addEventListener('click',()=>{if(getSelection().isCollapsed)focus(idx)})
  });
  focus(focusIdx)
+}
+function decorateDictZh(zhBox,doc,pg=0){
+ const docId=String(doc?.id||'');
+ if(!zhBox||!/^z-(?:mgg\d?|deumm)-/i.test(docId))return;
+ const isMgg=/^z-mgg\d?-/i.test(docId);
+ const nodes=[...zhBox.children].filter(el=>el.classList?.contains('line49'));
+ if(!nodes.length)return;
+ zhBox.classList.add('dict-zh-prose');
+ const isMajorHead=s=>{
+  const t=s.trim().replace(/[：:]$/,'').replace(/^【|】$/g,'');
+  return /^(?:WERKE|LITERATUR|DOKUMENTE|BIBLIOGRAFIA|OPERE|SCRITTI|DISCOGRAFIA|EDIZIONI|作品|作品目录|作品（[^）]{1,12}）|参考文献|文献|文献目录|档案文献|档案|书目|著作|著作目录|主要著作|唱片|唱片目录|书信|书信（[^）]{1,12}）)(?:\s*[（(][^）)]{1,18}[）)])?$/i.test(t);
+ };
+ const isSecHead=s=>{
+  const t=s.trim();
+  if(!t||t.length>36||/[=＝»《》]/.test(t)||/[。；？！]$/.test(t))return false;
+  if(/\b(?:1[5-9]\d{2}|20\d{2})\b|op\.\s*\d|\b(?:KV|BWV|Hob\.)\b|博士论文|打字稿|手稿/i.test(t))return false;
+  if(/^[A-Z]\.\s*[A-Z]\./.test(t))return false;
+  if(/^(?:文献\s*)?(?:\d{1,2}|[IVX]{1,4})[.、．]\s*\S/.test(t)&&!/[，,].*[，,]/.test(t))return true;
+  if(/^[A-Za-z][.、．]\s+[\u4e00-\u9fffA-Za-z]/.test(t)&&!/[，,。]/.test(t))return true;
+  if(/^[一二三四五六七八九十]+、\S/.test(t))return true;
+  return false;
+ };
+ const isBioLead=s=>{
+  const t=s.trim();
+  if(!t||/[=＝]/.test(t)||/^[（(]/.test(t))return false;
+  return /^\d+\.\s*[\u4e00-\u9fffA-Za-z][^=＝]{0,36}[，,]\s*(?:\*?生于|\*\s*(?:约\s*)?\d{4}|约\d{4}年|原姓)/.test(t)||
+   /^[^《=＝]{0,42}(?:出生于|生于\s*(?:约\s*)?\d{4}|卒于\s*(?:约\s*)?\d{4}|逝世于|\*\s*(?:约\s*)?\d{4})/.test(t);
+ };
+ const isNewEntryHead=(s,nextS)=>{
+  const t=s.trim();
+  if(!t||t.length>36||/[。；？！《》=＝]/.test(t)||/\b(?:1[5-9]\d{2}|20\d{2})\b/.test(t))return false;
+  if(isMajorHead(t)||isSecHead(t))return false;
+  return !!(nextS&&isBioLead(nextS));
+ };
+ const isByline=(s,inList=false,nextS='')=>{
+  const t=s.trim();
+  if(!t||t.length>96||/[。；？！=＝《》\d]/.test(t))return false;
+  if(/^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.\-'\s/]{3,80}$/.test(t)&&/[A-Z]{2,}\s+[A-Z]{2,}/.test(t)&&!isMajorHead(t))return true;
+  if(/^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ.\-'\s/]{2,72}\s*[（(](?:文献|作品|档案|参考|Dokumente|Literatur|Werke)[^）)]{0,24}[）)]$/i.test(t))return true;
+  if(inList&&t.length>=3&&t.length<=28&&/[·・]/.test(t)&&!/[，,：:（）()]/.test(t)&&(!nextS||isNewEntryHead(nextS,'')||nextS.length<=36))return true;
+  return false;
+ };
+ const isRunningHead=(s,idx,nextS='')=>{
+  const t=s.trim();
+  if(idx!==0||t.length<2||t.length>34||/[。；？！，,：:=＝《》]/.test(t))return false;
+  if(isMajorHead(t)||isSecHead(t)||isByline(t))return false;
+  if(pg<=12&&/(?:作者|前言|目录|凡例|缩略语|编委|导言)/.test(t))return false;
+  if(!isMgg&&nextS&&nextS.length>=60&&!isBioLead(nextS))return false;
+  return true;
+ };
+ const isBibLikeLine=s=>{
+  const t=s.trim();
+  if(!t)return false;
+  if(/^[［\[]接上页[］\]]|^[=＝»]/.test(t))return true;
+  return /(?:《[^》]+》.*(?:1[5-9]\d{2}|20\d{2})|载于《|博士论文|打字稿|同作者[:：]|第\d+[–-]\d+页|\bop\.\s*\d|\bHrsg\.|\bin:\s)/.test(t);
+ };
+ const countTopEq=str=>{
+  let depth=0,cnt=0;
+  for(let i=0;i<str.length;i++){
+   const ch=str[i];
+   if(ch==='('||ch==='（'||ch==='['||ch==='［'||ch==='【'){depth++;continue}
+   if(ch===')'||ch==='）'||ch===']'||ch==='］'||ch==='】'){if(depth>0)depth--;continue}
+   if(depth===0&&(ch==='='||ch==='＝'||ch==='»'||ch==='®')){
+    const prev=i>0?str[i-1]:'',next=i+1<str.length?str[i+1]:'';
+    if(ch==='='&&/[A-Za-z0-9]/.test(prev)&&/[A-Za-z0-9]/.test(next))continue;
+    cnt++;
+   }
+  }
+  return cnt;
+ };
+ const splitDictItems=(el,allowSingle)=>{
+  if(!isMgg)return false;
+  const full=el.textContent||'';
+  const startsEq=/^\s*[=＝»®]/.test(full);
+  const eqCnt=countTopEq(full);
+  if(eqCnt<((allowSingle||startsEq)?1:2))return false;
+  const kids=[...el.childNodes];
+  let gap=null;
+  if(kids.length&&kids.at(-1).nodeType===1&&kids.at(-1).classList?.contains('gap49'))gap=kids.pop();
+  const items=[];
+  let cur=h('span',{class:'dict-bib-item'});
+  let depth=0,hasContent=false;
+  const pushCur=()=>{if(cur.childNodes.length){items.push(cur);cur=h('span',{class:'dict-bib-item'});hasContent=false}};
+  const cloneShell=elNode=>{
+   const c=elNode.cloneNode(false);
+   if(elNode._click87){c.addEventListener('click',elNode._click87);c._click87=elNode._click87}
+   if(elNode._key87){c.addEventListener('keydown',elNode._key87);c._key87=elNode._key87}
+   if(elNode.onclick)c.onclick=elNode.onclick;
+   if(elNode.onkeydown)c.onkeydown=elNode.onkeydown;
+   return c;
+  };
+  const feedText=(str,wrapEl=null)=>{
+   let start=0,i=0;
+   const emitSeg=seg=>{
+    if(!seg)return;
+    const nd=wrapEl?(()=>{const c=cloneShell(wrapEl);c.append(document.createTextNode(seg));return c})():document.createTextNode(seg);
+    cur.append(nd);
+    if(seg.trim())hasContent=true;
+   };
+   while(i<str.length){
+    const ch=str[i];
+    if(ch==='('||ch==='（'||ch==='['||ch==='［'||ch==='【'){depth++;i++;continue}
+    if(ch===')'||ch==='）'||ch===']'||ch==='］'||ch==='】'){if(depth>0)depth--;i++;continue}
+    if(depth===0&&(ch==='='||ch==='＝'||ch==='»'||ch==='®')){
+     let wsL=i;
+     while(wsL>start&&(str[wsL-1]===' '||str[wsL-1]==='\t'||str[wsL-1]==='　'))wsL--;
+     let wsR=i+1;
+     while(wsR<str.length&&(str[wsR]===' '||str[wsR]==='\t'||str[wsR]==='　'))wsR++;
+     const prevChar=i>0?str[i-1]:'',nextChar=i+1<str.length?str[i+1]:'';
+     if(ch==='='&&wsL===i&&wsR===i+1&&/[A-Za-z0-9]/.test(prevChar)&&/[A-Za-z0-9]/.test(nextChar)){i++;continue}
+     if(wsL>start)emitSeg(str.slice(start,wsL));
+     const sepNode=h('span',{class:'dict-eq-sep'},str.slice(wsL,wsR));
+     if(hasContent){cur.append(sepNode);pushCur()}
+     else{items.push(sepNode)}
+     start=wsR;i=wsR;continue;
+    }
+    i++;
+   }
+   if(start<str.length)emitSeg(str.slice(start));
+  };
+  for(const node of kids){
+   if(node.nodeType===3){feedText(node.data);continue}
+   const nt=node.textContent||'';
+   if(node.nodeType===1&&node.childNodes.length===1&&node.firstChild.nodeType===3&&countTopEq(nt)>0){
+    feedText(nt,node);
+    continue;
+   }
+   for(const ch of nt){
+    if(ch==='('||ch==='（'||ch==='['||ch==='［'||ch==='【')depth++;
+    else if((ch===')'||ch==='）'||ch===']'||ch==='］'||ch==='】')&&depth>0)depth--;
+   }
+   cur.append(node);
+   if(nt.trim())hasContent=true;
+  }
+  pushCur();
+  if(!items.some(x=>x.classList?.contains('dict-eq-sep')||x.querySelector?.('.dict-eq-sep')))return false;
+  el.replaceChildren(...items,...(gap?[gap]:[]));
+  el.classList.add('dict-bib-block');
+  el.classList.remove('head49','verse49','para49');
+  return true;
+ };
+ // Pre-detect MGG continuation bibliography/works pages (e.g. v740 p.721 starting directly with citations)
+ let inList=false;
+ if(isMgg){
+  const headLines=[];
+  for(let i=0;i<nodes.length&&headLines.length<6;i++){
+   const t=(nodes[i].textContent||'').trim();
+   if(!t)continue;
+   const nextT=(nodes[i+1]?.textContent||'').trim();
+   if(i===0&&isRunningHead(t,0,nextT))continue;
+   if(isMajorHead(t)||isByline(t)||isNewEntryHead(t,nextT))break;
+   headLines.push(t);
+  }
+  if(headLines.length&&(isBibLikeLine(headLines[0])&&(headLines.length===1||/^[［\[]接上页[］\]]|^[=＝»]/.test(headLines[0])||headLines.filter(isBibLikeLine).length>=2)))inList=true;
+ }
+ for(let idx=0;idx<nodes.length;idx++){
+  const el=nodes[idx],t=(el.textContent||'').trim();
+  if(!t)continue;
+  let nextT='';
+  for(let j=idx+1;j<nodes.length;j++){const nt=(nodes[j].textContent||'').trim();if(nt){nextT=nt;break}}
+  if(isRunningHead(t,idx,nextT)){
+   el.classList.add('dict-running-head');
+   el.classList.remove('head49','title49','para49');
+   continue;
+  }
+  if(isMajorHead(t)){
+   el.classList.add('gv-sub-head');
+   el.classList.remove('head49','title49','para49');
+   inList=true;
+   continue;
+  }
+  if(isByline(t,inList,nextT)){
+   el.classList.add('gv-byline');
+   el.classList.remove('head49','title49','para49');
+   inList=false;
+   continue;
+  }
+  if(isNewEntryHead(t,nextT)){
+   el.classList.add('dict-entry-head');
+   el.classList.remove('head49','title49','para49');
+   inList=false;
+   continue;
+  }
+  if(isSecHead(t)){
+   el.classList.add('dict-sec-head');
+   el.classList.remove('head49','title49','para49');
+   if(/文献|书目|专刊|书信|作品|目录|室内乐|管弦乐|声乐|钢琴|歌剧|手稿|唱片|版本|选录|器乐|合唱|LITERATUR|WERKE|BIBLIO/i.test(t))inList=true;
+   continue;
+  }
+  if(splitDictItems(el,inList)){
+   inList=true;
+   continue;
+  }
+  if(inList){
+   if(isBioLead(t)||(t.length>=140&&!isBibLikeLine(t)&&!/[=＝]/.test(t))){
+    inList=false;
+    continue;
+   }
+   el.classList.add('dict-bib-para');
+   el.classList.remove('head49','para49');
+  }
+ }
 }
 function viewNav(r){
  const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
@@ -6037,7 +6345,7 @@ function reader(root,r,d,iv,v,a,rev){
   let start=0;for(let end of stops){
    let match=ranges.filter(z=>start>=z.start&&end<=z.end),s=text.slice(start,end);
    if(notes47&&start===cut47)box.append(notes47);
-   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?h('span',{role:'button',tabindex:0,onkeydown:e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.currentTarget.click()}},class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:e=>tapAnchor87(match.map(m=>m.n),lang,e)},s):marked(s,terms(r.P.get('q')||'')));start=end
+   (notes47&&start>=cut47?notes47:layout49?layout49.target(start):box).append(match.length?(()=>{const onKey=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.currentTarget.click()}},onClick=e=>tapAnchor87(match.map(m=>m.n),lang,e),el=h('span',{role:'button',tabindex:0,onkeydown:onKey,class:'anchor'+(isError51(match[0].n)?' err51':''),'data-note':match.map(x=>x.i).join(','),style:'--ink:'+colors[match[0].n.ink||0],onclick:onClick},s);el._click87=onClick;el._key87=onKey;return el})():marked(s,terms(r.P.get('q')||'')));start=end
   }
   const mark59=()=>{
    let s=getSelection();if(!s.rangeCount||s.isCollapsed||!box.contains(s.anchorNode)||!box.contains(s.focusNode))return null;
@@ -6903,7 +7211,8 @@ function reader(root,r,d,iv,v,a,rev){
     }
     const zhBox=selectable(page.zh,'translation');
     detail.append(zhBox);
-    decorateGroveZh(zhBox,detail,r.P.get('entry')||'',r.P.get('ez')||'',d,pg,page.text||'')
+    decorateGroveZh(zhBox,detail,r.P.get('entry')||'',r.P.get('ez')||'',d,pg,page.text||'');
+    decorateDictZh(zhBox,d,pg)
    }
    else detail.append(h('p',{class:'empty'},'此页暂无对照译文。'),...(a.pages||[]).filter(p=>p.zh).slice(0,12).map(p=>link(label(p.page),param(p.page),'jump')));
    if(a.edition?.scope)detail.append(h('p',{class:'subtle'},a.edition.scope));return

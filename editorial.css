@@ -3040,6 +3040,24 @@ body.wb .gv-zh-prose.paper49 .line49.head49:not(.gv-entry-head,.gv-sub-head){mar
 body.wb .gv-zh-prose.paper49 .line49.gv-list.head49{margin:0 0 .3em;font-size:.92em;font-weight:400;line-height:1.85;text-align:left;text-align-last:auto;text-wrap:wrap}
 body.wb .gv-zh-prose.paper49 .line49.gv-byline{display:block;margin:1.2em 0 0;padding:0;font:400 .84em/1.6 var(--db-serif);letter-spacing:.08em;text-align:right;text-align-last:right;text-indent:0;color:var(--db-ink-2)}
 body.wb .gv-zh-prose.paper49 .line49.gv-sec-hidden{display:none}
+body.wb .gv-zh-prose.paper49 .line49.gv-meta-ghost{display:block;height:0;margin:0;padding:0;font-size:0;line-height:0;overflow:hidden}
+body.wb .gv-zh-prose.paper49 .line49.gv-work-head{margin:.35em 0 .25em;padding-left:0;text-indent:0;font:500 .8em/1.5 var(--db-sans);letter-spacing:.08em;color:var(--db-ink-3);text-align:left}
+body.wb .gv-zh-prose.paper49 .line49.gv-list.gv-work-row{padding-left:6.4em;text-indent:-6.4em;margin-bottom:.42em}
+body.wb .gv-zh-prose .gv-catno{display:inline-block;width:5.3em;text-align:right;text-indent:0;font-variant-numeric:tabular-nums;font-size:.88em;color:var(--db-ink-3)}
+body.wb .gv-zh-prose .gv-catno-inline{font-variant-numeric:tabular-nums;font-size:.88em;color:var(--db-ink-3)}
+body.wb .gv-zh-prose .gv-pipe{color:var(--db-line-2);padding:0 .32em}
+body.wb .dict-zh-prose.typeset.paper49{max-width:none;margin:0;padding:0;font-family:var(--db-serif);line-height:1.96;letter-spacing:.015em;text-align:justify;text-justify:inter-character;hanging-punctuation:allow-end}
+body.wb .dict-zh-prose.paper49 .line49{margin:0 0 .82em;padding-left:0;text-indent:2em;text-align:justify;text-align-last:auto}
+body.wb .dict-zh-prose.paper49 .line49.dict-running-head{margin:0 0 1.25em;padding:0 0 .45em;border-bottom:1px solid var(--db-line);font:500 .86em/1.5 var(--db-serif);letter-spacing:.14em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-ink-3)}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head{display:block;margin:2.2em 0 .9em;padding:0;font:600 1.38em/1.4 var(--db-serif);letter-spacing:.03em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-ink)}
+body.wb .dict-zh-prose.paper49 .line49.dict-entry-head::before{content:'';display:block;width:52px;height:1px;margin:0 auto 1.1em;background:var(--db-clay);opacity:.72}
+body.wb .dict-zh-prose.paper49 .line49.gv-sub-head{display:block;margin:2.1em 0 .85em;padding:0;font:600 max(15px,.88em)/1.65 var(--db-serif);letter-spacing:.26em;text-align:center;text-align-last:center;text-indent:0;color:var(--db-clay-ink)}
+body.wb .dict-zh-prose.paper49 .line49.dict-sec-head{display:block;margin:1.35em 0 .55em;padding:0;font:600 .96em/1.65 var(--db-serif);letter-spacing:.03em;text-align:left;text-align-last:left;text-indent:0;color:var(--db-ink)}
+body.wb .dict-zh-prose.paper49 .line49.gv-byline{display:block;margin:1.1em 0 1.4em;padding:0;font:400 .84em/1.6 var(--db-serif);letter-spacing:.08em;text-align:right;text-align-last:right;text-indent:0;color:var(--db-ink-2)}
+body.wb .dict-zh-prose.paper49 .line49.dict-bib-block{margin:0 0 .45em;padding:0;text-indent:0;text-align:left}
+body.wb .dict-zh-prose.paper49 .dict-bib-item,
+body.wb .dict-zh-prose.paper49 .line49.dict-bib-para{display:block;margin:0 0 .54em;padding-left:2em;text-indent:-2em;font-size:.93em;line-height:1.82;text-align:left;text-align-last:left}
+body.wb .dict-zh-prose.paper49 .dict-eq-sep{font-size:0;letter-spacing:0;line-height:0}
 @container (max-width:620px){
   body.wb .gv-dossier{grid-template-columns:minmax(0,1fr);gap:18px}
   body.wb .gv-d-fig img{max-width:300px;max-height:320px;margin:0 auto}
@@ -3048,6 +3066,8 @@ body.wb .gv-zh-prose.paper49 .line49.gv-sec-hidden{display:none}
 @container (max-width:480px){
   body.wb .gv-d-grid{grid-template-columns:minmax(0,1fr)}
   body.wb .gv-zh-prose.paper49.gv-solo .line49.gv-entry-head{font-size:1.7em}
+  body.wb .gv-zh-prose.paper49 .line49.gv-list.gv-work-row{padding-left:5.2em;text-indent:-5.2em}
+  body.wb .gv-zh-prose .gv-catno{width:4.4em;white-space:nowrap}
 }
 
 /* 107 · 备份、论点证据、年表、译名 */
