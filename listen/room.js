@@ -154,7 +154,7 @@ export function dress(dlg){
 
  /* —— 读：谱面下方的解说 —— */
  const read=E('div','lr-read'),words=E('div','lr-words');
- if(sub)words.append(adopt(sub,'lr-caption'));
+ const say=sub?E('p','lr-caption'):null;if(say)words.append(say);
  if(ask)words.append(adopt(ask,'lr-ask'));
  if(steps.length===2){steps[0].setAttribute('aria-label','上一处');steps[1].setAttribute('aria-label','下一处');read.append(adopt(steps[0],'lr-turn'),words,adopt(steps[1],'lr-turn'))}else read.append(words);
 
@@ -263,16 +263,57 @@ export function dress(dlg){
   fit()
  }
  /* —— 状态同步 —— */
- let axSig='';
+ /* 「看」「听」的选项随音乐增减：各占固定的一条，放不下就在条里横着走，末尾的小箭头列出全部，不折行也不压到别的字 */
+ let axSig='';const strips=new Map();
+ function strip(a){
+  const key=a.side+'|'+a.name;let g=strips.get(key);if(g)return g;
+  const row=E('div','lr-strip'),more=E('button','lr-more');more.type='button';more.setAttribute('aria-label','全部');
+  g=E('div','lr-axis',E('span','lr-g-n',a.name),row,more);g.row=row;g.items=[];strips.set(key,g);
+  popover(more,el=>{for(const it of g.items){const b=E('button','lr-opt',it.label);b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(!!it.on));b.disabled=!!it.off;b.onclick=()=>{shut();it.go();refresh()};el.append(b)}},'lr-pop-list');
+  on(row,'wheel',e=>{if(row.scrollWidth>row.clientWidth+1&&!e.deltaX){e.preventDefault();row.scrollLeft+=e.deltaY}},{passive:false});
+  on(row,'scroll',()=>edge(g));return g
+ }
+ const edge=g=>{const r=g.row,n=r.scrollWidth-r.clientWidth;g.toggleAttribute('data-over',n>1);r.toggleAttribute('data-l',r.scrollLeft>1);r.toggleAttribute('data-r',r.scrollLeft<n-1)};
+ function reveal(g){
+  edge(g);const r=g.row,b=r.querySelector('[aria-pressed=true]');if(!b||!g.hasAttribute('data-over'))return;
+  const x=b.offsetLeft-r.offsetLeft,w=b.offsetWidth;if(x<r.scrollLeft+20)r.scrollLeft=x-28;else if(x+w>r.scrollLeft+r.clientWidth-20)r.scrollLeft=x+w-r.clientWidth+28;edge(g)
+ }
  function axes(){
   const list=call('axes',null)||[],s=JSON.stringify(list.map(a=>[a.name,a.side,a.items.map(i=>[i.label,!!i.on,!!i.off])]));
-  if(s===axSig)return;axSig=s;seeAxes.replaceChildren();hearAxes.replaceChildren();
+  if(s===axSig)return;axSig=s;const live=new Set();
   for(const a of list){
-   const g=E('div','lr-axis',E('span','lr-g-n',a.name));
-   for(const it of a.items){const b=E('button','lr-t',it.label);b.type='button';b.setAttribute('aria-pressed',String(!!it.on));b.disabled=!!it.off;b.onclick=()=>{it.go();refresh()};g.append(b)}
-   (a.side==='hear'?hearAxes:seeAxes).append(g)
+   const g=strip(a),x=g.row.scrollLeft;live.add(g);g.items=a.items;
+   g.row.replaceChildren(...a.items.map(it=>{const b=E('button','lr-t',it.label);b.type='button';b.title=it.label;b.setAttribute('aria-pressed',String(!!it.on));b.disabled=!!it.off;b.onclick=()=>{it.go();refresh()};return b}));
+   const home=a.side==='hear'?hearAxes:seeAxes;if(g.parentNode!==home)home.append(g);g.row.scrollLeft=x
   }
+  for(const g of strips.values())if(!live.has(g))g.remove();
+  live.forEach(reveal)
  }
+ /* 解说有长有短：按这一段里最长的一句留好高度，谱面就不会跟着字数忽大忽小 */
+ let resSig='',most=0;
+ function reserve(){
+  if(!say)return;const W=words.clientWidth,list=call('captions',null),asks=ask&&!ask.hidden?ask.textContent:'';
+  if(!W)return;
+  const k=[W,innerHeight,say.hidden,asks,document.fonts?.status,list?list.length+list[0]+list.at(-1):''].join('|'),fresh=k!==resSig;
+  if(!list){if(fresh){resSig=k;most=0;words.style.minHeight=''}if(say._r!==say.textContent||fresh){say._r=say.textContent;const n=words.offsetHeight;if(n>most){most=n;words.style.minHeight=n+'px'}}return}
+  if(!fresh)return;resSig=k;words.style.minHeight='';if(say.hidden)return;
+  const was=say.textContent;let n=0;
+  for(const t of [...new Set(list)].sort((a,b)=>b.length-a.length).slice(0,6)){say.textContent=t;n=Math.max(n,words.offsetHeight)}
+  say.textContent=was;words.style.minHeight=n+'px'
+ }
+ /* 解说一句停够读完它的时间：音走得再快，字也不跟着闪。读完再换到此刻响着的那一句；停下来、或自己点了某处，马上换 */
+ let saidAt=0,due=0,free=0;
+ const stay=t=>Math.min(7500,Math.max(2600,900+t.length*125));
+ function speak(now){
+  if(!say)return;clearTimeout(due);due=0;
+  if(say.hidden!==sub.hidden)say.hidden=sub.hidden;
+  const t=sub.textContent;if(t===say._t)return;
+  const at=performance.now(),left=say._t?saidAt+stay(say._t)-at:0;
+  if(!now&&left>0&&at>free&&!audio.paused){due=setTimeout(speak,left+20);return}
+  say._t=t;saidAt=at;say.replaceChildren(...[...sub.childNodes].map(n=>n.cloneNode(true)));
+  if(t&&!say.hidden)say.animate?.([{opacity:.15},{opacity:1}],{duration:260,easing:'ease-out'})
+ }
+
  const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth){b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px');
   /* 卡片里的谱（可能分几张）合起来的宽高比，用来让整张卡片尽量一眼看全 */
   const card=b.parentElement;if(card.classList.contains('b-card')){let sum=0;for(const x of card.children)if(x.classList.contains('b-score')&&x.offsetWidth)sum+=x.offsetHeight/x.offsetWidth;if(sum)card.style.setProperty('--lr-ar',(1/sum).toFixed(4))}}};
@@ -291,7 +332,7 @@ export function dress(dlg){
  }
  function refresh(){
   if(!dlg.isConnected)return;
-  layout();axes();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth&&im.offsetWidth){im._cap=1;cap(im)}
+  layout();axes();reserve();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth&&im.offsetWidth){im._cap=1;cap(im)}
   const end=wide()||0,t=Math.min(end||1e9,Math.max(0,(audio.currentTime||0)-w0)),p=end?Math.min(1,t/end):0;
   fill.style.transform='scaleX('+p+')';if(veil)veil.style.left=p*100+'%';thumb.style.left=p*100+'%';
   const a=clock(t,false),b=end?clock(end,false):'';
@@ -309,6 +350,14 @@ export function dress(dlg){
   if(sub)read.classList.toggle('lr-mute',sub.hidden);
   if(cc&&text(cc)!=='字幕')cc.textContent='字幕';
   sheet.classList.toggle('lr-wide',stage.classList.contains('b-wide'))
+ }
+ if(say){
+  const so=new MutationObserver(()=>speak());so.observe(sub,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+  const mine=()=>{free=performance.now()+450;queueMicrotask(()=>speak(true))};
+  for(const ev of ['click','change','keydown'])on(dlg,ev,e=>{if(ev!=='keydown'||/^(Arrow|Home|End|Page| $|Enter)/.test(e.key))mine()},{capture:true});
+  on(track,'pointerdown',mine);on(track,'pointermove',e=>{if(e.buttons)mine()});
+  on(dlg,'pause',()=>setTimeout(()=>{if(audio.paused)speak(true)},120),{capture:true});
+  off.signal.addEventListener('abort',()=>{so.disconnect();clearTimeout(due)});speak(true)
  }
  let raf=0;const loop=()=>{refresh();raf=!audio.paused&&dlg.open?requestAnimationFrame(loop):0};
  const kick=()=>{refresh();if(!raf&&!audio.paused)raf=requestAnimationFrame(loop)};
@@ -340,6 +389,7 @@ export function dress(dlg){
  on(dlg,'close',()=>{shut();cancelAnimationFrame(raf);raf=0;delete dlg.dataset.state});
  const gone=new MutationObserver(()=>{if(!dlg.isConnected){off.abort();mo.disconnect();pm.disconnect();gone.disconnect();cancelAnimationFrame(raf)}});
  gone.observe(dlg.parentNode||document.body,{childList:true});
+ if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{strips.forEach(reveal);reserve()});ro.observe(sheet);off.signal.addEventListener('abort',()=>ro.disconnect())}
  if(jumpBtns.length&&typeof ResizeObserver==='function'){let w=0;const ro=new ResizeObserver(()=>{if(marks.clientWidth!==w){w=marks.clientWidth;fit()}});ro.observe(marks);off.signal.addEventListener('abort',()=>ro.disconnect())}
  refresh();
  return {refresh}
@@ -378,12 +428,12 @@ export function watch(root=document.body,match='dialog.bells408'){
   es.forEach(e=>{e.style.translate='';e.style.display='';delete e.dataset.tight;delete e.dataset.more;e._n=1;e._qs=new Set(e.dataset.quote?[e.dataset.quote]:[])});
   /* 一段话旁边只留一道：这段里的几段录音并在一起，不排成一列 */
   const at=new Map();
-  for(const e of es){const a=hold(e);if(!a||a.matches('figure'))continue;const lead=at.get(a);if(lead){e.style.display='none';lead._n++;if(e.dataset.quote)lead._qs.add(e.dataset.quote)}else at.set(a,e)}
+  for(const e of es){const a=hold(e);if(!a)continue;const lead=at.get(a);if(lead){e.style.display='none';lead._n++;if(e.dataset.quote)lead._qs.add(e.dataset.quote)}else at.set(a,e)}
   const live=es.filter(e=>e.style.display!=='none');
   live.forEach(e=>{if(e._n>1)e.dataset.more=' · 共 '+e._n+' 段'});
   /* 挪到那句话旁边 */
   const zoom=e=>e.getBoundingClientRect().height/e.offsetHeight||1,dy=new Map();
-  for(const e of live){if(e.parentElement.matches('figure'))continue;const rs=sayOf(e).flatMap(r=>[...r.getClientRects()]);if(!rs.length)continue;const top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom));if(bot-top<120)e.dataset.tight='';const b=e.getBoundingClientRect();dy.set(e,((top+bot)/2-(b.top+b.height/2))/zoom(e))}
+  for(const e of live){const fig=hold(e);if(fig?.matches('figure')){/* 跟着谱例的，对准谱图正中 */const g=[...fig.querySelectorAll('img')].map(i=>i.getBoundingClientRect()).filter(r=>r.height>8);if(!g.length)continue;const top=Math.min(...g.map(r=>r.top)),bot=Math.max(...g.map(r=>r.bottom));if(bot-top<130)e.dataset.tight='';const b=e.getBoundingClientRect();dy.set(e,((top+bot)/2-(b.top+b.height/2))/zoom(e));continue}const rs=(sayOf(e)||[]).flatMap(r=>[...r.getClientRects()]);if(!rs.length)continue;const top=Math.min(...rs.map(r=>r.top)),bot=Math.max(...rs.map(r=>r.bottom));if(bot-top<120)e.dataset.tight='';const b=e.getBoundingClientRect();dy.set(e,((top+bot)/2-(b.top+b.height/2))/zoom(e))}
   for(const [e,d] of dy)e.style.translate='0 '+d+'px';
   /* 还挨着的往下让开，不叠 */
   const rs=live.map(e=>[e,e.getBoundingClientRect()]).filter(x=>x[1].height).sort((x,y)=>x[1].top-y[1].top);let floor=-1e9;

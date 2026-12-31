@@ -88,14 +88,33 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
   sub.textContent=reading&&q?'「'+q.text+'」　'+q.credit+' · 原刊第 '+q.printPage+' 页':cue.caption||'';
   ask.textContent=seq?seq.route.question:'';ask.hidden=!seq
  }
+ /* 切成几块放大的谱，能并着看清的就并起来，少换画面 */
+ const tiled=new Map();
+ function tiles(v,f,list){
+  const id=v+'|'+f.id;if(tiled.has(id))return tiled.get(id);
+  const fit=b=>Math.min(1230/(b[2]-b[0]),405/(b[3]-b[1]),1.7),join=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+  const ok=list.filter(b=>b[2]<=f.width&&b[3]<=f.height),out=[];
+  if(ok.length>1){
+   const least=Math.min(...ok.map(fit)),all=ok.reduce(join);
+   if(fit(all)>=.6*least)out.push(all);
+   else for(const b of [...ok].sort((a,b)=>Math.abs(a[1]-b[1])<(a[3]-a[1])*.4?a[0]-b[0]:a[1]-b[1])){const p=out.at(-1),u=p&&join(p,b);if(u&&fit(u)>=.6*Math.min(p.fit0,fit(b))){u.fit0=Math.min(p.fit0,fit(b));out[out.length-1]=u}else{const n=[...b];n.fit0=fit(b);out.push(n)}}
+  }
+  const got=out.length?out:list;tiled.set(id,got);return got
+ }
  function crop(v,f,r){
   let d=m.details?.[v];
   if(!d)for(const k in m.details||{})if(byView.get(k)?.[0]?.figure===f.id){d=m.details[k];break}
   const whole=[0,0,f.width,f.height],id=v+'|'+f.id;if(!d)return whole;
-  const list=typeof d[0]==='number'?[d]:d;
+  const list=typeof d[0]==='number'?[d]:tiles(v,f,d);
   if(!r)return lastCrop[id]||list[0];
   const cx=(r.box[0]+r.box[2])/2,cy=(r.box[1]+r.box[3])/2;
   return lastCrop[id]=list.find(b=>cx>=b[0]&&cx<=b[2]&&cy>=b[1]&&cy<=b[3])||whole
+ }
+ /* 同一张谱分几行放大时，各行用同一个比例，换行时音符不忽大忽小；大小悬殊的各按各的 */
+ function even(v,f,cw,ch){
+  let d=m.details?.[v];if(!d||typeof d[0]==='number')return[1,cw/ch];
+  let w=cw,hh=ch;for(const b of tiles(v,f,d)){if(b[2]>f.width||b[3]>f.height)continue;w=Math.max(w,b[2]-b[0]);hh=Math.max(hh,b[3]-b[1])}
+  return w/cw>1.6||hh/ch>1.6?[1,cw/ch]:[cw/w,cw/hh]
  }
  function paint(v,f,act){
   if(!f){
@@ -104,8 +123,8 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
   }
   const [x0,y0,x1,y1]=crop(v,f,act[0]),cw=x1-x0,ch=y1-y0,key=[v,f.id,x0,y0,x1,y1].join();
   if(key!==shown){
-   shown=key;lit='';hits=new Map();
-   score.style.cssText='overflow:hidden;aspect-ratio:'+cw+'/'+ch+';--ar:'+(cw/ch).toFixed(4)+';--lr-max:'+Math.round(cw*1.7)+'px';
+   shown=key;lit='';hits=new Map();const[fw,fa]=even(v,f,cw,ch);
+   score.style.cssText='overflow:hidden;aspect-ratio:'+cw+'/'+ch+';--ar:'+(cw/ch).toFixed(4)+';--fw:'+fw.toFixed(4)+';--fa:'+fa.toFixed(4)+';--lr-max:'+Math.round(cw*1.7)+'px';
    if(img.getAttribute('src')!==f.url)img.src=f.url;img._cap=1;
    img.style.cssText='position:absolute;max-width:none;width:'+f.width/cw*100+'%;height:'+f.height/ch*100+'%;left:'+-x0/cw*100+'%;top:'+-y0/ch*100+'%';
    const pc=(a,b)=>(a/b*100).toFixed(3)+'%',kids=[img];
@@ -181,6 +200,7 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
   dlg.room={
    span:()=>clip?[clip.t0,clip.t1]:null,
    marks:()=>groups.filter(g=>g.clip===clip).map(g=>({t:g.t,label:g.label})),
+   captions:()=>!clip?null:m.cues.slice(clip.first-1,clip.last).map(c=>{const q=m.quotes[c.quote];return reading&&q?'「'+q.text+'」　'+q.credit+' · 原刊第 '+q.printPage+' 页':c.caption||''}),
    cues:()=>clip?m.cues.slice(clip.first-1,clip.last).map(c=>c.t0):[],
    heard:()=>cue?heardAs(doc,curView(),clip):'',
    axes:()=>{

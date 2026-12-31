@@ -5058,7 +5058,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p227'){
   if(!document.getElementById('fifths227-css'))document.head.append(h('link',{rel:'stylesheet',id:'fifths227-css',href:'listen/fifths227/fifths.css?v=room2'}));
-  import('./listen/fifths227/fifths.js?v=room1').then(api=>{
+  import('./listen/fifths227/fifths.js?v=room2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:fifths227'),at:Number(r.P.get('fifths')),cue:Number(r.P.get('cue'))});
    place()
@@ -5066,7 +5066,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  }
  if(d.id==='m-p28'){
   if(!document.getElementById('imp28-css'))document.head.append(h('link',{rel:'stylesheet',id:'imp28-css',href:'listen/imp28/impromptu.css?v=real2'}));
-  import('./listen/imp28/impromptu.js?v=room1').then(api=>{
+  import('./listen/imp28/impromptu.js?v=room2').then(api=>{
    if(retiredBells||!node.isConnected)return;
    closeBells=api.mount({node:bar,article,h,unlock:b=>open18(outlineKey19,b,'listen:imp28'),at:Number(r.P.get('impromptu')),cue:Number(r.P.get('cue'))});
    place()
@@ -5091,7 +5091,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
  /* 论文听谱：数据包清单在 recordings-v1.js，清单里有这篇就挂通用播放器 */
  import('./listen/recordings-v1.js?v=d63').then(rec=>{
   if(retiredBells||!node.isConnected||!Object.hasOwn(rec.datasets,d.id))return;
-  return import('./listen/paper/player.js?v=5').then(api=>{
+  return import('./listen/paper/player.js?v=6').then(api=>{
    if(retiredBells||!node.isConnected)return;
    const key=['listen','bach','part','intent'].find(k=>r.P.has(k));
    closeBells=api.mount({node:bar,article,h,doc:d.id,stamp:rec.datasets[d.id].file,load:signal=>import('./listen/paper/pack.js?v=1').then(p=>p.loadPack(rec,d.id,{open:(b,label)=>open18(outlineKey19,b,label),signal})),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue')),page:Number(r.P.get('p'))});
@@ -7639,4 +7639,4 @@ initRT();
   }).observe(root,{childList:true,subtree:true});
 })();
 /* 听谱室：所有互动听谱对话框共用的版面（listen/room.js），加到页面上即自动换装 */
-import('./listen/room.js?v=room9').then(m=>m.watch()).catch(()=>{});
+import('./listen/room.js?v=room10').then(m=>m.watch()).catch(()=>{});

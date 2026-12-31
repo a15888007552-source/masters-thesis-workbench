@@ -160,7 +160,7 @@ export function mount({offline=false,article,h,at,cue,unlock,node}){
  audio.onplay=audio.onended=audio.onseeked=audio.ontimeupdate=tick;
  function show(id,q,play,v=0){
   if(!seq.length&&cur&&cur.id!==id)menu.value=id-1;
-  if(id!==cur?.id)viewMode=id===11?'all':'short';press(full,viewMode==='all');halt();cur=recs[id-1];sel.value=id;
+  if(id!==cur?.id)viewMode=id===5?'short':'all';press(full,viewMode==='all');halt();cur=recs[id-1];sel.value=id;
   voice=v;const src=cur.src;audio.setAttribute('aria-label',cur.name+' · 演奏录音');if(audio.getAttribute('src')!==src)audio.src=src;
   audio.defaultPlaybackRate=audio.playbackRate=rate;
   seek(Math.max(0,cur.loc.indexOf(q)),play)

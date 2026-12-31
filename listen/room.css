@@ -83,9 +83,23 @@ dialog.lr:not(#_){
  & .lr-layer[aria-pressed=true]{color:var(--ink);background:none;border:0}
  & .lr-layer[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:var(--ink)}
  & .lr-loc{grid-column:3;justify-self:end;font:400 14px/1.4 var(--serif);color:var(--now);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
- & .lr-axes{display:flex;gap:22px;align-items:center}
+ /* 没有声部一栏时：页码、「看」、位置各占一段，互不相压 */
+ & .lr-see:not(:has(>.lr-layers)){grid-template-columns:minmax(0,1fr) auto}
+ & .lr-see:not(:has(>.lr-layers))>.lr-loc{grid-column:2;max-width:26em}
+ & .lr-plate>.lr-page{flex:none;max-width:24em;overflow:hidden;text-overflow:ellipsis}
+ & .lr-axes{display:flex;gap:22px;align-items:center;min-width:0;flex:1 1 0}
  & .lr-axes:empty{display:none}
- & .lr-axis{display:flex;align-items:center;gap:12px}
+ & .lr-axis{display:flex;align-items:center;gap:12px;min-width:0}
+ & .lr-axis>.lr-g-n{flex:none}
+ & .lr-strip{display:flex;align-items:center;gap:14px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;--fl:0px;--fr:0px;mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+ & .lr-strip::-webkit-scrollbar{display:none}
+ & .lr-strip>.lr-t{flex:none}
+ & .lr-strip[data-l]{--fl:26px}
+ & .lr-strip[data-r]{--fr:26px}
+ & .lr-more{flex:none;width:22px;height:26px;display:none;place-items:center;color:var(--ink3)}
+ & .lr-axis[data-over]>.lr-more{display:grid}
+ & .lr-more::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.3px 1.3px 0;transform:translateY(-2px) rotate(45deg)}
+ & .lr-more:hover,& .lr-more[aria-expanded=true]{color:var(--ink)}
  & .b-stage{flex:1 1 0;min-height:0;min-width:0;padding:0;overflow:hidden;container-type:size;display:flex;flex-direction:column;scrollbar-gutter:auto}
  /* 整张卡片的谱比窗口高时可以自己上下滚 */
  & .b-stage:not(:has(.q-pane,.bw-window)){overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
@@ -102,7 +116,7 @@ dialog.lr:not(#_){
  & .b-card .b-line .b-work{margin-right:auto}
  & .b-card .b-line button:not(.b-hit){padding-inline:6px}
  & .nc-nav{gap:4px 18px}
- & .q-pane .b-score{width:min(100cqw,calc(100cqh*var(--ar,3)),var(--lr-max,4000px))}
+ & .q-pane .b-score{width:min(calc(100cqw*var(--fw,1)),calc(100cqh*var(--fa,var(--ar,3))),var(--lr-max,4000px))}
  & .b-wide .q-pane .b-score{width:max(100cqw,min(190cqw,calc(210cqh*var(--ar,3))))}
  & .b-score img{display:block;width:100%;height:100%;mix-blend-mode:multiply;pointer-events:none;filter:none;user-select:none}
  & .b-wait{position:absolute;inset:0;display:grid;place-items:center;background:var(--paper)}
@@ -114,7 +128,7 @@ dialog.lr:not(#_){
 
  /* —— 解说 —— */
  & .lr-read{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:clamp(8px,1.6vh,18px) 0 clamp(8px,1.6vh,16px);text-align:center;min-height:clamp(84px,12vh,116px)}
- & .lr-words{display:grid;justify-items:center;gap:7px;grid-column:2}
+ & .lr-words{display:grid;justify-items:center;align-content:center;gap:7px;grid-column:2}
  & .lr-turn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font:400 26px/1 var(--num);color:var(--ink3);padding-bottom:4px;transition:color .16s,background .16s}
  & .lr-turn:hover:not(:disabled){color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
  & .lr-caption{margin:0;max-width:46em;font:400 clamp(17px,1.6vw,20.5px)/1.7 var(--serif);letter-spacing:.05em;color:var(--ink);min-height:0;display:block;text-wrap:balance}
@@ -175,7 +189,8 @@ dialog.lr:not(#_){
  & .lr-time{flex:none;font:400 13px/1 var(--num);font-variant-numeric:tabular-nums;color:var(--ink3);letter-spacing:.04em;min-width:4.6em;text-align:right;white-space:nowrap}
  & .lr-time b{font-weight:400;color:var(--ink2)}
  & .lr-study{display:flex;align-items:center;gap:8px 26px;min-width:0;flex-wrap:wrap;min-height:34px;padding-left:2px}
- & .lr-gap{flex:1}
+ & .lr-study>.lr-axes{flex:1000 1 0;min-width:min(200px,100%)}
+ & .lr-gap{flex:1 1 0}
  & .lr-tail{display:flex;align-items:center;gap:8px 26px;min-width:0}
  & .lr-turn-s{width:28px;height:28px;font-size:20px;flex:none;align-self:center}
  & .lr-picks{position:relative;font:400 14px/1.4 var(--serif);color:var(--ink2);letter-spacing:.06em}
@@ -245,7 +260,7 @@ dialog.lr:not(#_){
  & .b-hit.p-dot[aria-pressed=true]{background:color-mix(in srgb,var(--now) 9%,transparent);box-shadow:0 0 0 1.5px var(--now),0 0 0 5px color-mix(in srgb,var(--now) 9%,transparent)}
  & .b-hit.p-box{border-radius:3px}
  & .b-hit.p-box[aria-pressed=true]{background:var(--wash2);box-shadow:inset 0 0 0 1.5px var(--now)}
- & [data-piece=paper-listen]>.lr-status{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:64em;margin-inline:auto}
+ & [data-piece=paper-listen]>.lr-status{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:64em;margin-inline:auto;min-height:39px}
  & .p-still{position:absolute;background:color-mix(in srgb,var(--veil) 62%,transparent);pointer-events:none}
  & .p-blank{margin:auto;max-width:28em;font:400 clamp(20px,2.2vw,28px)/1.9 var(--kai);letter-spacing:.08em;color:var(--ink2);text-align:center;text-wrap:balance}
  /* 正在响的那个音：朱色细圈 */
