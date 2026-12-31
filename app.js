@@ -3823,6 +3823,96 @@ function decorateDictZh(zhBox,detail,doc,pg=0,targetEn='',targetZh=''){
  });
  focus(focusIdx);
 }
+function viewDictShelf(kind,docs){
+ const isMgg=kind==='MGG 词条';
+ const titleZh=isMgg?'历史与当代音乐大百科全书':'意大利音乐百科全书';
+ const titleEn=isMgg?'Die Musik in Geschichte und Gegenwart (MGG)':'Dizionario enciclopedico universale della musica e dei musicisti (DEUMM)';
+ const parseMeta=d=>{
+  const id=String(d?.id||''),t=String(d?.title||'');
+  if(isMgg){
+   let m;
+   if(m=id.match(/^z-mgg2-p(\d+)-(.+)$/i))return {grp:'人物部',grpEn:'Personenteil',ord:100+parseInt(m[1],10),badge:'P'+m[1].padStart(2,'0'),range:(t.split(':').pop()||'').trim()||m[2].replace(/-/g,'–')};
+   if(m=id.match(/^z-mgg2-s(\d+)-(.+)$/i))return {grp:'主题部',grpEn:'Sachteil',ord:200+parseInt(m[1],10),badge:'S'+m[1].padStart(2,'0'),range:(t.split(':').pop()||'').trim()||m[2].replace(/-/g,'–')};
+   if(m=id.match(/^z-mgg1-s(\d+)-sup-(.+)$/i))return {grp:'补编（第一版）',grpEn:'Supplement',ord:300+parseInt(m[1],10),badge:'Sup.'+m[1],range:(t.split(':').pop()||'').replace(/^Supplement\s*/i,'').trim()||m[2].replace(/-/g,'–')};
+   return {grp:'其他分卷',grpEn:'',ord:900,badge:'MGG',range:d.volume||''};
+  }
+  let m;
+  if(m=id.match(/^z-deumm-biografie-vol(\d+)$/i))return {grp:'人物传记卷',grpEn:'Le Biografie',ord:100+parseInt(m[1],10),badge:'Bio '+m[1],range:(t.match(/\(([^)]+)\)/)||[])[1]||d.volume||''};
+  if(m=id.match(/^z-deumm-lessico-vol(\d+)$/i))return {grp:'词典卷',grpEn:'Il Lessico',ord:200+parseInt(m[1],10),badge:'Les '+m[1],range:(t.match(/\(([^)]+)\)/)||[])[1]||d.volume||''};
+  if(m=id.match(/^z-deumm-titoli-vol(\d+)$/i))return {grp:'作品卷',grpEn:'I Titoli',ord:300+parseInt(m[1],10),badge:'Tit '+m[1],range:(t.match(/\(([^)]+)\)/)||[])[1]||d.volume||''};
+  if(/appendice/i.test(id))return {grp:'附录卷',grpEn:'Appendice',ord:400,badge:'App',range:(t.match(/\(([^)]+)\)/)||[])[1]||'增补与索引'};
+  return {grp:'其他分卷',grpEn:'',ord:900,badge:'DEUMM',range:d.volume||''};
+ };
+ const rows=docs.map(d=>{
+  const v=d.versions?.[0]||{};
+  const pages=parseInt(v.count||d.pages||0,10)||0;
+  const zh=parseInt(v.translated||0,10)||0;
+  return {d,v,pages,zh,meta:parseMeta(d)};
+ }).sort((a,b)=>a.meta.ord-b.meta.ord);
+ const totalPages=rows.reduce((s,x)=>s+x.pages,0);
+ const totalZh=rows.reduce((s,x)=>s+x.zh,0);
+ const wrap=h('div',{class:'gv-wrap dict-shelf-wrap'});
+ const head=h('header',{class:'gv-head'},
+  h('div',{class:'gv-title'},h('h2',{},titleZh),h('em',{},titleEn)),
+  h('div',{class:'gv-meta'},'已上线 ',h('b',{},String(rows.length)),' 卷 · 共 ',String(totalPages.toLocaleString()),' 页（已译 ',String(totalZh.toLocaleString()),' 页）')
+ );
+ const searchSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ searchSvg.setAttribute('viewBox','0 0 24 24');searchSvg.setAttribute('fill','none');
+ searchSvg.setAttribute('stroke','currentColor');searchSvg.setAttribute('stroke-width','1.8');searchSvg.setAttribute('aria-hidden','true');
+ const sc=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ sc.setAttribute('cx','11');sc.setAttribute('cy','11');sc.setAttribute('r','7');
+ const sl=document.createElementNS('http://www.w3.org/2000/svg','path');sl.setAttribute('d','M16.5 16.5 21 21');
+ searchSvg.append(sc,sl);
+ const qInput=h('input',{type:'search',placeholder:isMgg?'筛分卷，或回车在全库检索 MGG 词条（如 Busoni / 布索尼）…':'筛分卷，或回车在全库检索意大利百科词条（如 Meyerbeer / 梅耶贝尔）…','aria-label':'检索'+kind});
+ const qClear=h('button',{type:'button',class:'gv-clear',hidden:true,'aria-label':'清空检索'},'×');
+ const goSearchBtn=h('button',{type:'button',class:'dict-shelf-go',onclick:()=>{const q=qInput.value.trim();if(q)location.hash='#/search?q='+encodeURIComponent(q)}},'全库搜正文');
+ const controls=h('div',{class:'gv-controls'},
+  h('div',{class:'gv-search'},searchSvg,qInput,qClear),
+  h('div',{class:'gv-filter-row'},goSearchBtn,h('span',{class:'gv-hits'},'点击分卷直达单栏词条精读'))
+ );
+ const body=h('div',{class:'dict-shelf-body'});
+ const render=()=>{
+  const q=norm(qInput.value.trim());
+  qClear.hidden=!q;
+  const shown=q?rows.filter(r=>norm([r.d.title,r.d.subtitle,r.meta.grp,r.meta.grpEn,r.meta.badge,r.meta.range].join(' ')).includes(q)):rows;
+  body.replaceChildren();
+  if(!shown.length){
+   body.append(h('p',{class:'dict-shelf-empty'},'未匹配到分卷，可按回车或点「全库搜正文」查找具体词条内容。'));
+   return;
+  }
+  const groups=[];
+  const seen=new Map();
+  for(const x of shown){
+   const k=x.meta.grp;
+   if(!seen.has(k)){const g={name:k,en:x.meta.grpEn,items:[]};seen.set(k,g);groups.push(g)}
+   seen.get(k).items.push(x);
+  }
+  for(const g of groups){
+   const sec=h('section',{class:'dict-shelf-group'});
+   sec.append(h('h3',{class:'dict-shelf-gh'},h('span',{},g.name),g.en?h('em',{},g.en):null,h('small',{},g.items.length+' 卷')));
+   const grid=h('div',{class:'dict-vol-grid'});
+   for(const x of g.items){
+    const sub=String(x.d.subtitle||'').trim();
+    grid.append(h('a',{class:'dict-vol-item',href:slug(x.d.id,{v:1,p:1})},
+     h('span',{class:'dict-vol-badge'},x.meta.badge),
+     h('span',{class:'dict-vol-main'},
+      h('span',{class:'dict-vol-range'},x.meta.range||x.d.title),
+      sub?h('span',{class:'dict-vol-sub'},sub):null
+     ),
+     h('span',{class:'dict-vol-stat'},x.zh?('译 '+x.zh+' / '+x.pages+' 页'):(x.pages+' 页'))
+    ));
+   }
+   sec.append(grid);
+   body.append(sec);
+  }
+ };
+ qInput.addEventListener('input',render);
+ qInput.addEventListener('keydown',e=>{if(e.key==='Enter'){const q=qInput.value.trim();if(q)location.hash='#/search?q='+encodeURIComponent(q)}});
+ qClear.addEventListener('click',()=>{qInput.value='';render();qInput.focus()});
+ wrap.append(head,controls,body);
+ render();
+ return wrap;
+}
 function viewNav(r){
  const P=r.P, state=Object.fromEntries(P), {level,region,kind,filter}=state;
  const kinds=['著作','论文','学位论文','工具书','总谱','缩谱','手稿','台本','书信','日记','报刊','笔记','待核'];
@@ -3854,13 +3944,16 @@ function viewNav(r){
   tree.append(group)
  }
  const isGrove=d=>/^z-grove-vol-([a-z])$/i.test(String(d?.id||''));
+ const isMgg=d=>/^z-mgg\d?-/i.test(String(d?.id||''));
+ const isDeumm=d=>/^z-deumm-/i.test(String(d?.id||''));
  const groveOrd=d=>{const m=String(d?.id||'').match(/^z-grove-vol-([a-z])$/i);return m?m[1].toUpperCase().charCodeAt(0):999;};
- const shelves={'格洛夫词条':isGrove,'有中译':d=>d.versions.some(v=>v.translated),'有批注':d=>d.versions.some((v,i)=>v.notes||read(code(d.id,i),[]).some(x=>!x.hidden)),'Zotero':d=>d.zotero,'我的笔记':d=>d.versions.some((v,i)=>read(code(d.id,i),[]).some(x=>!x.hidden))};
+ const shelves={'格洛夫词条':isGrove,'MGG 词条':isMgg,'意大利百科':isDeumm,'有中译':d=>d.versions.some(v=>v.translated),'有批注':d=>d.versions.some((v,i)=>v.notes||read(code(d.id,i),[]).some(x=>!x.hidden)),'Zotero':d=>d.zotero,'我的笔记':d=>d.versions.some((v,i)=>read(code(d.id,i),[]).some(x=>!x.hidden))};
  tree.append(h('h2',{},'常用'));
  const selected=f=>(f==='我的笔记'?[...bookRows,...masters122.noted()]:primary).filter(row=>parts21(row).some(shelves[f]));
  for(let f of Object.keys(shelves)){let n=selected(f).length;if(n)tree.append(row(f,n,{filter:f},1,f===filter))}
  const src=filter&&Object.hasOwn(shelves,filter)?selected(filter):(level?bookRows:primary).filter(d=>(!level||d.level===level)&&(!region||d.region===region)&&(!kind||d.kind===kind));
  if(filter==='格洛夫词条')return h('div',{class:'library'},tree,h('section',{class:'lib-list'},viewGroveIndex(src)));
+ if(filter==='MGG 词条'||filter==='意大利百科')return h('div',{class:'library'},tree,h('section',{class:'lib-list'},viewDictShelf(filter,src)));
  const box=h('div',{class:'records'}),num=h('small'),q=h('input',{type:'search',placeholder:'在当前分类找题名、作者…','aria-label':'在当前分类查找'});
  const sort=h('select',{'aria-label':'排序'},['常用优先','年份从新到旧','年份从旧到新','按题名','重要性优先','按序号（A—Z）'].map(s=>h('option',{},s)));
  if(filter==='格洛夫词条'||kind==='工具书')sort.selectedIndex=5;
@@ -7635,7 +7728,7 @@ initRT();
     if (end) el.append(glyph(name)); else el.prepend(glyph(name));
   }
   const icons={home:'progress',adv:'search',nav:'shelf',paper:'doc',opera:'opera',chapters:'guide',roundtable:'round',masters:'disc'};
-  const filters={'格洛夫词条':'guide','有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
+  const filters={'格洛夫词条':'guide','MGG 词条':'guide','意大利百科':'guide','有中译':'translate','有批注':'note','我的笔记':'pen','Zotero':'shelf'};
   const types={'总谱':'music','缩谱':'music','手稿':'pen','著作':'guide','工具书':'guide','笔记':'note'};
   function tree(el) {
     const active=new URLSearchParams(location.hash.split('?')[1]||'');

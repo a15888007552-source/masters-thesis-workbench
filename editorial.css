@@ -3541,3 +3541,25 @@ body.wb .im148-bar button:hover{background:var(--db-clay-soft)}body.wb .im148-ba
 .im148-view::backdrop{background:#17100ac4}
 @keyframes im148-up{from{opacity:0;transform:scale(.965)}}
 @media(prefers-reduced-motion:reduce){.im148 img,.im148-bar,.im148-view[open]{transition:none;animation:none}}
+
+/* MGG / 意大利百科全书：左侧独立单栏入口对应分卷目录，对齐格洛夫无边框轻量风格 */
+.dict-shelf-go{border:0;background:transparent;padding:4px 2px;font:500 13px/1.4 var(--db-sans);color:var(--db-clay-ink);cursor:pointer;white-space:nowrap}
+.dict-shelf-go:hover{text-decoration:underline;text-underline-offset:4px}
+.dict-shelf-body{display:flex;flex-direction:column;gap:22px;padding-top:16px}
+.dict-shelf-group{display:flex;flex-direction:column;gap:0}
+.dict-shelf-gh{display:flex;align-items:baseline;gap:10px;margin:0 0 6px;padding:0 0 8px;border-bottom:1px solid var(--db-line-2);font:600 15.5px/1.4 var(--db-serif);color:var(--db-ink)}
+.dict-shelf-gh em{font:italic 400 13.5px/1.4 var(--db-serif);color:var(--db-ink-3)}
+.dict-shelf-gh small{margin-left:auto;font:400 12.5px/1.4 var(--db-sans);color:var(--db-ink-3);font-variant-numeric:tabular-nums}
+.dict-vol-grid{display:flex;flex-direction:column}
+a.dict-vol-item{display:grid;grid-template-columns:68px minmax(0,1fr) auto;align-items:baseline;gap:6px 16px;padding:11px 6px;border:0;border-bottom:1px solid var(--db-line);background:transparent;color:var(--db-ink);text-decoration:none;transition:color .14s}
+a.dict-vol-item:hover{color:var(--db-clay-ink)}
+.dict-vol-badge{font:600 13px/1.4 var(--db-serif);letter-spacing:.03em;color:var(--db-clay-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dict-vol-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dict-vol-range{font:600 15.5px/1.45 var(--db-serif);color:inherit}
+.dict-vol-sub{font:400 13px/1.45 var(--db-sans);color:var(--db-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dict-vol-stat{font:400 12.5px/1.4 var(--db-sans);color:var(--db-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dict-shelf-empty{margin:24px 0;font:400 14.5px/1.7 var(--db-sans);color:var(--db-ink-3)}
+@media(max-width:640px){
+  a.dict-vol-item{grid-template-columns:58px minmax(0,1fr);row-gap:3px}
+  .dict-vol-stat{grid-column:2;justify-self:start}
+}
