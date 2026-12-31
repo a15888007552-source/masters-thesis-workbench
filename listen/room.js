@@ -302,17 +302,52 @@ export function dress(dlg){
   say.textContent=was;words.style.minHeight=n+'px'
  }
  /* 解说一句停够读完它的时间：音走得再快，字也不跟着闪。读完再换到此刻响着的那一句；停下来、或自己点了某处，马上换 */
- let saidAt=0,due=0,free=0;
+ let saidAt=0,due=0,free=0,said=[],saidPos='',saidCue=null,saidLine=null;
  const stay=t=>Math.min(7500,Math.max(2600,900+t.length*125));
+ /* 台词讲的是谱上哪几格：各篇重画谱面时格子会换新，所以记编号，不记元素 */
+ const keyOf=h=>h.dataset.r?'r'+h.dataset.r:h.dataset.q?'q'+h.dataset.q:h.title+'@'+[...h.parentNode.children].indexOf(h);
+ const lit=()=>qa('.b-hit[aria-pressed="true"]',stage).filter(b=>b.offsetParent);
+ const line=()=>call('line',null)??lit()[0]?.closest('.b-score')??null;
  function speak(now){
   if(!say)return;clearTimeout(due);due=0;
   if(say.hidden!==sub.hidden)say.hidden=sub.hidden;
-  const t=sub.textContent;if(t===say._t)return;
-  const at=performance.now(),left=say._t?saidAt+stay(say._t)-at:0;
-  if(!now&&left>0&&at>free&&!audio.paused){due=setTimeout(speak,left+20);return}
-  say._t=t;saidAt=at;say.replaceChildren(...[...sub.childNodes].map(n=>n.cloneNode(true)));
-  if(t&&!say.hidden)say.animate?.([{opacity:.15},{opacity:1}],{duration:260,easing:'ease-out'})
+  const t=sub.textContent;if(t===say._t){markSaid();return}
+  const at=performance.now(),full=stay(say._t||''),gone=at-saidAt,here=line();
+  if(!now&&say._t&&at>free&&!audio.paused){
+   const turned=here!==saidLine;
+   /* 谱换行了，上一句也读得差不多了：跟着换 */
+   if(gone<full*(turned?.7:1)){due=setTimeout(speak,(turned?full*.7:full)-gone+20);markSaid();return}
+   /* 这一行只剩一小会儿，新句子开了头也读不完：留着上一句，等换行 */
+   const left=(call('turn',Infinity)-audio.currentTime)*1000/(audio.playbackRate||1);
+   if(!turned&&left>0&&left<stay(t)*.7){due=setTimeout(speak,left+60);markSaid();return}
+  }
+  say._t=t;saidAt=at;saidLine=here;say.replaceChildren(...[...sub.childNodes].map(n=>n.cloneNode(true)));
+  if(t&&!say.hidden)say.animate?.([{opacity:.15},{opacity:1}],{duration:260,easing:'ease-out'});
+  mind();markSaid()
  }
+ /* 有的格子比台词晚亮一瞬，就按数据里这一句对应的格子记 */
+ function mind(){const n=lit().map(keyOf);saidCue=call('cueId',null);said=n.length?n:call('spots',null)||[];saidPos=call('where','')||''}
+ /* 台词讲哪里，谱上就标哪里，名字写在那一处上方；正在响的那一格另用细线 */
+ const tag=E('span','lr-tag');tag.hidden=true;let tagAt='';
+ const nameOf=h=>(h.title||'').replace(/^谱段 \d+ · /,'').trim();
+ function markSaid(){
+  const sync=!say||say.hidden||!say._t||sub.textContent===say._t,now=lit();if(sync)mind();
+  sheet.classList.toggle('lr-held',!sync);
+  const all=qa('.b-hit',stage);
+  /* 换了一张图：到新图里找这句台词讲的那一处 */
+  if(!sync&&saidCue!=null&&dlg.room?.spots){const have=new Set(all.map(keyOf));if(!said.some(k=>have.has(k))){const s=dlg.room.spots(saidCue);if(s.length)said=s}}
+  const set=new Set(said),on=[];
+  for(const h of all){const y=set.has(keyOf(h));if(h.classList.contains('lr-said')!==y)h.classList.toggle('lr-said',y);if(y&&h.offsetParent)on.push(h)}
+  const h=on[0],seen=qa('[aria-pressed="true"]',seeAxes).map(text),own=h?nameOf(h):'',name=!h?'':own&&!seen.includes(own)&&!qa('.b-hit',h.parentNode).some(x=>x!==h&&!set.has(keyOf(x))&&nameOf(x)===own)?own:saidPos,box=h?.closest('.b-score'),home=box?.closest('.q-pane');
+  /* 表格的行自己有字，不再写名字 */
+  const row=h&&h.offsetWidth>box?.offsetWidth*.3&&h.offsetHeight<box?.offsetHeight*.12;
+  if(!name||!home||row){tag.hidden=true;return}
+  if(tag.parentNode!==home)home.append(tag);if(tag.textContent!==name)tag.textContent=name;tag.hidden=false;
+  const p=home.getBoundingClientRect(),r=h.getBoundingClientRect(),x=Math.max(0,Math.min(r.left-p.left+home.scrollLeft,home.scrollLeft+home.clientWidth-tag.offsetWidth)),y=Math.max(0,r.top-p.top+home.scrollTop-tag.offsetHeight-3);
+  const at=Math.round(x)+'px '+Math.round(y)+'px';if(at!==tagAt){tagAt=at;tag.style.translate=at}
+ }
+ let saidSig=null;
+ function follow(){const a=stage.querySelector('.b-hit'),k=lit().map(keyOf).join()+'|'+stage.clientWidth+'x'+stage.clientHeight+'|'+(a?.offsetWidth||0)+'|'+(a?.offsetLeft||0)+'|'+(say?.hidden);if(a!==follow.a||k!==saidSig){follow.a=a;saidSig=k;markSaid()}}
 
  const cap=im=>{const b=im.closest('.b-score');if(b&&im.naturalWidth){b.style.setProperty('--lr-max',Math.round(im.naturalWidth*1.7)+'px');
   /* 卡片里的谱（可能分几张）合起来的宽高比，用来让整张卡片尽量一眼看全 */
@@ -332,7 +367,7 @@ export function dress(dlg){
  }
  function refresh(){
   if(!dlg.isConnected)return;
-  layout();axes();reserve();cursor();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth&&im.offsetWidth){im._cap=1;cap(im)}
+  layout();axes();reserve();cursor();follow();paintLane();for(const im of qa('.b-score img',stage))if(!im._cap&&im.naturalWidth&&im.offsetWidth){im._cap=1;cap(im)}
   const end=wide()||0,t=Math.min(end||1e9,Math.max(0,(audio.currentTime||0)-w0)),p=end?Math.min(1,t/end):0;
   fill.style.transform='scaleX('+p+')';if(veil)veil.style.left=p*100+'%';thumb.style.left=p*100+'%';
   const a=clock(t,false),b=end?clock(end,false):'';

@@ -132,7 +132,7 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
    for(const r of byView.get(v)||[]){
     if(r.figure!==f.id||r.scoreOnly)continue;const [a,b,c,d]=r.box,mx=(a+c)/2,my=(b+d)/2;if(mx<x0||mx>x1||my<y0||my>y1)continue;
     const w=(c-a)/cw,hh=(d-b)/ch,kind=hh>.8?'':w<.09&&hh<.45?' p-dot':' p-box',name=[r.voice,r.role,r.label].filter(Boolean).join(' · ')||m.cues[r.first-1].title;
-    const hit=h('button',{type:'button',class:'b-hit'+kind,'aria-label':name,title:name,onclick:()=>{stop();seek(r.t0,true)},style:'left:'+pc(a-x0,cw)+';top:'+pc(b-y0,ch)+';width:'+pc(c-a,cw)+';height:'+pc(d-b,ch)});
+    const hit=h('button',{type:'button',class:'b-hit'+kind,'aria-label':name,title:name,'data-r':m.regions.indexOf(r),onclick:()=>{stop();seek(r.t0,true)},style:'left:'+pc(a-x0,cw)+';top:'+pc(b-y0,ch)+';width:'+pc(c-a,cw)+';height:'+pc(d-b,ch)});
     hits.set(r,hit);kids.push(hit)
    }
    score.replaceChildren(...kids);if(score.parentNode!==pane)pane.replaceChildren(score);
@@ -142,6 +142,14 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
   for(const [r,b] of hits)press(b,act.includes(r));
   const tags=[...new Set(act.map(r=>r.role?r.voice+' '+r.role:r.label).filter(Boolean))].slice(0,3);
   note.textContent=[loc(cue),...tags,cue.unscored?'原刊此处无谱':''].filter(Boolean).join(' · ')
+ }
+ /* 眼前这一行谱到什么时候换：台词据此选句，不让一句话讲着讲着谱就翻走 */
+ const turns=new Map();
+ function turn(){
+  if(!cue||!clip||!shown||shown==='-')return Infinity;const v=curView(),k=v+'|'+cue.id;if(turns.has(k))return turns.get(k);
+  const keep={...lastCrop},here=shown.split(',').slice(1).join();let at=Infinity;
+  for(let n=cue.id+1;n<=clip.last;n++){const c=m.cues[n-1],a=L.at(c.t0+.001,v).active.filter(r=>!r.scoreOnly)[0],f=a&&figs.get(a.figure);if(!f)continue;if([f.id,...crop(v,f,a)].join()!==here){at=c.t0;break}}
+  for(const x in lastCrop)delete lastCrop[x];Object.assign(lastCrop,keep);turns.set(k,at);return at
  }
  function draw(){
   if(!L)return;const t=audio.currentTime||0,c=L.at(t).cue;
@@ -202,6 +210,9 @@ export function mount({node,article,h,doc,load,stamp,at,cue:startCue,page:startP
    marks:()=>groups.filter(g=>g.clip===clip).map(g=>({t:g.t,label:g.label})),
    captions:()=>!clip?null:m.cues.slice(clip.first-1,clip.last).map(c=>{const q=m.quotes[c.quote];return reading&&q?'「'+q.text+'」　'+q.credit+' · 原刊第 '+q.printPage+' 页':c.caption||''}),
    cues:()=>clip?m.cues.slice(clip.first-1,clip.last).map(c=>c.t0):[],
+   line:()=>shown,turn,where:()=>cue?loc(cue):'',
+   cueId:()=>cue?.id,
+   spots:id=>cue?(byView.get(curView())||[]).filter(r=>!r.scoreOnly&&r.first<=(id??cue.id)&&(id??cue.id)<=r.last).map(r=>'r'+m.regions.indexOf(r)):[],
    heard:()=>cue?heardAs(doc,curView(),clip):'',
    axes:()=>{
     if(!cue)return[];const out=[],v=curView(),vs=viewsAt(cue.id);

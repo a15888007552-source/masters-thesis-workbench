@@ -260,6 +260,13 @@ dialog.lr:not(#_){
  & .b-hit.p-dot[aria-pressed=true]{background:color-mix(in srgb,var(--now) 9%,transparent);box-shadow:0 0 0 1.5px var(--now),0 0 0 5px color-mix(in srgb,var(--now) 9%,transparent)}
  & .b-hit.p-box{border-radius:3px}
  & .b-hit.p-box[aria-pressed=true]{background:var(--wash2);box-shadow:inset 0 0 0 1.5px var(--now)}
+ /* 台词讲到的那一处一直标着；正在响的另一格只留一条细线 */
+ & .lr-held .b-hit.lr-said{background:linear-gradient(90deg,var(--wash),var(--wash2))}
+ & .lr-held .b-hit.p-box.lr-said{background:var(--wash2);box-shadow:inset 0 0 0 1.5px var(--now)}
+ & .lr-held .b-hit.p-dot.lr-said{background:color-mix(in srgb,var(--now) 9%,transparent);box-shadow:0 0 0 1.5px var(--now)}
+ & .lr-held .b-hit[aria-pressed=true]:not(.lr-said){background:transparent;box-shadow:inset 1.5px 0 0 color-mix(in srgb,var(--now) 70%,transparent);border-radius:0}
+ & .lr-tag{position:absolute;left:0;top:0;z-index:3;pointer-events:none;font:400 14px/22px var(--serif);letter-spacing:.06em;color:var(--ink);white-space:nowrap;background:var(--leaf);padding:0 4px}
+ & .q-pane:has(.b-hit){padding-top:26px}
  & [data-piece=paper-listen]>.lr-status{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:64em;margin-inline:auto;min-height:39px}
  & .p-still{position:absolute;background:color-mix(in srgb,var(--veil) 62%,transparent);pointer-events:none}
  & .p-blank{margin:auto;max-width:28em;font:400 clamp(20px,2.2vw,28px)/1.9 var(--kai);letter-spacing:.08em;color:var(--ink2);text-align:center;text-wrap:balance}
