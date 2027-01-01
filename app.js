@@ -3887,14 +3887,14 @@ const dictIdxCache=new Map();
 function loadDictMeta(slugName){
  const k='meta:'+slugName;
  if(!dictIdxCache.has(k)){
-  dictIdxCache.set(k,hold24(fetch(slugName+'-index.json?v=3',{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{dictIdxCache.delete(k);throw e})));
+  dictIdxCache.set(k,hold24(fetch(slugName+'-index.json?v=4',{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{dictIdxCache.delete(k);throw e})));
  }
  return dictIdxCache.get(k);
 }
 function loadDictLetter(slugName,L){
  const k=slugName+':'+L;
  if(!dictIdxCache.has(k)){
-  dictIdxCache.set(k,hold24(fetch(slugName+'/'+L+'.json?v=3',{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{dictIdxCache.delete(k);throw e})));
+  dictIdxCache.set(k,hold24(fetch(slugName+'/'+L+'.json?v=4',{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{dictIdxCache.delete(k);throw e})));
  }
  return dictIdxCache.get(k);
 }
