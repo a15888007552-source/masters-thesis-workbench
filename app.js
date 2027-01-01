@@ -6136,7 +6136,7 @@ function reader(root,r,d,iv,v,a,rev){
   waitLink50();message('划选左侧原句（可自由翻页）、点击已有高亮，或用“框选”圈出原文。')
  }
  const ocrKey='ocr-v2/'+key+'/'+pg;
- const ocrStatus=h('span',{class:'ocr-state',role:'status'}),ocrLang=h('select',{'aria-label':'OCR 语言',title:'OCR 语言'},[['eng','英语'],['deu','德语'],['ita','意语'],['chi_sim','中文']].map(([k,t])=>h('option',{value:k,selected:k===read('thesis:lang:'+d.id,v.ocrLanguage||(v.publicText||isMs?'deu':d.region==='国内'?'chi_sim':isScore?'ita':'eng'))},t)));
+ const ocrStatus=h('span',{class:'ocr-state',role:'status'}),ocrLang=h('select',{'aria-label':'OCR 语言',title:'OCR 语言'},[['eng','英语'],['deu','德语'],['ita','意语'],['chi_sim','中文']].map(([k,t])=>h('option',{value:k,selected:k===read('thesis:lang:'+d.id,v.ocrLanguage||(v.publicText||isMs?'deu':d.region==='国内'||v.title==='中文版'||(page.text||'').replace(/[^\u4e00-\u9fff]/g,'').length>(page.text||'').length*.4?'chi_sim':isScore?'ita':'eng'))},t)));
  const recognize=btn('OCR',()=>doOcr(),{title:'识别本页文字，不上传原页'});
  ocrLang.onchange=()=>saveDevice('thesis:lang:'+d.id,ocrLang.value);
  const progress=t=>{ocrStatus.textContent=t};
