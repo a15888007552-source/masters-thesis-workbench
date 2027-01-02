@@ -5466,7 +5466,7 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  /* 论文听谱：数据包清单在 recordings-v1.js，清单里有这篇就挂通用播放器 */
- import('./listen/recordings-v1.js?v=d97').then(rec=>{
+ import('./listen/recordings-v1.js?v=d98').then(rec=>{
   if(retiredBells||!node.isConnected||!Object.hasOwn(rec.datasets,d.id))return;
   return import('./listen/paper/player.js?v=7').then(api=>{
    if(retiredBells||!node.isConnected)return;
