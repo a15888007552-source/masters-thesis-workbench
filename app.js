@@ -5466,12 +5466,12 @@ function renderMasterPaper(root,r,d,iv,v,a,rev){
   })
  }
  /* 论文听谱：数据包清单在 recordings-v1.js，清单里有这篇就挂通用播放器 */
- import('./listen/recordings-v1.js?v=d103').then(rec=>{
+ import('./listen/recordings-v1.js?v=d104').then(rec=>{
   if(retiredBells||!node.isConnected||!Object.hasOwn(rec.datasets,d.id))return;
   return import('./listen/paper/player.js?v=7').then(api=>{
    if(retiredBells||!node.isConnected)return;
    const key=['listen','bach','part','intent'].find(k=>r.P.has(k));
-   closeBells=api.mount({node:bar,article,h,doc:d.id,stamp:rec.datasets[d.id].file,load:signal=>import('./listen/paper/pack.js?v=1').then(p=>p.loadPack(rec,d.id,{open:(b,label)=>open18(outlineKey19,b,label),signal})),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue')),page:Number(r.P.get('p'))});
+   closeBells=api.mount({node:bar,article,h,doc:d.id,stamp:rec.datasets[d.id].file,load:signal=>import('./listen/paper/pack.js?v=2').then(p=>p.loadPack(rec,d.id,{open:(b,label)=>open18(outlineKey19,b,label),signal})),at:key?Number(r.P.get(key)):NaN,cue:Number(r.P.get('cue')),page:Number(r.P.get('p'))});
    place()
   })
  }).catch(()=>{});
