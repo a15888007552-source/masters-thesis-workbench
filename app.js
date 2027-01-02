@@ -2335,6 +2335,8 @@ function mapView19(s,sec,data){
  if(data.updated)wrap.append(h('p',{class:'ol-stamp'},'更新于 '+data.updated+'　·　我们读到新东西我就改；刷新或切回页面就会变'));
  return wrap
 }
+// Zotero 划线也走这条路进阅读页；条数已记在目录 v.notes 里，数笔记时别再数一遍
+const zoteroOut19=n=>n.source!=='Zotero';
 function extraNotes19(id,iv){return outlineData19?.notes?.[id+':'+iv]||[]}
 function cardPage19(c){const off=outlineData19?.pageOffset?.[c.doc];if(off==null||+c.p>1)return c.p;const t=String(c.label||'')+' '+String(c.title||''),fix=(outlineData19?.pageFix?.[c.doc]||[]).find(([k])=>t.includes(k));if(fix)return fix[1];const m=t.match(/印页\s*(\d+)/);return m?+m[1]+off:c.p}
 function cleanChapter(s,data,sec,url){
@@ -2365,7 +2367,7 @@ function cleanChapter(s,data,sec,url){
   const rank=m=>['已读','已用','阅读中','待读','未读',''].indexOf(m);
   for(const [docId,list] of [...byDoc].sort((a,b)=>rankOrd60(a[0])-rankOrd60(b[0]))){
    const d=byId(docId),to=(c,write=false)=>slug(c.doc,{...(c.added34&&d&&resumeLink(d).p?resumeLink(d):{v:(c.v||0)+1,p:c.added34?c.p:cardPage19(c)}),ch:s.id,sec:n||0,...(write?{write:1}:{})});
-   const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).filter(x=>!x.hidden).length+extraNotes19(d.id,i).length,0):0;
+   const notes=d?d.versions.reduce((n,v,i)=>n+(+v.notes||0)+read(code(d.id,i),[]).filter(x=>!x.hidden).length+extraNotes19(d.id,i).filter(zoteroOut19).length,0):0;
    let best='';
    const uses=h('div',{class:'ch-uses2'},list.map(c=>{
     const parts=String(c.label||'').split(' · '),mark=readMarks.includes(parts[0])?parts.shift():'';
@@ -4315,6 +4317,7 @@ function viewSearch(r){
   const checkNotes=cond.some(c=>['全字段','笔记'].includes(c[1]));
   const view93=pack?.online&&pack.view?.has93?.()?pack.view:null;
   // For each condition: the units that may hold it. A failed lookup only means the books are read whole, as before.
+  if(!outlineData19&&outlineKey19)await loadOutline19().catch(()=>null);
   const lookup=view93?await Promise.all(cond.map(([,field,t])=>['全字段','原文','中译'].includes(field)?view93.units93(t):null)).catch(()=>null):null;
   if(rev!==revision)return;
   const book93=v=>lookup&&v.content&&!v.inline&&!v.publicText?view93.book93(v.content).catch(()=>null):null;
@@ -4333,7 +4336,7 @@ function viewSearch(r){
     if(quick)a=quick.notes;
     else if(needTextBody||v.notes){try{a=await (needTextBody&&pack?.view?.addsText87?.(v.content)?readerData87(v):content(v))}catch{errors++;if(!read(code(d.id,iv),[]).length)continue}}
     const ownList=read(code(d.id,iv),[]),sh=new Set(ownList.filter(x=>x.from).map(x=>x.from));
-    const mergedNotes=(a.notes||[]).filter(x=>!sh.has(sigG(x))).concat(ownList.filter(x=>!x.hidden));
+    const mergedNotes=(a.notes||[]).concat(extraNotes19(d.id,iv)).filter(x=>!sh.has(sigG(x))).concat(ownList.filter(x=>!x.hidden));
     const scan=lines=>{for(let [key,s,n,noteObj,noteIdx] of lines){
      if(!s)continue;let txt=norm(s);
      if(key==='笔记'&&noteObj&&checkNotes&&matchCondNotes(txt)){
